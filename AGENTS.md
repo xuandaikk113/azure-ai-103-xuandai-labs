@@ -13,6 +13,8 @@
 
 ## 1. Ngôn ngữ & comment
 
+- **Khi trả lời người dùng: luôn ưu tiên tiếng Việt**; chỉ trả lời bằng tiếng Anh khi được yêu cầu rõ ràng.
+  (Ngoại lệ bất biến: commit message và tên hàm/biến/class vẫn bằng tiếng Anh — xem bên dưới & mục 5.)
 - **Toàn bộ comment trong code viết bằng tiếng Việt.**
 - **Tên hàm / biến / class BẮT BUỘC viết bằng tiếng Anh**; chỉ comment mới viết tiếng Việt.
   (vd: dùng `ask_model`, không dùng `hoi_model`; `get_exchange_rate`, không dùng `lay_ty_gia`.)
