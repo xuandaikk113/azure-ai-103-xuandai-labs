@@ -70,7 +70,13 @@ def main() -> None:
         ),
     )
     account = account_poller.result()
-    print(f"  -> Đã tạo. Blob endpoint: {account.primary_endpoints.blob}")
+    # In vài field hữu ích để kiểm chứng (SDK 25.x cho phép đọc phẳng, tự ánh xạ vào properties).
+    print("  -> Đã tạo storage account:")
+    print(f"       name              = {account.name}")
+    print(f"       sku / kind        = {account.sku.name} / {account.kind}")
+    print(f"       location          = {account.location}")
+    print(f"       provisioningState = {account.provisioning_state}")
+    print(f"       blob endpoint     = {account.primary_endpoints.blob}")
 
     # 4) Tạo container 'documents' để chứa dữ liệu ingest
     print("Đang tạo container 'documents' ...")
