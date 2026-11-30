@@ -5,17 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mindmap · Hệ sinh thái AI-103</title>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
 <style>
   :root{--bg:#0f1115;--card:#171a21;--fg:#e6e8eb;--muted:#9aa4b2;--accent:#4aa3ff;--line:#2a2f3a;--code:#0b0d11;}
   @media (prefers-color-scheme:light){:root{--bg:#f6f7f9;--card:#fff;--fg:#1b1f27;--muted:#5a6472;--accent:#0a66c2;--line:#e2e6ec;--code:#f0f2f5;}}
   *{box-sizing:border-box;}
   body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;}
-  .wrap{max-width:1000px;margin:0 auto;padding:28px 20px 80px;}
+  .wrap{max-width:90vw;margin:0 auto;padding:28px 20px 80px;}
   h1{font-size:1.7rem;margin:0 0 4px;}
   .sub{color:var(--muted);margin:0 0 10px;}
   h2{font-size:1.2rem;margin:34px 0 8px;color:var(--accent);border-top:1px solid var(--line);padding-top:14px;}
   p.note{color:var(--muted);margin:0 0 8px;font-size:.92rem;}
-  .mermaid{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;overflow-x:auto;}
+  .mermaid{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin:12px 0;height:72vh;position:relative;}
+  .mermaid svg{width:100%;height:100%;max-width:none;display:block;}
+  .hint{color:var(--muted);font-size:.85rem;margin:2px 0 0;}
   code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.88em;}
   a{color:var(--accent);}
 </style>
@@ -26,6 +29,7 @@
   <h1>Mindmap · Hệ sinh thái AI-103</h1>
   <p class="sub">Quan hệ giữa các thuật ngữ quan trọng trong Microsoft Foundry / Azure AI.
   Giải thích từng thuật ngữ: xem <code>GLOSSARY.html</code>. Map vào kỹ năng thi: <code>COVERAGE.md</code>.</p>
+  <p class="hint">💡 Mỗi sơ đồ có thể <b>phóng to/thu nhỏ</b> (nút +/− góc trên, hoặc lăn chuột) và <b>kéo</b> để di chuyển.</p>
 
   <!-- 1. Tổng quan phân cấp -->
   <h2>1 · Bản đồ tổng quan (mindmap)</h2>
@@ -164,7 +168,18 @@ flowchart LR
 
 <script>
   const dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
-  mermaid.initialize({startOnLoad:true, theme:dark?'dark':'default'});
+  mermaid.initialize({startOnLoad:false, theme:dark?'dark':'default'});
+  // Render mermaid trước, rồi gắn pan/zoom (nút +/−/reset + lăn chuột) cho từng sơ đồ.
+  (async () => {
+    await mermaid.run({querySelector:'.mermaid'});
+    document.querySelectorAll('.mermaid svg').forEach(svg => {
+      svg.style.maxWidth='none'; svg.style.width='100%'; svg.style.height='100%';
+      svgPanZoom(svg, {
+        zoomEnabled:true, controlIconsEnabled:true, fit:true, center:true,
+        minZoom:0.3, maxZoom:12, zoomScaleSensitivity:0.35,
+      });
+    });
+  })();
 </script>
 </body>
 </html>
