@@ -52,29 +52,26 @@ def main() -> None:
         conversation = openai_client.conversations.create()
         print("conversation id:", conversation.id)
 
-        # 2) Vòng lặp chat LIÊN TỤC ở CLI — gõ câu hỏi, 'quit'/'exit' để thoát.
+        # 2) Hội thoại 2 lượt để CHỨNG MINH server tự nhớ ngữ cảnh.
         #    Mỗi lượt: thêm message của user vào conversation rồi gọi responses.create.
-        #    Không cần gửi lại lịch sử — server tự nhớ ngữ cảnh qua conversation.id.
-        print("Bắt đầu chat (gõ 'quit' / 'exit' để dừng).")
+        #    KHÔNG gửi lại lịch sử — server tự nhớ qua conversation.id. Lượt 2 ("ở đó") chỉ
+        #    trả lời đúng NẾU server còn nhớ "Pháp" ở lượt 1 -> bằng chứng state phía server.
         try:
-            while True:
-                user_message = input("\nBạn > ").strip()
-                if user_message.lower() in {"quit", "exit", "thoat", ""}:
-                    break
+            for question in ["Thủ đô nước Pháp là gì?", "Dân số ở đó khoảng bao nhiêu?"]:
+                # Thêm message user vào conversation (items API thay cho add-message-to-thread cũ)
                 openai_client.conversations.items.create(
                     conversation_id=conversation.id,
-                    items=[{"type": "message", "role": "user", "content": user_message}],
+                    items=[{"type": "message", "role": "user", "content": question}],
                 )
+                # Gọi model trên conversation — không truyền input/lịch sử, server tự lấy từ conversation
                 assistant_response = openai_client.responses.create(
                     model=model, conversation=conversation.id,
                 )
-                print("Bot >", assistant_response.output_text)
-        except (EOFError, KeyboardInterrupt):
-            print("\n(Đã dừng bằng Ctrl-C / EOF)")
-
-        # 3) Dọn dẹp
-        openai_client.conversations.delete(conversation_id=conversation.id)
-        print("Đã xoá conversation.")
+                print(f"User: {question}\nBot : {assistant_response.output_text}\n")
+        finally:
+            # 3) Dọn dẹp — xoá conversation test dù có lỗi hay không
+            openai_client.conversations.delete(conversation_id=conversation.id)
+            print("Đã xoá conversation.")
 
 
 if __name__ == "__main__":

@@ -69,8 +69,8 @@ def main() -> None:
     for question in ["Thủ đô Pháp là gì?", "Dân số ở đó khoảng bao nhiêu?"]:
         messages.append({"role": "user", "content": question})
         messages = trim_history(messages)                # cắt bớt nếu dài
-        r = client.chat.completions.create(model=deployment, messages=messages)
-        reply = r.choices[0].message.content
+        response = client.chat.completions.create(model=deployment, messages=messages)
+        reply = response.choices[0].message.content
         messages.append({"role": "assistant", "content": reply})
         print(f"User: {question}\nBot : {reply}\n")
 
