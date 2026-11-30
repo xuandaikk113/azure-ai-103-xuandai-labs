@@ -7,6 +7,7 @@ Biến .env    : VISION_ENDPOINT, VISION_API_KEY
 SDK tiền nhiệm: Computer Vision 3.x -> azure-ai-vision-imageanalysis.
 Chạy         : uv run 07_vision_language_and_speech/02_vision_object_detection_and_smart_crops.py
 Cần          : ảnh mẫu assets/sample_image.jpg
+Kết quả      : lưu các ảnh đã cắt theo smart crop ra assets/sample_image_crop_<tỉ lệ>.jpg
 ====================================================================
 """
 
@@ -28,6 +29,8 @@ from azure.core.credentials import AzureKeyCredential
 # ── SDK Image Analysis ──────────────────────────────────────────
 from azure.ai.vision.imageanalysis import ImageAnalysisClient
 from azure.ai.vision.imageanalysis.models import VisualFeatures
+# Pillow: cắt ảnh theo tọa độ smart crop (service chỉ TRẢ TỌA ĐỘ, không trả ảnh đã cắt).
+from PIL import Image
 
 
 def require_env(*names: str) -> dict:
@@ -56,26 +59,44 @@ def main() -> None:
     with open(image_path, "rb") as f:
         image_data = f.read()
 
+    # SMART_CROPS: KHÔNG dùng prompt. Service chạy model 'saliency' (vùng thu hút thị giác:
+    # mặt người, chủ thể chính) để đoán VÙNG ĐÁNG GIỮ, rồi với MỖI tỉ lệ ta yêu cầu, nó trả 1
+    # bounding_box cắt sao cho chủ thể không bị chặt. Đưa NHIỀU tỉ lệ = 1 ảnh gốc phục vụ nhiều
+    # khung hiển thị khác nhau (vuông cho thumbnail, 16:9 cho banner...). Tỉ lệ hợp lệ: 0.75–1.8.
     result = client.analyze(
         image_data=image_data,
         visual_features=[
-            VisualFeatures.OBJECTS,      # phát hiện vật thể + bounding box
-            VisualFeatures.PEOPLE,       # phát hiện người
-            VisualFeatures.SMART_CROPS,  # gợi ý vùng cắt ảnh thông minh
+            VisualFeatures.OBJECTS,      # phát hiện vật thể + bounding box (có gắn NHÃN)
+            VisualFeatures.PEOPLE,       # phát hiện người + bounding box
+            VisualFeatures.SMART_CROPS,  # gợi ý vùng cắt (KHÔNG gắn nhãn, chỉ tọa độ)
         ],
-        smart_crops_aspect_ratios=[1.0, 1.78],   # yêu cầu crop theo tỉ lệ 1:1 và 16:9
+        smart_crops_aspect_ratios=[1.0, 1.78],   # 1:1 (thumbnail vuông) và 16:9 (banner ngang)
     )
 
     if result.objects:
         print("Objects:")
-        for obj in result.objects.list:
-            box = obj.bounding_box
-            print(f"  - {obj.tags[0].name} tại (x={box.x}, y={box.y}, w={box.width}, h={box.height})")
+        for detected_object in result.objects.list:
+            bounding_box = detected_object.bounding_box
+            print(f"  - {detected_object.tags[0].name} tại "
+                  f"(x={bounding_box.x}, y={bounding_box.y}, w={bounding_box.width}, h={bounding_box.height})")
     if result.people:
         print(f"Số người phát hiện: {len(result.people.list)}")
+
+    # Smart crops: in tọa độ RỒI cắt ảnh thật theo từng box và lưu ra file.
     if result.smart_crops:
-        for crop in result.smart_crops.list:
-            print(f"Smart crop tỉ lệ {crop.aspect_ratio}: {crop.bounding_box}")
+        original_image = Image.open(image_path)
+        base_name, extension = os.path.splitext(image_path)
+        for crop_region in result.smart_crops.list:
+            bounding_box = crop_region.bounding_box
+            print(f"Smart crop tỉ lệ {crop_region.aspect_ratio}: {bounding_box}")
+            # Pillow crop nhận (left, upper, right, lower); box cho (x, y, width, height).
+            left, upper = bounding_box.x, bounding_box.y
+            cropped_image = original_image.crop(
+                (left, upper, left + bounding_box.width, upper + bounding_box.height)
+            )
+            output_path = f"{base_name}_crop_{crop_region.aspect_ratio}{extension}"
+            cropped_image.save(output_path)
+            print(f"    -> đã lưu {output_path}")
 
 
 if __name__ == "__main__":

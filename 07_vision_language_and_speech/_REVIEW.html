@@ -68,6 +68,12 @@ Chỉ một số feature trả <b>tọa độ</b>, và có <b>2 kiểu tọa đ�
 <p><b>Bẫy tọa độ:</b> <code>bounding_box</code> = hình chữ nhật thẳng (x, y, width, height). <code>bounding_polygon</code> =
 danh sách <b>điểm</b> (<code>ImagePoint</code> x/y, thường 4 điểm) → ôm được chữ <b>nghiêng/xoay</b>, nên READ dùng polygon
 chứ không dùng box. READ có tọa độ ở <b>CẢ lines và words</b> (mỗi từ 1 polygon + confidence riêng).</p>
+<p><b>SMART_CROPS hiểu đúng:</b> <u>không</u> dùng prompt, <u>không</u> gắn nhãn. Nó chạy model <b>saliency</b>
+(đoán vùng thu hút thị giác: mặt người, chủ thể chính) rồi với <b>mỗi tỉ lệ bạn gửi</b> trả 1 <code>bounding_box</code>
+cắt sao cho chủ thể không bị chặt. Gửi <b>nhiều <code>aspect_ratio</code></b> (rộng/cao, hợp lệ 0.75–1.8) vì <b>1 ảnh gốc
+phục vụ nhiều khung</b>: 1.0 = thumbnail vuông, 1.78 = banner 16:9, 0.75 = card dọc mobile. Service chỉ <b>trả tọa độ</b> —
+bạn tự cắt (vd Pillow <code>image.crop((x, y, x+width, y+height))</code>). Cần cắt theo <i>một vật chỉ định bằng chữ</i> →
+đó là việc của <b>OBJECTS</b> (có nhãn), không phải SMART_CROPS.</p>
 <pre><code># RESPONSE ĐẦY ĐỦ NHẤT — bật tất cả feature, mọi field đều có data (giá trị minh hoạ):
 result.caption            = {text:"người ngồi ở bàn làm việc với laptop", confidence:0.87}        # KHÔNG tọa độ
 result.tags.list          = [{name:"laptop", confidence:0.99}, {name:"person", confidence:0.95}]  # KHÔNG tọa độ
