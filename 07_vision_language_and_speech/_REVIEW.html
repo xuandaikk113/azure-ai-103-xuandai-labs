@@ -52,6 +52,41 @@ result = recognizer.recognize_once()     # STT
 client.images.generate(model=deployment, prompt="...")   # text-to-image
 client.images.edit(model=deployment, image=..., mask=...) # inpainting</code></pre>
 
+<h2>2b. Image Analysis 4.0 — field kết quả &amp; tọa độ</h2>
+<div class="card"><p>Mỗi <code>VisualFeatures</code> ghi kết quả vào 1 field riêng của <code>ImageAnalysisResult</code>.
+Chỉ một số feature trả <b>tọa độ</b>, và có <b>2 kiểu tọa độ khác nhau</b>:</p>
+<table>
+<tr><th>VisualFeature</th><th>Field kết quả</th><th>Tọa độ?</th></tr>
+<tr><td>CAPTION</td><td><code>caption</code> → {text, confidence}</td><td>❌ không — mô tả TOÀN ẢNH (1 câu)</td></tr>
+<tr><td>TAGS</td><td><code>tags.list[]</code> → {name, confidence}</td><td>❌ không — nhãn mức ảnh</td></tr>
+<tr><td>DENSE_CAPTIONS</td><td><code>dense_captions.list[]</code> → {text, confidence, <b>bounding_box</b>}</td><td>✅ <b>bounding_box</b> (x, y, width, height)</td></tr>
+<tr><td>OBJECTS</td><td><code>objects.list[]</code> → {tags, <b>bounding_box</b>}</td><td>✅ <b>bounding_box</b></td></tr>
+<tr><td>PEOPLE</td><td><code>people.list[]</code> → {confidence, <b>bounding_box</b>}</td><td>✅ <b>bounding_box</b></td></tr>
+<tr><td>SMART_CROPS</td><td><code>smart_crops.list[]</code> → {aspect_ratio, <b>bounding_box</b>}</td><td>✅ <b>bounding_box</b> (vùng crop đề xuất)</td></tr>
+<tr><td>READ (OCR)</td><td><code>read.blocks[].lines[].words[]</code></td><td>✅ <b>bounding_polygon</b> — KHÁC box!</td></tr>
+</table>
+<p><b>Bẫy tọa độ:</b> <code>bounding_box</code> = hình chữ nhật thẳng (x, y, width, height). <code>bounding_polygon</code> =
+danh sách <b>điểm</b> (<code>ImagePoint</code> x/y, thường 4 điểm) → ôm được chữ <b>nghiêng/xoay</b>, nên READ dùng polygon
+chứ không dùng box. READ có tọa độ ở <b>CẢ lines và words</b> (mỗi từ 1 polygon + confidence riêng).</p>
+<pre><code># RESPONSE ĐẦY ĐỦ NHẤT — bật tất cả feature, mọi field đều có data (giá trị minh hoạ):
+result.caption            = {text:"người ngồi ở bàn làm việc với laptop", confidence:0.87}        # KHÔNG tọa độ
+result.tags.list          = [{name:"laptop", confidence:0.99}, {name:"person", confidence:0.95}]  # KHÔNG tọa độ
+result.dense_captions.list= [{text:"một chiếc laptop trên bàn", confidence:0.78,
+                              bounding_box:{x:120, y:90, width:300, height:210}}]                  # box
+result.objects.list       = [{tags:[{name:"Laptop", confidence:0.90}],
+                              bounding_box:{x:118, y:88, width:305, height:205}}]                  # box
+result.people.list        = [{confidence:0.92, bounding_box:{x:20, y:40, width:180, height:400}}] # box
+result.smart_crops.list   = [{aspect_ratio:1.0, bounding_box:{x:60, y:30, width:360, height:360}}]# box
+result.read.blocks        = [{lines:[
+    {text:"HÓA ĐƠN BÁN HÀNG",
+     bounding_polygon:[{x:50,y:20},{x:300,y:22},{x:300,y:48},{x:50,y:46}],                        # polygon cả DÒNG
+     words:[{text:"HÓA", confidence:0.991, bounding_polygon:[{x:50,y:20},{x:95,y:21},{x:95,y:47},{x:50,y:46}]},
+            {text:"ĐƠN", confidence:0.988, bounding_polygon:[{x:100,y:21},{x:150,y:21},{x:150,y:47},{x:100,y:47}]},
+            {text:"BÁN", confidence:0.985, bounding_polygon:[...]},
+            {text:"HÀNG",confidence:0.990, bounding_polygon:[...]}]}]}]                            # polygon từng TỪ
+result.metadata           = {width:1024, height:768}; result.model_version = "2023-10-01"</code></pre>
+</div>
+
 <h2>3. Dễ nhầm với service khác</h2>
 <table>
 <tr><th>Cặp dễ nhầm</th><th>Phân biệt</th></tr>
@@ -73,7 +108,7 @@ client.images.edit(model=deployment, image=..., mask=...) # inpainting</code></p
 <li>Đề nói <b>"dịch nhiều tài liệu giữ định dạng"</b> → Document Translation (async, blob+SAS); dịch chuỗi nhanh → Text Translation.</li>
 <li>Đề nói <b>"điều chỉnh tốc độ/cao độ/giọng đọc TTS"</b> → <b>SSML</b> (rate/pitch/break/voice), chọn neural voice.</li>
 <li>Đề nói <b>"trợ lý giọng nói realtime"</b> → <b>Voice Live</b>, nhớ code <b>async</b> (asyncio/websocket), không có bản sync.</li>
-<li>Image Analysis 4.0: nhiều feature trong <b>1 call</b> tiết kiệm request; SMART_CROPS trả vùng theo aspect ratio; OBJECTS/PEOPLE trả bounding box.</li>
+<li>Image Analysis 4.0: nhiều feature trong <b>1 call</b> tiết kiệm request. Tọa độ (xem bảng §2b): <b>DENSE_CAPTIONS/OBJECTS/PEOPLE/SMART_CROPS → bounding_box</b> (x,y,w,h); <b>READ → bounding_polygon</b> (điểm, cho chữ nghiêng, có ở cả line &amp; word); <b>CAPTION/TAGS không có tọa độ</b>.</li>
 </ul></div>
 
 <p class="nav">Chương: <a href="../06_rag_and_foundry_iq_grounding/_REVIEW.html">◀ 06</a> <a href="../08_information_extraction/_REVIEW.html">08 ▶</a></p>
