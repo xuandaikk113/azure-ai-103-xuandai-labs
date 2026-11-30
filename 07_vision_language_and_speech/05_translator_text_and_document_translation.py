@@ -24,9 +24,9 @@ from dotenv import load_dotenv
 # ── xác thực ────────────────────────────────────────────────────
 from azure.core.credentials import AzureKeyCredential
 
-# ── SDK Translator (text) ───────────────────────────────────────
-from azure.ai.translation.text import TextTranslationClient
-# Dịch document (hàng loạt, async qua blob): from azure.ai.translation.document import DocumentTranslationClient
+# ── SDK Translator ──────────────────────────────────────────────
+from azure.ai.translation.text import TextTranslationClient            # dịch text (đồng bộ)
+from azure.ai.translation.document import DocumentTranslationClient     # dịch document (async qua blob)
 
 
 def require_env(*names: str) -> dict:
@@ -58,16 +58,49 @@ def main() -> None:
     #   (keyless chạy được khi principal có đúng RBAC data-plane role cho service này —
     #    vd Cognitive Services User trên resource Translator; xem lab 00/04)
 
-    # Dịch 1 câu sang NHIỀU ngôn ngữ đích cùng lúc
+    # Dịch 1 câu sang NHIỀU ngôn ngữ đích cùng lúc (text = đồng bộ, trả ngay)
     result = client.translate(body=["Xin chào, hôm nay bạn thế nào?"], to_language=["en", "ja"])
     for item in result:
         print(f"Phát hiện ngôn ngữ nguồn: {item.detected_language.language}")
         for translation in item.translations:
             print(f"  -> {translation.to}: {translation.text}")
 
-    # Dịch DOCUMENT (hàng loạt) là tác vụ async: DocumentTranslationClient đọc blob nguồn
-    # (có SAS) -> ghi blob đích; dùng begin_translation(...).result() để chờ xong.
-    print("\nDịch document: dùng DocumentTranslationClient + blob nguồn/đích (xem comment).")
+    # Dịch DOCUMENT (hàng loạt, giữ định dạng) — chạy khi có đủ SAS URL nguồn/đích.
+    translate_documents()
+
+
+def translate_documents() -> None:
+    """Dịch cả container tài liệu từ blob NGUỒN -> blob ĐÍCH (async/long-running).
+
+    Khác dịch text: đọc file trong blob (giữ layout), là tác vụ chờ lâu -> begin_translation().result().
+    Cần endpoint Document Translation riêng (dạng https://<name>.cognitiveservices.azure.com/)
+    và 2 SAS URL container (nguồn có quyền đọc/list, đích có quyền ghi/list).
+    """
+    config = {name: os.getenv(name) for name in (
+        "TRANSLATOR_DOCUMENT_ENDPOINT",
+        "DOC_TRANSLATION_SOURCE_SAS_URL",   # SAS container chứa file nguồn
+        "DOC_TRANSLATION_TARGET_SAS_URL",   # SAS container ghi file đã dịch
+        "DOC_TRANSLATION_TARGET_LANGUAGE",  # mã ngôn ngữ đích, vd 'en'
+    )}
+    if not all(config.values()):
+        print("\n(bỏ qua document translation: cần TRANSLATOR_DOCUMENT_ENDPOINT + 2 SAS URL + target language)")
+        return
+
+    document_client = DocumentTranslationClient(
+        endpoint=config["TRANSLATOR_DOCUMENT_ENDPOINT"],
+        credential=AzureKeyCredential(os.environ["TRANSLATOR_API_KEY"]),
+    )
+    poller = document_client.begin_translation(
+        config["DOC_TRANSLATION_SOURCE_SAS_URL"],
+        config["DOC_TRANSLATION_TARGET_SAS_URL"],
+        config["DOC_TRANSLATION_TARGET_LANGUAGE"],
+    )
+    print("\nDocument translation đang chạy (chờ xong)...")
+    for document_status in poller.result():   # mỗi file 1 trạng thái
+        if document_status.status == "Succeeded":
+            print(f"  OK: {document_status.source_document_url} -> {document_status.translated_document_url}")
+        else:
+            print(f"  LỖI ({document_status.status}): {document_status.error.message if document_status.error else '?'}")
 
 
 if __name__ == "__main__":

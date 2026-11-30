@@ -40,6 +40,16 @@ def require_env(*names: str) -> dict:
     return values
 
 
+def save_image(image_item, output_path: str) -> None:
+    """Lưu ảnh từ kết quả: ưu tiên b64_json (gpt-image-1 trả sẵn), nếu chỉ có url thì báo link."""
+    if getattr(image_item, "b64_json", None):
+        with open(output_path, "wb") as output_file:
+            output_file.write(base64.b64decode(image_item.b64_json))
+        print("Đã lưu:", output_path)
+    else:
+        print("Ảnh trả về dạng URL (tự tải nếu cần):", image_item.url)
+
+
 def main() -> None:
     cfg = require_env(
         "AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_API_KEY", "AZURE_OPENAI_IMAGE_DEPLOYMENT",
@@ -59,26 +69,22 @@ def main() -> None:
         size="1024x1024",        # generation control: kích thước
         n=1,
     )
-    out_path = os.path.join(OUTPUT_DIR, "generated.png")
-    with open(out_path, "wb") as f:
-        f.write(base64.b64decode(result.data[0].b64_json))
-    print("Đã tạo ảnh:", out_path)
+    save_image(result.data[0], os.path.join(OUTPUT_DIR, "generated.png"))
 
     # 2) EDITING (inpainting): sửa vùng theo mask + prompt
     #    Cần ảnh gốc + mask (vùng trong suốt = vùng được vẽ lại).
-    base_img = os.path.join("assets", "sample_image.png")
-    mask_img = os.path.join("assets", "sample_mask.png")
-    if os.path.exists(base_img) and os.path.exists(mask_img):
-        edited = client.images.edit(
-            model=deployment,
-            image=open(base_img, "rb"),
-            mask=open(mask_img, "rb"),
-            prompt="Thêm một chiếc mũ đỏ vào vùng được chọn",
-        )
-        edit_path = os.path.join(OUTPUT_DIR, "edited.png")
-        with open(edit_path, "wb") as f:
-            f.write(base64.b64decode(edited.data[0].b64_json))
-        print("Đã sửa ảnh:", edit_path)
+    base_image_path = os.path.join("assets", "sample_image.png")
+    mask_image_path = os.path.join("assets", "sample_mask.png")
+    if os.path.exists(base_image_path) and os.path.exists(mask_image_path):
+        # dùng 'with' để đóng file handle sau khi gọi API
+        with open(base_image_path, "rb") as base_image, open(mask_image_path, "rb") as mask_image:
+            edited = client.images.edit(
+                model=deployment,
+                image=base_image,
+                mask=mask_image,
+                prompt="Thêm một chiếc mũ đỏ vào vùng được chọn",
+            )
+        save_image(edited.data[0], os.path.join(OUTPUT_DIR, "edited.png"))
     else:
         print("(bỏ qua inpainting: cần assets/sample_image.png + assets/sample_mask.png)")
 

@@ -53,29 +53,45 @@ def main() -> None:
     #   client = ImageAnalysisClient(cfg["VISION_ENDPOINT"], DefaultAzureCredential())
     #   (keyless chạy được khi principal có đúng RBAC data-plane role cho service này —
     #    vd Cognitive Services User trên resource Vision; xem lab 00/04)
-    with open(image_path, "rb") as f:
-        image_data = f.read()
+    with open(image_path, "rb") as image_file:
+        image_data = image_file.read()
 
     # 1 call -> nhiều feature cùng lúc (ưu điểm Image Analysis 4.0)
     result = client.analyze(
         image_data=image_data,
         visual_features=[
-            VisualFeatures.CAPTION,         # mô tả tổng thể 1 câu
-            VisualFeatures.DENSE_CAPTIONS,  # mô tả chi tiết từng vùng
-            VisualFeatures.TAGS,            # nhãn nội dung
-            VisualFeatures.READ,            # OCR đọc chữ trong ảnh
+            VisualFeatures.CAPTION,         # mô tả tổng thể 1 câu (KHÔNG tọa độ)
+            VisualFeatures.DENSE_CAPTIONS,  # mô tả chi tiết từng vùng (CÓ bounding_box)
+            VisualFeatures.TAGS,            # nhãn nội dung (KHÔNG tọa độ)
+            VisualFeatures.READ,            # OCR đọc chữ trong ảnh (CÓ bounding_polygon)
         ],
+        gender_neutral_caption=True,   # caption trung tính giới ('person' thay vì 'man/woman')
     )
 
+    # CAPTION: 1 câu mô tả toàn ảnh
     if result.caption:
         print(f"Caption: {result.caption.text} (conf={result.caption.confidence:.2f})")
+
+    # DENSE_CAPTIONS: nhiều mô tả vùng, mỗi vùng có bounding_box (x,y,w,h)
+    if result.dense_captions:
+        print("Dense captions (mô tả theo vùng + tọa độ):")
+        for dense_caption in result.dense_captions.list:
+            box = dense_caption.bounding_box
+            print(f"  - {dense_caption.text} (conf={dense_caption.confidence:.2f}) "
+                  f"@ (x={box.x}, y={box.y}, w={box.width}, h={box.height})")
+
+    # TAGS: nhãn mức ảnh
     if result.tags:
-        print("Tags:", [t.name for t in result.tags.list])
+        print("Tags:", [f"{tag.name}({tag.confidence:.2f})" for tag in result.tags.list])
+
+    # READ (OCR): có tọa độ ở CẢ dòng (line) lẫn từ (word)
     if result.read:
-        print("Text (OCR):")
+        print("Text (OCR) — line + words:")
         for block in result.read.blocks:
             for line in block.lines:
-                print("  ", line.text)
+                print(f"  line: {line.text}")
+                for word in line.words:
+                    print(f"      word: {word.text} (conf={word.confidence:.2f})")
 
 
 if __name__ == "__main__":

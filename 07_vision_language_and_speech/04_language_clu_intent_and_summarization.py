@@ -69,21 +69,31 @@ def main() -> None:
         },
     })
     prediction = result["result"]["prediction"]
-    print("Top intent:", prediction["topIntent"])
-    print("Entities:", [(e["category"], e["text"]) for e in prediction["entities"]])
+    # topIntent kèm điểm tin cậy của intent đó; mỗi entity cũng có confidenceScore.
+    top_intent = prediction["topIntent"]
+    intent_scores = {intent["category"]: intent["confidenceScore"] for intent in prediction["intents"]}
+    print(f"Top intent: {top_intent} (conf={intent_scores.get(top_intent):.2f})")
+    for entity in prediction["entities"]:
+        print(f"  entity: {entity['category']} = '{entity['text']}' (conf={entity['confidenceScore']:.2f})")
 
     # 2) Summarization: 2 kiểu (extractive = trích câu, abstractive = viết lại)
     ta = TextAnalyticsClient(cfg["LANGUAGE_ENDPOINT"], credential)
     docs = ["Azure AI Language cung cấp NER, PII, phân tích cảm xúc, tóm tắt và CLU. "
             "Nó giúp xây dựng ứng dụng hiểu ngôn ngữ tự nhiên nhanh chóng."]
 
-    extract_poller = ta.begin_extract_summary(docs)
-    for doc in extract_poller.result():
-        print("\nExtractive:", " ".join(s.text for s in doc.sentences))
+    # Extractive: chọn NGUYÊN các câu quan trọng (mỗi câu có rank_score).
+    for doc in ta.begin_extract_summary(docs).result():
+        if doc.is_error:   # mỗi document trong batch có thể lỗi riêng
+            print(f"\nExtractive [lỗi] {doc.error.code}: {doc.error.message}")
+            continue
+        print("\nExtractive:", " ".join(sentence.text for sentence in doc.sentences))
 
-    abstract_poller = ta.begin_abstract_summary(docs)
-    for doc in abstract_poller.result():
-        print("Abstractive:", " ".join(s.text for s in doc.summaries))
+    # Abstractive: VIẾT LẠI ngắn gọn bằng từ mới (doc.summaries).
+    for doc in ta.begin_abstract_summary(docs).result():
+        if doc.is_error:
+            print(f"Abstractive [lỗi] {doc.error.code}: {doc.error.message}")
+            continue
+        print("Abstractive:", " ".join(summary.text for summary in doc.summaries))
 
 
 if __name__ == "__main__":

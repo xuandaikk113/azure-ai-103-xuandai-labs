@@ -49,12 +49,22 @@ def main() -> None:
     #    resource ID đầy đủ của Speech resource; principal cần role Cognitive Services User; xem lab 00/04)
     speech_config.speech_synthesis_voice_name = "vi-VN-HoaiMyNeural"   # giọng neural tiếng Việt
 
-    # 1) TTS: text -> giọng nói (phát ra loa mặc định)
-    synthesizer = speechsdk.SpeechSynthesizer(speech_config=speech_config)
-    synthesizer.speak_text_async("Xin chào, đây là bài lab tổng hợp giọng nói.").get()
-    print("Đã phát TTS.")
+    # 1) TTS: text -> giọng nói, LƯU RA FILE (chạy được cả khi không có loa/headless).
+    #    Bỏ audio_config -> phát ra loa mặc định thay vì ghi file.
+    output_dir = os.path.join("assets", "output")
+    os.makedirs(output_dir, exist_ok=True)
+    tts_path = os.path.join(output_dir, "tts_vi.wav")
+    audio_output = speechsdk.audio.AudioOutputConfig(filename=tts_path)
+    synthesizer = speechsdk.SpeechSynthesizer(speech_config=speech_config, audio_config=audio_output)
 
-    # 2) SSML: điều khiển ngữ điệu/tốc độ/ngắt nghỉ
+    tts_result = synthesizer.speak_text_async("Xin chào, đây là bài lab tổng hợp giọng nói.").get()
+    if tts_result.reason == speechsdk.ResultReason.SynthesizingAudioCompleted:
+        print(f"Đã lưu TTS: {tts_path}")
+    elif tts_result.reason == speechsdk.ResultReason.Canceled:
+        details = tts_result.cancellation_details
+        print(f"TTS bị huỷ: {details.reason} - {details.error_details}")
+
+    # 2) SSML: điều khiển ngữ điệu/tốc độ/ngắt nghỉ/giọng
     ssml = """
     <speak version='1.0' xml:lang='vi-VN'>
       <voice name='vi-VN-HoaiMyNeural'>
@@ -63,15 +73,21 @@ def main() -> None:
       </voice>
     </speak>"""
     synthesizer.speak_ssml_async(ssml).get()
-    print("Đã phát SSML.")
+    print("Đã tổng hợp SSML.")
 
-    # 3) STT: audio file -> text
+    # 3) STT: audio file -> text, KIỂM TRA reason (RecognizedSpeech / NoMatch / Canceled)
     audio_path = os.path.join("assets", "sample_audio.wav")
     if os.path.exists(audio_path):
         audio_config = speechsdk.audio.AudioConfig(filename=audio_path)
         recognizer = speechsdk.SpeechRecognizer(speech_config=speech_config, audio_config=audio_config)
-        result = recognizer.recognize_once()
-        print("STT:", result.text)
+        stt_result = recognizer.recognize_once()
+        if stt_result.reason == speechsdk.ResultReason.RecognizedSpeech:
+            print("STT:", stt_result.text)
+        elif stt_result.reason == speechsdk.ResultReason.NoMatch:
+            print("STT: không nhận ra giọng nói nào.")
+        elif stt_result.reason == speechsdk.ResultReason.Canceled:
+            details = stt_result.cancellation_details
+            print(f"STT bị huỷ: {details.reason} - {details.error_details}")
     else:
         print(f"(bỏ qua STT: chưa có {audio_path})")
 

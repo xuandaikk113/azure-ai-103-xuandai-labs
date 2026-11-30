@@ -14,7 +14,6 @@ Chạy         : uv run 07_vision_language_and_speech/09_vision_video_generation
 # ── stdlib ──────────────────────────────────────────────────────
 import os
 import sys
-import time
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -52,24 +51,24 @@ def main() -> None:
         api_key=cfg["AZURE_OPENAI_API_KEY"],
     )
 
-    # 1) Tạo job sinh video từ prompt (long-running)
-    #    (tên API video tuỳ bản SDK; đây là luồng job tiêu biểu: create -> poll -> download)
-    job = client.videos.create(
+    # 1) Tạo job sinh video từ prompt + CHỜ xong (create_and_poll gộp create + poll).
+    #    Luồng long-running: create -> poll trạng thái -> download nội dung.
+    video = client.videos.create_and_poll(
         model=cfg["AZURE_OPENAI_VIDEO_DEPLOYMENT"],
-        prompt="Một con thuyền nhỏ trôi trên hồ lúc hoàng hôn, 5 giây",
+        prompt="Một con thuyền nhỏ trôi trên hồ lúc hoàng hôn",
+        seconds="5",              # độ dài video
+        size="1280x720",          # độ phân giải
     )
-    print(f"Đã tạo video job: {getattr(job, 'id', job)}")
+    print(f"Video job {video.id}: status={video.status}")
 
-    # 2) Poll tới khi hoàn tất (giới hạn vài vòng để minh hoạ)
-    for _ in range(3):
-        time.sleep(10)
-        job = client.videos.retrieve(job.id)
-        print(f"  status={getattr(job, 'status', '?')}")
-        if getattr(job, "status", "") in ("completed", "failed"):
-            break
-
-    # 3) Khi completed: tải video về assets/output (API download tuỳ bản).
-    print("Khi completed: tải nội dung video về", OUTPUT_DIR)
+    # 2) Khi completed: tải nội dung video (bytes) về file.
+    if video.status == "completed":
+        output_path = os.path.join(OUTPUT_DIR, f"{video.id}.mp4")
+        content = client.videos.download_content(video.id, variant="video")   # variant: video/thumbnail/spritesheet
+        content.write_to_file(output_path)
+        print("Đã tải video:", output_path)
+    else:
+        print(f"Video chưa xong (status={video.status}); thử lại hoặc kiểm tra lỗi.")
 
 
 if __name__ == "__main__":
