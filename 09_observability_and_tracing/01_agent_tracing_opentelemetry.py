@@ -32,6 +32,8 @@ from azure.monitor.opentelemetry import configure_azure_monitor
 # ── SDK Agent Framework ─────────────────────────────────────────
 from agent_framework import Agent
 from agent_framework.foundry import FoundryChatClient
+# enable_instrumentation: BẬT Agent Framework phát span OpenTelemetry (nếu không gọi, span agent không sinh ra).
+from agent_framework.observability import enable_instrumentation
 
 
 def require_env(*names: str) -> dict:
@@ -50,9 +52,11 @@ async def main() -> None:
         "APPLICATIONINSIGHTS_CONNECTION_STRING", "FOUNDRY_PROJECT_ENDPOINT", "FOUNDRY_MODEL",
     )
 
-    # Bật xuất trace/metric/log lên Application Insights.
-    # Agent Framework phát span OpenTelemetry -> tự động gửi qua exporter này.
+    # Bước 1: cấu hình exporter -> Application Insights (gắn OTel vào Azure Monitor).
     configure_azure_monitor(connection_string=cfg["APPLICATIONINSIGHTS_CONNECTION_STRING"])
+    # Bước 2: BẬT instrumentation của Agent Framework để nó phát span (agent run, chat, tool call).
+    #   enable_sensitive_data=True -> ghi cả nội dung prompt/response (tắt nếu nhạy cảm).
+    enable_instrumentation(enable_sensitive_data=True)
 
     agent = Agent(
         client=FoundryChatClient(

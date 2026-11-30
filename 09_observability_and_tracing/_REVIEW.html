@@ -18,10 +18,12 @@
 </ul></div>
 
 <h2>2. Cú pháp cần nhớ</h2>
-<pre><code># TRACING — 1 dòng bật export lên Application Insights:
+<pre><code># TRACING — 2 bước: (1) nối exporter, (2) BẬT instrumentation của Agent Framework:
 from azure.monitor.opentelemetry import configure_azure_monitor
-configure_azure_monitor(connection_string=cfg["APPLICATIONINSIGHTS_CONNECTION_STRING"])
-# -> sau đó agent/azure-ai-projects tự phát span: token, latency, tool call
+from agent_framework.observability import enable_instrumentation
+configure_azure_monitor(connection_string=cfg["APPLICATIONINSIGHTS_CONNECTION_STRING"])  # (1) -> App Insights
+enable_instrumentation(enable_sensitive_data=True)   # (2) Agent Framework phát span (token, latency, tool call)
+# Thiếu bước (2) -> agent chạy nhưng KHÔNG sinh span.
 
 # ONLINE EVALUATION — chấm response thật bằng evaluator:
 from azure.ai.evaluation import RelevanceEvaluator, GroundednessEvaluator

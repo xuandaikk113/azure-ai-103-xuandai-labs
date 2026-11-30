@@ -38,7 +38,7 @@ poller = client.begin_analyze(analyzer_id="prebuilt-videoSearch", ...)     # vid
 
 # CU — custom analyzer với schema (extract/generate/classify):
 analyzer_definition = { "fieldSchema": { "fields": { ... } } }  # mỗi field có generationMethod
-client.begin_create_analyzer(analyzer_id="my-analyzer", analyzer=analyzer_definition)
+client.begin_create_analyzer(analyzer_id="my-analyzer", resource=analyzer_definition)  # tham số 'resource'
 client.begin_analyze(analyzer_id="my-analyzer", ...)
 client.delete_analyzer(analyzer_id="my-analyzer")              # dọn tài nguyên test</code></pre>
 

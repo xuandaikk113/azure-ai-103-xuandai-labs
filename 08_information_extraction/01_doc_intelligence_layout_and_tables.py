@@ -27,7 +27,7 @@ from azure.core.credentials import AzureKeyCredential
 
 # ── SDK Document Intelligence ───────────────────────────────────
 from azure.ai.documentintelligence import DocumentIntelligenceClient
-from azure.ai.documentintelligence.models import AnalyzeResult
+from azure.ai.documentintelligence.models import AnalyzeResult, DocumentContentFormat
 
 
 def require_env(*names: str) -> dict:
@@ -56,21 +56,35 @@ def main() -> None:
     #   (keyless chạy được khi principal có đúng RBAC data-plane role cho service này —
     #    vd Cognitive Services User trên resource Document Intelligence; xem lab 00/04)
 
-    # prebuilt-layout: trích cấu trúc trang, đoạn, BẢNG, toạ độ
-    with open(path, "rb") as f:
-        poller = client.begin_analyze_document("prebuilt-layout", body=f)
+    # prebuilt-layout: trích cấu trúc trang, đoạn, BẢNG, toạ độ.
+    # output_content_format=MARKDOWN -> result.content là markdown sạch (tốt cho RAG/agent).
+    with open(path, "rb") as document_file:
+        poller = client.begin_analyze_document(
+            "prebuilt-layout", body=document_file,
+            output_content_format=DocumentContentFormat.MARKDOWN,
+        )
     result: AnalyzeResult = poller.result()
 
     print(f"Số trang: {len(result.pages)}")
 
+    # Nội dung markdown toàn tài liệu (giữ heading/bảng) — rất hợp để nhét vào index RAG.
+    if result.content:
+        print("\nContent (markdown, 400 ký tự đầu):\n", result.content[:400])
+
+    # Đoạn văn (paragraph) + vai trò (title/sectionHeading/pageFooter...) nếu có.
+    if result.paragraphs:
+        print(f"\nSố đoạn: {len(result.paragraphs)} (3 đoạn đầu):")
+        for paragraph in result.paragraphs[:3]:
+            print(f"  [{paragraph.role or 'text'}] {paragraph.content[:80]}")
+
     # Đọc bảng: số dòng/cột + nội dung từng ô
     if result.tables:
-        for i, table in enumerate(result.tables):
-            print(f"\nBảng {i}: {table.row_count} dòng x {table.column_count} cột")
+        for table_index, table in enumerate(result.tables):
+            print(f"\nBảng {table_index}: {table.row_count} dòng x {table.column_count} cột")
             for cell in table.cells:
                 print(f"  [{cell.row_index}][{cell.column_index}] = {cell.content!r}")
     else:
-        print("Không có bảng nào.")
+        print("\nKhông có bảng nào.")
 
 
 if __name__ == "__main__":

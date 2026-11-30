@@ -41,10 +41,11 @@ def require_env(*names: str) -> dict:
     return values
 
 
-def analyze_prebuilt(client: DocumentIntelligenceClient, model_id: str, path: str, field_names: list) -> None:
+def analyze_prebuilt(client: DocumentIntelligenceClient, model_id: str, path: str,
+                     field_names: list, show_line_items: bool = False) -> None:
     """Chạy 1 prebuilt model và in các field + độ tin cậy (confidence)."""
-    with open(path, "rb") as f:
-        poller = client.begin_analyze_document(model_id, body=f)
+    with open(path, "rb") as document_file:
+        poller = client.begin_analyze_document(model_id, body=document_file)
     result: AnalyzeResult = poller.result()
 
     for doc in result.documents or []:
@@ -53,7 +54,16 @@ def analyze_prebuilt(client: DocumentIntelligenceClient, model_id: str, path: st
             field = fields.get(name)
             if field:
                 # field.get('valueString') lấy giá trị chuẩn hoá; .confidence là độ tin cậy
-                print(f"  {name}: {field.get('valueString')} (conf={field.confidence})")
+                print(f"  {name}: {field.get('valueString')} (conf={field.get('confidence')})")
+
+        # Hoá đơn: field 'Items' là MẢNG dòng hàng (valueArray), mỗi dòng là 1 object.
+        if show_line_items:
+            items_field = fields.get("Items")
+            for line_index, item in enumerate(items_field.get("valueArray") if items_field else []):
+                item_object = item.get("valueObject") or {}
+                description = (item_object.get("Description") or {}).get("valueString")
+                amount = (item_object.get("Amount") or {}).get("valueCurrency")
+                print(f"    dòng {line_index}: {description} = {amount}")
 
 
 def main() -> None:
@@ -72,7 +82,8 @@ def main() -> None:
     if os.path.exists(invoice_path):
         print("== Invoice ==")
         analyze_prebuilt(client, "prebuilt-invoice", invoice_path,
-                         ["VendorName", "InvoiceId", "InvoiceTotal", "InvoiceDate"])
+                         ["VendorName", "InvoiceId", "InvoiceTotal", "InvoiceDate"],
+                         show_line_items=True)
     else:
         print(f"(bỏ qua invoice: chưa có {invoice_path})")
 

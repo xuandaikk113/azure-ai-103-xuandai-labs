@@ -3,11 +3,12 @@
 LAB 08/03 · Content Understanding: prebuilt document analyzer
 --------------------------------------------------------------------
 Dịch vụ      : Azure AI Content Understanding (SDK GA 1.1.0)
-Biến .env    : CONTENT_UNDERSTANDING_ENDPOINT, CONTENT_UNDERSTANDING_API_KEY
+Biến .env    : CONTENT_UNDERSTANDING_ENDPOINT, CONTENT_UNDERSTANDING_API_KEY, CU_DOCUMENT_URL
 SDK tiền nhiệm: trước khi có SDK phải gọi REST thủ công bằng requests.
 Chạy         : uv run 08_information_extraction/03_content_understanding_prebuilt_document_analyzer.py
 Lưu ý        : CU nhận input qua URL (blob + SAS). Cần cấu hình default-model một lần (gpt-4.1,
                text-embedding-3-large) + role Cognitive Services User trước khi dùng prebuilt.
+               Danh sách prebuilt analyzer đổi theo bản -> xem client.list_analyzers() để lấy ID hợp lệ.
 ====================================================================
 """
 
@@ -30,9 +31,6 @@ from azure.core.credentials import AzureKeyCredential
 from azure.ai.contentunderstanding import ContentUnderstandingClient
 from azure.ai.contentunderstanding.models import AnalysisInput, AnalysisResult
 
-# Thay bằng URL tài liệu của bạn (blob public hoặc có SAS token)
-SAMPLE_DOC_URL = "https://<your-blob>/documents/sample.pdf"
-
 
 def require_env(*names: str) -> dict:
     load_dotenv()
@@ -46,7 +44,7 @@ def require_env(*names: str) -> dict:
 
 
 def main() -> None:
-    cfg = require_env("CONTENT_UNDERSTANDING_ENDPOINT", "CONTENT_UNDERSTANDING_API_KEY")
+    cfg = require_env("CONTENT_UNDERSTANDING_ENDPOINT", "CONTENT_UNDERSTANDING_API_KEY", "CU_DOCUMENT_URL")
     client = ContentUnderstandingClient(
         endpoint=cfg["CONTENT_UNDERSTANDING_ENDPOINT"],
         credential=AzureKeyCredential(cfg["CONTENT_UNDERSTANDING_API_KEY"]),
@@ -62,14 +60,15 @@ def main() -> None:
 
     # begin_analyze: chọn analyzer prebuilt + truyền input qua URL (long-running)
     poller = client.begin_analyze(
-        analyzer_id="prebuilt-documentSearch",
-        inputs=[AnalysisInput(url=SAMPLE_DOC_URL)],
+        analyzer_id="prebuilt-documentSearch",   # ID prebuilt; xem list_analyzers() nếu không hợp lệ
+        inputs=[AnalysisInput(url=cfg["CU_DOCUMENT_URL"])],
     )
     result: AnalysisResult = poller.result()
 
     # result.contents[0]: nội dung đã trích; .markdown là biểu diễn sạch cho RAG/agent
     content = result.contents[0]
-    print("Markdown:\n", content.markdown[:500])
+    markdown = getattr(content, "markdown", None) or ""
+    print("Markdown:\n", markdown[:500])
 
 
 if __name__ == "__main__":

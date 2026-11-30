@@ -3,12 +3,11 @@
 LAB 08/05 · Content Understanding: Custom analyzer (schema tự định nghĩa)
 --------------------------------------------------------------------
 Dịch vụ      : Azure AI Content Understanding
-Biến .env    : CONTENT_UNDERSTANDING_ENDPOINT, CONTENT_UNDERSTANDING_API_KEY
+Biến .env    : CONTENT_UNDERSTANDING_ENDPOINT, CONTENT_UNDERSTANDING_API_KEY, CU_DOCUMENT_URL
 SDK tiền nhiệm: REST thủ công bằng requests -> azure-ai-contentunderstanding.
 Chạy         : uv run 08_information_extraction/05_content_understanding_custom_schema_analyzer.py
-⚠ Lưu ý      : README SDK chưa show code tạo custom analyzer. Khung dưới theo luồng chuẩn
-               (create analyzer với field schema -> analyze -> delete). Đối chiếu sample
-               "Analyzer Management" (tag azure-ai-contentunderstanding_1.1.0) cho tên model chính xác.
+Luồng        : create analyzer (field schema: extract/generate/classify) -> analyze -> delete.
+               begin_create_analyzer nhận định nghĩa qua tham số 'resource'.
 ====================================================================
 """
 
@@ -31,7 +30,6 @@ from azure.core.credentials import AzureKeyCredential
 from azure.ai.contentunderstanding import ContentUnderstandingClient
 from azure.ai.contentunderstanding.models import AnalysisInput, AnalysisResult
 
-SAMPLE_DOC_URL = "https://<your-blob>/documents/contract.pdf"
 CUSTOM_ANALYZER_ID = "ai103-contract-analyzer"
 
 
@@ -47,7 +45,7 @@ def require_env(*names: str) -> dict:
 
 
 def main() -> None:
-    cfg = require_env("CONTENT_UNDERSTANDING_ENDPOINT", "CONTENT_UNDERSTANDING_API_KEY")
+    cfg = require_env("CONTENT_UNDERSTANDING_ENDPOINT", "CONTENT_UNDERSTANDING_API_KEY", "CU_DOCUMENT_URL")
     client = ContentUnderstandingClient(
         endpoint=cfg["CONTENT_UNDERSTANDING_ENDPOINT"],
         credential=AzureKeyCredential(cfg["CONTENT_UNDERSTANDING_API_KEY"]),
@@ -78,10 +76,10 @@ def main() -> None:
         },
     }
 
-    # 2) Tạo custom analyzer (long-running). Tên tham số/model theo sample Analyzer Management.
+    # 2) Tạo custom analyzer (long-running). Tham số 'resource' nhận định nghĩa analyzer (JSON/ContentAnalyzer).
     client.begin_create_analyzer(
         analyzer_id=CUSTOM_ANALYZER_ID,
-        analyzer=analyzer_definition,
+        resource=analyzer_definition,
     ).result()
     print(f"Đã tạo analyzer: {CUSTOM_ANALYZER_ID}")
 
@@ -89,7 +87,7 @@ def main() -> None:
         # 3) Phân tích tài liệu thật bằng analyzer vừa tạo
         poller = client.begin_analyze(
             analyzer_id=CUSTOM_ANALYZER_ID,
-            inputs=[AnalysisInput(url=SAMPLE_DOC_URL)],
+            inputs=[AnalysisInput(url=cfg["CU_DOCUMENT_URL"])],
         )
         result: AnalysisResult = poller.result()
         fields = result.contents[0].fields or {}
