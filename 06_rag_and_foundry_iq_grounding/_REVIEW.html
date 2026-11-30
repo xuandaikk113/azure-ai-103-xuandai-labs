@@ -42,8 +42,11 @@ client = KnowledgeBaseRetrievalClient(endpoint, knowledge_base_name="kb1",
 result = client.retrieve(retrieval_request=request)   # 'retrieval_reasoning_effort' cao -> kỹ hơn, tốn/chậm hơn
 
 # INDEXER + SKILLSET (control plane, azure.search.documents.indexes):
-#   SearchIndexerClient -> SearchIndexerSkillset(skills=[OcrSkill, SplitSkill, AzureOpenAIEmbeddingSkill])
-#   -> SearchIndexer(data_source_name, skillset_name, target_index_name) -> run_indexer(...)</code></pre>
+#   SearchIndexerSkillset(skills=[OcrSkill, MergeSkill, SplitSkill, AzureOpenAIEmbeddingSkill],
+#                         index_projection=...)   # projection: 1 chunk -> 1 document con
+#   SearchIndexer(..., parameters=IndexingParameters(configuration=IndexingParametersConfiguration(
+#       image_action=BlobIndexerImageAction.GENERATE_NORMALIZED_IMAGES)))   # BẮT BUỘC để OCR có ảnh
+#   projection_mode=SKIP_INDEXING_PARENT_DOCUMENTS -> chỉ index chunk con, không index cả file</code></pre>
 
 <h2>3. Dễ nhầm với service khác</h2>
 <table>
@@ -60,6 +63,8 @@ result = client.retrieve(retrieval_request=request)   # 'retrieval_reasoning_eff
 <li>Đề nói <b>"kết hợp từ khoá chính xác + hiểu ngữ nghĩa"</b> → <b>Hybrid search</b> (search_text + vector_queries).</li>
 <li>Đề nói <b>"cải thiện thứ hạng kết quả, lấy câu trả lời trực tiếp/captions"</b> → bật <b>Semantic Ranker</b> (query_type=SEMANTIC + semantic config).</li>
 <li>Đề nói <b>"tự động ingest PDF scan từ blob, OCR rồi chunk + embed"</b> → <b>Indexer + Skillset</b> (OCR skill, Split skill, Embedding skill), không viết tay.</li>
+<li><b>Bẫy OCR:</b> OcrSkill đọc <code>/document/normalized_images/*</code> → indexer PHẢI đặt <code>image_action = generateNormalizedImages</code>, nếu không normalized_images rỗng và OCR vô tác dụng.</li>
+<li><b>Chunk → document:</b> muốn mỗi chunk là 1 bản ghi riêng (RAG hiện đại) dùng <b>index projections</b> (<code>SearchIndexerIndexProjection</code> trên skillset), không phải 1 doc/file. <code>SKIP_INDEXING_PARENT_DOCUMENTS</code> = chỉ giữ chunk con.</li>
 <li>Đề nói <b>"agent tự quyết định truy vấn nhiều nguồn, permission-aware, có citation"</b> → <b>Foundry IQ knowledge base + agentic retrieval</b>.</li>
 <li>Đề nói <b>"giảm chi phí/latency retrieval, không cần LLM planning"</b> → reasoning effort <b>minimal</b> (chỉ semantic).</li>
 <li>Đề nói <b>"dữ liệu nội bộ riêng tư"</b> → AI Search; <b>"thông tin web mới"</b> → Bing grounding. Đừng lẫn.</li>

@@ -361,8 +361,8 @@
 - **Mục tiêu:** Dựng ingestion: data source → **Indexer** → **Skillset** (OCR/layout/chunking/custom Web API) → index.
 - **SDK:** `azure-search-documents.indexes` (`SearchIndexerClient`, `SearchIndexerSkillset`, built-in skills).
 - **ENV:** search + `BLOB_CONNECTION_STRING`.
-- **Các bước:** (1) tạo index + data source (blob). (2) skillset (OCR, Split, Embedding skill). (3) indexer map fields. (4) run + xem trạng thái.
-- **Thi nhớ:** indexer tự động kéo dữ liệu; skillset = AI enrichment pipeline.
+- **Các bước:** (1) tạo index chunk-level + data source (blob). (2) skillset OCR → Merge → Split + **index projection** (1 chunk → 1 doc). (3) indexer bật `image_action=generateNormalizedImages` để OCR có ảnh. (4) run + xem trạng thái.
+- **Thi nhớ:** indexer tự động kéo dữ liệu; skillset = AI enrichment pipeline; OCR cần `image_action`; chunk riêng lẻ dùng index projections (`SKIP_INDEXING_PARENT_DOCUMENTS`).
 
 ### `04_rag_foundry_iq_agentic_retrieval.py`
 

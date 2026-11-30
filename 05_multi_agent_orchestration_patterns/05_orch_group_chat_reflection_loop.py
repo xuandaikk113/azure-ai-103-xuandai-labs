@@ -30,7 +30,8 @@ from dotenv import load_dotenv
 from azure.identity import DefaultAzureCredential
 
 # ── SDK Agent Framework ─────────────────────────────────────────
-from agent_framework import Agent
+# Message: 1 lượt nói trong transcript group chat; có .author_name (tên participant) và .text (nội dung đã gộp).
+from agent_framework import Agent, Message
 from agent_framework.foundry import FoundryChatClient
 # GroupChatBuilder: điều phối group chat DỰNG SẴN (gói agent-framework-orchestrations).
 from agent_framework.orchestrations import GroupChatBuilder
@@ -71,62 +72,22 @@ def is_approved(feedback: str) -> bool:
     return feedback.strip().upper().startswith(PASS_MARKER)
 
 
-def _extract_last_speaker_and_text(messages: object) -> tuple[str, str]:
-    """Trích xuất (tên người nói cuối, nội dung text cuối) một cách an toàn từ lịch sử hội thoại.
+def should_terminate_on_pass(conversation: list[Message]) -> bool:
+    """Điều kiện dừng sớm (TerminationCondition): dừng ngay khi 'critic' duyệt bằng PASS_MARKER.
 
-    Hỗ trợ linh hoạt khi with_termination_condition nhận list/sequence message hoặc object trạng thái.
+    with_termination_condition LUÔN nhận 1 list[Message] (toàn bộ transcript chung).
+    Mỗi Message có .author_name = tên participant (vd 'critic') và .text = nội dung đã gộp,
+    nên chỉ cần đọc message cuối — không phải dò nhiều kiểu dữ liệu.
+    (Ví dụ trong docstring của GroupChatBuilder cũng lọc bằng msg.author_name.)
     """
-    # Nếu là object có thuộc tính messages/history thì lấy danh sách message bên trong
-    if not isinstance(messages, (list, tuple)):
-        for attr in ("messages", "history", "conversation"):
-            candidate = getattr(messages, attr, None)
-            if isinstance(candidate, (list, tuple)):
-                messages = candidate
-                break
-
-    if not isinstance(messages, (list, tuple)) or not messages:
-        return "", ""
-
-    last_msg = messages[-1]  # Lấy message mới nhất trong transcript chung
-
-    # Lấy tên tác giả/người gửi nếu có
-    author = (
-        getattr(last_msg, "author_name", None)
-        or getattr(last_msg, "name", None)
-        or getattr(last_msg, "role", None)
-        or ""
-    )
-    if isinstance(last_msg, dict):
-        author = last_msg.get("author_name") or last_msg.get("name") or last_msg.get("role") or ""
-        text = last_msg.get("text") or last_msg.get("content") or ""
-    else:
-        # Ưu tiên thuộc tính .text; nếu không có thì thử .content
-        text = getattr(last_msg, "text", None)
-        if text is None:
-            text = getattr(last_msg, "content", "")
-
-    # Nếu content là danh sách các block/part (ví dụ text block), ghép chuỗi text lại
-    if isinstance(text, list):
-        parts = []
-        for part in text:
-            if isinstance(part, str):
-                parts.append(part)
-            elif isinstance(part, dict):
-                parts.append(str(part.get("text", "")))
-            else:
-                parts.append(str(getattr(part, "text", "")))
-        text = "".join(parts)
-
-    return str(author).lower(), str(text)
-
-
-def should_terminate_on_pass(state_or_messages: object) -> bool:
-    """Điều kiện dừng sớm: dừng ngay khi 'critic' trả lời duyệt bằng PASS_MARKER."""
-    author, text = _extract_last_speaker_and_text(state_or_messages)
-    # Chỉ coi là duyệt khi người nói là critic (nếu có thông tin author) và bắt đầu bằng PASS
-    if author and "critic" not in author:
+    if not conversation:
         return False
-    return is_approved(text)
+    last_message = conversation[-1]  # Lượt nói mới nhất trong transcript
+    author_name = (last_message.author_name or "").lower()
+    # Nếu biết người nói mà KHÔNG phải critic -> chưa phải lượt duyệt, chưa dừng
+    if author_name and "critic" not in author_name:
+        return False
+    return is_approved(last_message.text)
 
 
 async def main() -> None:
