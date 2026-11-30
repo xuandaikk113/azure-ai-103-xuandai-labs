@@ -29,7 +29,7 @@
   <h1>Mindmap · Hệ sinh thái AI-103</h1>
   <p class="sub">Quan hệ giữa các thuật ngữ quan trọng trong Microsoft Foundry / Azure AI.
   Giải thích từng thuật ngữ: xem <code>GLOSSARY.html</code>. Map vào kỹ năng thi: <code>COVERAGE.md</code>.</p>
-  <p class="hint">💡 Mỗi sơ đồ có thể <b>phóng to/thu nhỏ</b> (nút +/− góc trên, hoặc lăn chuột) và <b>kéo</b> để di chuyển.</p>
+  <p class="hint">💡 Mỗi sơ đồ: <b>Ctrl + lăn chuột</b> để phóng to/thu nhỏ (hoặc nút +/− góc dưới), <b>kéo</b> để di chuyển. Lăn chuột trần vẫn cuộn trang bình thường.</p>
 
   <!-- 1. Tổng quan phân cấp -->
   <h2>1 · Bản đồ tổng quan (mindmap)</h2>
@@ -174,10 +174,19 @@ flowchart LR
     await mermaid.run({querySelector:'.mermaid'});
     document.querySelectorAll('.mermaid svg').forEach(svg => {
       svg.style.maxWidth='none'; svg.style.width='100%'; svg.style.height='100%';
-      svgPanZoom(svg, {
+      const panZoom = svgPanZoom(svg, {
         zoomEnabled:true, controlIconsEnabled:true, fit:true, center:true,
         minZoom:0.3, maxZoom:12, zoomScaleSensitivity:0.35,
+        mouseWheelZoomEnabled:false,   // tắt zoom-bằng-wheel mặc định (nó nuốt luôn cuộn trang)
       });
+      // Chỉ zoom khi GIỮ Ctrl + lăn chuột; lăn trần -> để trang cuộn bình thường.
+      svg.addEventListener('wheel', (event) => {
+        if (!event.ctrlKey) return;
+        event.preventDefault();
+        const rect = svg.getBoundingClientRect();
+        const point = {x: event.clientX - rect.left, y: event.clientY - rect.top};
+        panZoom.zoomAtPointBy(event.deltaY < 0 ? 1.2 : 1 / 1.2, point);
+      }, {passive:false});
     });
   })();
 </script>
