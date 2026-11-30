@@ -49,24 +49,42 @@ def main() -> None:
     #    vd Cognitive Services User trên resource Language; xem lab 00/04)
 
     docs = ["Ông Nam gọi số 0901234567, email nam@example.com, dịch vụ rất tuyệt vời."]
+    # language: nên truyền RÕ RÀNG mã ngôn ngữ. Mặc định SDK coi là 'en' -> với tiếng Việt
+    # (nhất là PII và sentiment) dễ lỗi "không hỗ trợ" hoặc kết quả sai. Đặt 'vi' cho chắc.
+    language = "vi"
 
     # 1) NER: nhận diện thực thể (người, địa điểm, tổ chức...)
     print("== NER ==")
-    for doc in client.recognize_entities(docs):
-        for ent in doc.entities:
-            print(f"  - {ent.text} ({ent.category})")
+    for doc in client.recognize_entities(docs, language=language):
+        if doc.is_error:   # mỗi document trong batch có thể lỗi RIÊNG -> phải kiểm tra trước khi đọc
+            print(f"  [lỗi] {doc.error.code}: {doc.error.message}")
+            continue
+        for entity in doc.entities:
+            print(f"  - {entity.text} ({entity.category})")
 
     # 2) PII: phát hiện + CHE thông tin nhạy cảm; redacted_text đã bị che
     print("\n== PII redaction ==")
-    for doc in client.recognize_pii_entities(docs):
+    for doc in client.recognize_pii_entities(docs, language=language):
+        if doc.is_error:
+            print(f"  [lỗi] {doc.error.code}: {doc.error.message}")
+            continue
         print("  Redacted:", doc.redacted_text)
 
     # 3) Sentiment + opinion mining (cảm xúc theo câu + khía cạnh)
     print("\n== Sentiment ==")
-    for doc in client.analyze_sentiment(docs, show_opinion_mining=True):   # show_opinion_mining: optional (mặc định False)
+    for doc in client.analyze_sentiment(docs, language=language, show_opinion_mining=True):   # show_opinion_mining: mặc định False
+        if doc.is_error:
+            print(f"  [lỗi] {doc.error.code}: {doc.error.message}")
+            continue
         print(f"  Tổng thể: {doc.sentiment}")
         for sentence in doc.sentences:
             print(f"    câu: {sentence.sentiment} ({sentence.text})")
+            # Opinion mining: mỗi 'opinion' gồm target (khía cạnh được nói tới) + assessments (các từ đánh giá).
+            # Lưu ý: SDK 5.x dùng .target/.assessments (bản preview cũ là .aspect/.opinions).
+            for opinion in sentence.mined_opinions:
+                print(f"      • khía cạnh '{opinion.target.text}' -> {opinion.target.sentiment}")
+                for assessment in opinion.assessments:
+                    print(f"          đánh giá: '{assessment.text}' ({assessment.sentiment})")
 
 
 if __name__ == "__main__":
