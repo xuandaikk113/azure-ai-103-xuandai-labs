@@ -48,6 +48,7 @@ dependencies = [
     "pytest>=9.2.0",
     "agent-framework-orchestrations>=1.4.2",
     "pillow>=13.0.0",
+    "azure-storage-blob>=12.31.1",
 ]
 
 [tool.uv]
