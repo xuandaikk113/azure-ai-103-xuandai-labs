@@ -56,7 +56,7 @@ def main() -> None:
     #   client = AzureOpenAI(azure_endpoint=..., api_version=..., azure_ad_token_provider=token_provider)
 
     # messages: danh sách lượt hội thoại. Vai trò: system (chỉ dẫn) / user / assistant.
-    resp = client.chat.completions.create(
+    response = client.chat.completions.create(
         model=cfg["AZURE_OPENAI_CHAT_DEPLOYMENT"],   # 'model' = tên DEPLOYMENT
         messages=[
             {"role": "system", "content": "Bạn là trợ lý tiếng Việt, trả lời ngắn gọn."},
@@ -65,8 +65,8 @@ def main() -> None:
         temperature=0.7,     # optional — độ sáng tạo (0 = chắc chắn, 1 = đa dạng); mặc định 1.0
     )
 
-    print("Trả lời:", resp.choices[0].message.content)
-    print(f"Token: {resp.usage.total_tokens}")
+    print("Trả lời:", response.choices[0].message.content)
+    print(f"Token: {response.usage.total_tokens}")
 
     # ── Alternative · cùng tác vụ bằng RESPONSES API (chuẩn mới, nền agentic, xem lab 02/02) ──
     #   r = client.responses.create(

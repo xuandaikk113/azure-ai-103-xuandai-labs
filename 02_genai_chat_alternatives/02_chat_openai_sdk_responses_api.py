@@ -58,16 +58,16 @@ def main() -> None:
     #   client = OpenAI(base_url=..., api_key=token_provider)
 
     # responses.create: thay cho chat.completions. Tham số 'input' nhận chuỗi hoặc danh sách item.
-    resp = client.responses.create(
+    response = client.responses.create(
         model=cfg["AZURE_OPENAI_CHAT_DEPLOYMENT"],
         instructions="Bạn là trợ lý tiếng Việt, trả lời ngắn gọn.",   # ~ system message
         input="Responses API khác Chat Completions ở điểm nào?",
     )
 
     # output_text: thuộc tính tiện lấy toàn bộ text trả về (gộp các output item)
-    print("Trả lời:", resp.output_text)
-    # resp.id dùng để nối lượt sau qua previous_response_id (xem lab 04/03)
-    print("response id:", resp.id)
+    print("Trả lời:", response.output_text)
+    # response.id dùng để nối lượt sau qua previous_response_id (xem lab 04/03)
+    print("response id:", response.id)
 
     # ── Alternative · cùng tác vụ bằng CHAT COMPLETIONS (cổ điển, xem lab 02/01) ──
     #   r = client.chat.completions.create(

@@ -52,11 +52,11 @@ def main() -> None:
     #   client = OpenAI(base_url=cfg["FOUNDRY_MODELS_ENDPOINT"], api_key=token_provider)
 
     # 1) Chat với model trong catalog Foundry
-    chat = client.chat.completions.create(
+    chat_response = client.chat.completions.create(
         model=cfg["FOUNDRY_NON_OPENAI_MODEL"],
         messages=[{"role": "user", "content": "Nói 'xin chào' bằng 3 ngôn ngữ."}],
     )
-    print("Chat:", chat.choices[0].message.content)
+    print("Chat:", chat_response.choices[0].message.content)
     # ── Alternative · cùng tác vụ bằng RESPONSES API ──
     #   r = client.responses.create(model=cfg["FOUNDRY_NON_OPENAI_MODEL"],
     #                               input="Nói 'xin chào' bằng 3 ngôn ngữ.")
@@ -64,11 +64,11 @@ def main() -> None:
     # (Lưu ý: vài model non-OpenAI trong catalog chỉ hỗ trợ chat.completions, chưa có responses.)
 
     # 2) Embeddings: biến text thành vector (dùng cho RAG / tìm kiếm ngữ nghĩa)
-    emb = client.embeddings.create(
+    embedding_response = client.embeddings.create(
         model=cfg["AZURE_OPENAI_EMBEDDING_DEPLOYMENT"],
         input="Azure AI Search hỗ trợ vector search.",
     )
-    vector = emb.data[0].embedding
+    vector = embedding_response.data[0].embedding
     print(f"Embedding: {len(vector)} chiều, 3 giá trị đầu = {vector[:3]}")
 
 

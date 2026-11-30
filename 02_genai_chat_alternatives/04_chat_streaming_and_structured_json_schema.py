@@ -82,7 +82,7 @@ def main() -> None:
         "required": ["ten", "tuoi", "so_thich"],
         "additionalProperties": False,
     }
-    resp = client.chat.completions.create(
+    response = client.chat.completions.create(
         model=deployment,
         messages=[{"role": "user", "content": "Tạo 1 hồ sơ nhân vật giả tưởng."}],
         response_format={
@@ -90,7 +90,7 @@ def main() -> None:
             "json_schema": {"name": "ho_so", "schema": schema, "strict": True},
         },
     )
-    data = json.loads(resp.choices[0].message.content)   # chắc chắn parse được vì strict
+    data = json.loads(response.choices[0].message.content)   # chắc chắn parse được vì strict
     print("Structured:", data)
     print("Kiểu tuoi:", type(data["tuoi"]).__name__)      # int, không phải string
 

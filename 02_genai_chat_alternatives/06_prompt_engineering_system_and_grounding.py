@@ -36,13 +36,13 @@ def require_env(*names: str) -> dict:
     return values
 
 
-def ask(client, deployment, messages, **params):
+def ask_model(client, deployment, messages, **params):
     """Gọi model với bộ messages + tham số tuỳ biến (temperature/top_p/max_tokens...), trả text.
 
     params = các tham số OPTIONAL của chat.completions (đều có default nếu bỏ trống).
     """
-    r = client.chat.completions.create(model=deployment, messages=messages, **params)
-    return r.choices[0].message.content
+    response = client.chat.completions.create(model=deployment, messages=messages, **params)
+    return response.choices[0].message.content
     # ── Alternative · cùng tác vụ bằng RESPONSES API ──
     #   r = client.responses.create(model=deployment, input=messages, **params)
     #   return r.output_text
@@ -73,14 +73,14 @@ def main() -> None:
 
     # ── 1) SYSTEM MESSAGE định hình vai trò/giọng điệu ──
     print("== System prompt ==")
-    print(ask(client, deployment, [
+    print(ask_model(client, deployment, [
         {"role": "system", "content": "Bạn là CSKH lịch sự, luôn trả lời bằng tiếng Việt."},
         {"role": "user", "content": question},
     ]))
 
     # ── 2) FEW-SHOT: cho ví dụ mẫu để model bắt chước định dạng ──
     print("\n== Few-shot ==")
-    print(ask(client, deployment, [
+    print(ask_model(client, deployment, [
         {"role": "system", "content": "Trả lời theo mẫu: 'Đáp: <nội dung>'."},
         {"role": "user", "content": "Giờ mở cửa?"},
         {"role": "assistant", "content": "Đáp: 8h–17h các ngày trong tuần."},
@@ -90,16 +90,16 @@ def main() -> None:
     # ── 3) GROUNDING: chèn dữ liệu thật vào context để giảm 'bịa' ──
     print("\n== Grounding ==")
     knowledge = "Chính sách: phí ship 30.000đ, miễn phí cho đơn trên 500.000đ."
-    print(ask(client, deployment, [
+    print(ask_model(client, deployment, [
         {"role": "system", "content": f"Chỉ trả lời dựa trên dữ liệu sau:\n{knowledge}"},
         {"role": "user", "content": question},
     ]))
 
     # ── 4) THAM SỐ: temperature thấp = ổn định; cao = đa dạng ──
     print("\n== temperature=0 vs 1 ==")
-    msg = [{"role": "user", "content": "Đặt 1 tên shop bán hoa."}]
-    print("t=0:", ask(client, deployment, msg, temperature=0))
-    print("t=1:", ask(client, deployment, msg, temperature=1))
+    message = [{"role": "user", "content": "Đặt 1 tên shop bán hoa."}]
+    print("t=0:", ask_model(client, deployment, message, temperature=0))
+    print("t=1:", ask_model(client, deployment, message, temperature=1))
 
 
 if __name__ == "__main__":

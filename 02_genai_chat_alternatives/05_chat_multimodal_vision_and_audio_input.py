@@ -1,12 +1,13 @@
 """
 ====================================================================
-LAB 02/05 · Multimodal input (ảnh + text)
+LAB 02/05 · Multimodal input (ảnh + audio + text)
 --------------------------------------------------------------------
-Dịch vụ      : Azure OpenAI (model multimodal, vd gpt-4o)
+Dịch vụ      : Azure OpenAI (model multimodal, vd gpt-4o cho ảnh; gpt-4o-audio-preview cho audio)
 Biến .env    : AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_KEY, AZURE_OPENAI_CHAT_DEPLOYMENT (v1: bỏ api_version)
+               AZURE_OPENAI_AUDIO_DEPLOYMENT (optional — model nhận audio input, vd gpt-4o-audio-preview)
 SDK tiền nhiệm: không.
 Chạy         : uv run 02_genai_chat_alternatives/05_chat_multimodal_vision_and_audio_input.py
-Cần          : ảnh mẫu tại assets/sample_image.jpg
+Cần          : ảnh mẫu tại assets/sample_image.jpg; (optional) audio mẫu tại assets/sample_audio.wav
 ====================================================================
 """
 
@@ -124,6 +125,34 @@ def main() -> None:
         }],
     )
     print("[image url + responses]       Mô tả ảnh:", image_response.output_text)
+
+    # ─────────────────────────────────────────────────────────────
+    # CÁCH 4 · AUDIO INPUT (giọng nói) qua chat.completions
+    # content part audio: {"type": "input_audio",
+    #                      "input_audio": {"data": <base64>, "format": "wav"|"mp3"}}
+    # CAVEAT: cần model NHẬN audio (vd gpt-4o-audio-preview), KHÁC deployment gpt-4o thường.
+    #   -> chỉ chạy khi có AZURE_OPENAI_AUDIO_DEPLOYMENT + file assets/sample_audio.wav,
+    #      nếu thiếu thì bỏ qua (không làm hỏng phần ảnh ở trên).
+    # ─────────────────────────────────────────────────────────────
+    audio_deployment = os.getenv("AZURE_OPENAI_AUDIO_DEPLOYMENT")
+    audio_path = os.path.join("assets", "sample_audio.wav")
+    if audio_deployment and os.path.exists(audio_path):
+        with open(audio_path, "rb") as audio_file:
+            audio_b64 = base64.b64encode(audio_file.read()).decode()
+        audio_response = client.chat.completions.create(
+            model=audio_deployment,
+            messages=[{
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "Nội dung đoạn audio này nói gì? Tóm tắt bằng tiếng Việt."},
+                    {"type": "input_audio", "input_audio": {"data": audio_b64, "format": "wav"}},
+                ],
+            }],
+        )
+        print("[audio + chat.completions]    Nội dung audio:", audio_response.choices[0].message.content)
+    else:
+        print("[audio + chat.completions]    Bỏ qua — cần AZURE_OPENAI_AUDIO_DEPLOYMENT "
+              "(vd gpt-4o-audio-preview) và file assets/sample_audio.wav.")
 
     # Lưu ý bảo mật: cảnh giác PROMPT INJECTION ẩn trong chữ của ảnh
     # (ảnh có thể chứa text ra lệnh cho model) -> đừng tin tuyệt đối nội dung từ ảnh.
