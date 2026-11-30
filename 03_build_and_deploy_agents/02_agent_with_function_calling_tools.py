@@ -89,6 +89,8 @@ def main() -> None:
                         if item.type == "function_call" and item.name == "get_exchange_rate":
                             args = json.loads(item.arguments)           # tham số model gửi
                             result = get_exchange_rate(**args)          # chạy hàm Python thật
+                            # In ra để THẤY model thật sự gọi hàm (không chỉ trả lời chay)
+                            print(f"[tool-call] get_exchange_rate(currency={args.get('currency')}) -> {result}")
                             tool_outputs.append(FunctionCallOutput(
                                 type="function_call_output",
                                 call_id=item.call_id,

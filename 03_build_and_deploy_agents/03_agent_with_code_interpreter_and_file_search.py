@@ -97,30 +97,36 @@ def main() -> None:
         #       {"type": "code_interpreter"},
         #       {"type": "file_search", "vector_store_ids": [vector_store.id]},
         #   ]
-        agent = project.agents.create_version(
-            agent_name="ai103-tools-agent",
-            definition=PromptAgentDefinition(
-                model=cfg["FOUNDRY_MODEL"],
-                instructions="Dùng code interpreter để tính toán và file search để tra tài liệu.",
-                tools=tools,
-            ),
-        )
+        # finally ngoài: luôn xoá vector store test (dù tạo agent/gọi responses lỗi).
         try:
-            # 3) Hỏi câu cần tính toán (code interpreter)
-            calculation_response = openai_client.responses.create(
-                extra_body={"agent_reference": {"name": agent.name, "type": "agent_reference"}},
-                input="Tính tổng 123 + 456 rồi nhân 2.",
+            agent = project.agents.create_version(
+                agent_name="ai103-tools-agent",
+                definition=PromptAgentDefinition(
+                    model=cfg["FOUNDRY_MODEL"],
+                    instructions="Dùng code interpreter để tính toán và file search để tra tài liệu.",
+                    tools=tools,
+                ),
             )
-            print("Tính toán:", calculation_response.output_text)
+            try:
+                # 3) Hỏi câu cần tính toán (code interpreter)
+                calculation_response = openai_client.responses.create(
+                    extra_body={"agent_reference": {"name": agent.name, "type": "agent_reference"}},
+                    input="Tính tổng 123 + 456 rồi nhân 2.",
+                )
+                print("Tính toán:", calculation_response.output_text)
 
-            # 4) Hỏi câu cần tra file (file search)
-            document_response = openai_client.responses.create(
-                extra_body={"agent_reference": {"name": agent.name, "type": "agent_reference"}},
-                input="Tóm tắt thông tin sản phẩm trong tài liệu.",
-            )
-            print("Tra tài liệu:", document_response.output_text)
+                # 4) Hỏi câu cần tra file (file search)
+                document_response = openai_client.responses.create(
+                    extra_body={"agent_reference": {"name": agent.name, "type": "agent_reference"}},
+                    input="Tóm tắt thông tin sản phẩm trong tài liệu.",
+                )
+                print("Tra tài liệu:", document_response.output_text)
+            finally:
+                project.agents.delete_version(agent_name=agent.name, agent_version=agent.version, force=True)
         finally:
-            project.agents.delete_version(agent_name=agent.name, agent_version=agent.version, force=True)
+            # Dọn vector store test (index File Search) để không tích tụ tài nguyên trên Foundry.
+            openai_client.vector_stores.delete(vector_store.id)
+            print("Đã xoá agent + vector store test.")
 
 
 if __name__ == "__main__":

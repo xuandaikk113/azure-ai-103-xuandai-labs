@@ -85,7 +85,7 @@ result = await agent.run("...")          # result.text</code></pre>
 <li>Đề nói <b>"code-first, chạy nhiều provider, portable"</b> → <b>Microsoft Agent Framework</b>; nhớ nó <b>async</b> + Python mới.</li>
 <li>Đề nói <b>"deploy agent thành endpoint HTTP"</b> → <b>Hosted Agent</b> nói chuẩn <code>/responses</code>.</li>
 <li><code>AIProjectClient</code> KHÔNG nhận API key — chỉ <code>DefaultAzureCredential</code>; thiếu role data-plane → 401/403.</li>
-<li>Luôn <b>delete_version</b> agent test để dọn tài nguyên.</li>
+<li>Luôn <b>delete_version</b> agent test để dọn tài nguyên; với File Search nhớ xoá luôn <b>vector store</b> (<code>oai.vector_stores.delete(vs.id)</code>) kẻo tích tụ.</li>
 </ul></div>
 
 <p class="nav">Chương: <a href="../02_genai_chat_alternatives/_REVIEW.html">◀ 02</a> <a href="../04_agent_conversation_management/_REVIEW.html">04 ▶</a></p>
