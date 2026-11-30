@@ -50,7 +50,7 @@ for item in result.categories_analysis:  # severity 0/2/4/6 theo 4 category
 <table>
 <tr><th>Cặp dễ nhầm</th><th>Phân biệt</th></tr>
 <tr><td>Azure OpenAI endpoint vs Foundry Models endpoint</td><td>Cùng OpenAI /v1 nhưng: Azure OpenAI = model OpenAI; Foundry Models = catalog non-OpenAI (MaaS). Scope token giống nhau (<code>ai.azure.com</code>).</td></tr>
-<tr><td>Content Safety (SDK riêng) vs Content Filter / RAI policy</td><td>Content Safety = API phân tích text/ảnh độc lập. RAI policy = bộ lọc gắn vào <b>deployment</b> Azure OpenAI (chặn tự động). TODO: override RAI qua ARM API.</td></tr>
+<tr><td>Content Safety (SDK riêng) vs Content Filter / RAI policy</td><td>Content Safety = API phân tích text/ảnh độc lập. RAI policy = bộ lọc gắn vào <b>deployment</b> Azure OpenAI (chặn tự động). Override bằng code: <code>mgmt.rai_policies.create_or_update(...)</code> với <code>RaiPolicyContentFilter(severity_threshold=Low/Medium/High, source=Prompt/Completion)</code>, rồi gắn qua <code>deployment.properties.rai_policy_name</code> (xem lab 01/05).</td></tr>
 <tr><td>Fine-tune vs RAG vs Prompt engineering</td><td>Fine-tune: đổi trọng số (cần JSONL, tốn hosting). RAG: thêm tri thức lúc chạy. Prompt: chỉ đổi chỉ dẫn. Đề hỏi "thêm kiến thức mới thường xuyên" → RAG, không fine-tune.</td></tr>
 <tr><td>PTU vs Standard</td><td>PTU = capacity reserved, latency ổn định. Standard = per-token, co giãn theo quota.</td></tr>
 </table>

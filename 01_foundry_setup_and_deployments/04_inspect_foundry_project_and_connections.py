@@ -52,23 +52,31 @@ def main() -> None:
     )
 
     # 1) Liệt kê các connection (AI Search, Storage, Key Vault, model provider...)
+    #    Mỗi Connection: name, type (ConnectionType), target (URL tài nguyên), is_default.
     print("== Connections ==")
     for conn in project.connections.list():
-        # mỗi connection có name + type (loại tài nguyên được kết nối)
-        print(f"  - {conn.name}  (type={getattr(conn, 'type', '?')})")
+        print(f"  - {conn.name}  (type={conn.type}, default={conn.is_default})")
+        print(f"      target={conn.target}")
 
     # 2) Liệt kê deployments (các model đã deploy trong project)
+    #    Item trả về là ModelDeployment: thêm model_name/model_version/model_publisher/sku.
     #    Bọc try/except vì bề mặt API có thể khác giữa các bản SDK.
     print("\n== Deployments ==")
     try:
         for dep in project.deployments.list():
-            print(f"  - {dep.name}")
+            # getattr vì Deployment gốc chỉ có name/type; ModelDeployment mới có model_*.
+            model_name = getattr(dep, "model_name", "?")
+            model_version = getattr(dep, "model_version", "?")
+            publisher = getattr(dep, "model_publisher", "?")
+            print(f"  - {dep.name}  (type={dep.type}, model={model_name}:{model_version}, publisher={publisher})")
     except Exception as e:
         print(f"  (không liệt kê được deployments: {type(e).__name__} - tra Microsoft Learn nếu API đổi)")
 
-    # 3) Lấy OpenAI client gắn với project để gọi model (minh hoạ)
-    #    get_openai_client() trả về client openai đã cấu hình sẵn endpoint/auth của project.
-    print("\nMẹo: project.get_openai_client() cho ra client openai để gọi model/Responses ngay.")
+    # 3) Lấy OpenAI client gắn với project để gọi model (Responses/Chat) ngay.
+    #    get_openai_client() trả về client openai đã cấu hình sẵn endpoint/auth của project —
+    #    khỏi tự dựng base_url .../openai/v1/ + token provider như lab 01/01.
+    openai_client = project.get_openai_client()
+    print(f"\n== OpenAI client của project ==\n  base_url={openai_client.base_url}")
 
 
 if __name__ == "__main__":

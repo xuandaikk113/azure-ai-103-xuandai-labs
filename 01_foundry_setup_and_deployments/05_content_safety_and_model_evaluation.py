@@ -85,8 +85,13 @@ def handle_moderation_result(flagged: list[tuple[str, int]]) -> None:
     # raise RuntimeError("Nội dung vi phạm chính sách an toàn.")
 
 
-def evaluate_relevance(query: str, response: str, context: str) -> None:
-    """Chạy 1 evaluator (RelevanceEvaluator) — cần 1 model làm 'giám khảo'."""
+def evaluate_relevance(query: str, response: str) -> None:
+    """Chạy 1 evaluator (RelevanceEvaluator) — cần 1 model làm 'giám khảo'.
+
+    RelevanceEvaluator (azure-ai-evaluation 1.x) chấm mức LIÊN QUAN của response so với
+    query; chỉ nhận `query` + `response` (bản cũ từng nhận thêm `context` — nay đã bỏ,
+    context dồn vào GroundednessEvaluator khi cần so với nguồn tri thức).
+    """
     # import tại chỗ để phần Content Safety vẫn chạy nếu chưa cấu hình OpenAI.
     from azure.ai.evaluation import RelevanceEvaluator
 
@@ -97,8 +102,8 @@ def evaluate_relevance(query: str, response: str, context: str) -> None:
         "api_version": os.environ["AZURE_OPENAI_API_VERSION"],
     }
     relevance = RelevanceEvaluator(model_config)
-    score = relevance(query=query, response=response, context=context)
-    print("Relevance:", score)   # thường trả dict gồm điểm số + lý do
+    score = relevance(query=query, response=response)
+    print("Relevance:", score)   # trả dict gồm điểm số (1-5) + lý do (reason)
 
 
 def override_azure_openai_content_filter() -> None:
@@ -187,7 +192,6 @@ def main() -> None:
         evaluate_relevance(
             query="Thủ đô Việt Nam là gì?",
             response="Thủ đô Việt Nam là Hà Nội.",
-            context="Hà Nội là thủ đô của Việt Nam.",
         )
     else:
         print("  (bỏ qua: chưa cấu hình AZURE_OPENAI_* cho model giám khảo)")
