@@ -349,6 +349,14 @@
 - **Các bước:** (1) tạo embedding cho query. (2) `search(search_text=..., vector_queries=[...])`. (3) in kết quả + score.
 - **Thi nhớ:** hybrid kết hợp semantic vector + từ khoá; cần field vector trong index.
 
+### `01b_rag_create_index_and_embed_local_files.py`
+
+- **Mục tiêu:** Bước NẠP DỮ LIỆU kiểu **PUSH** cho 06/01: tạo index có vector field + embed file local + upload. (Khác 06/03 kiểu PULL qua indexer.)
+- **SDK:** `azure-search-documents` (`SearchIndexClient`, `SearchField`, `VectorSearch`, `HnswAlgorithmConfiguration`, `VectorSearchProfile`, `SearchClient.upload_documents`) + OpenAI v1 `embeddings.create`.
+- **ENV:** search + `AZURE_OPENAI_*` (embedding) + `RAG_DOCS_DIR` (mặc định `assets/rag_docs`).
+- **Các bước:** (1) đọc file .txt/.md trong folder. (2) embed tất cả 1 lần. (3) tạo index vector (số chiều lấy từ chính embedding). (4) `upload_documents` (upsert theo id).
+- **Thi nhớ:** push = app tự embed + tự đẩy (chủ động); pull = indexer tự kéo + skillset enrich; số chiều vector phải khớp model embedding.
+
 ### `02_rag_ai_search_semantic_ranker.py`
 
 - **Mục tiêu:** Bật **Semantic Ranker** để rerank + lấy captions/answers.

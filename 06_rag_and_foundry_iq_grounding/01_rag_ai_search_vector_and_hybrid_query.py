@@ -7,7 +7,8 @@ Biến .env    : AZURE_SEARCH_ENDPOINT, AZURE_SEARCH_API_KEY, AZURE_SEARCH_INDEX
                AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_KEY, AZURE_OPENAI_EMBEDDING_DEPLOYMENT (v1: bỏ api_version)
 SDK tiền nhiệm: Azure Cognitive Search -> Azure AI Search (azure-search-documents).
 Chạy         : uv run 06_rag_and_foundry_iq_grounding/01_rag_ai_search_vector_and_hybrid_query.py
-Giả định     : index có field 'contentVector' (vector) và 'content' (text).
+Giả định     : index đã có field 'contentVector' (vector) và 'content' (text).
+               Chưa có index/dữ liệu? Chạy 06/01b trước (tạo index vector + embed file local + push).
 ====================================================================
 """
 
