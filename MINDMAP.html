@@ -165,17 +165,19 @@ flowchart LR
 
   <!-- 7. Vision -->
   <h2>7 · Vision (phân tích & tạo sinh)</h2>
-  <p class="note">Một lần gọi Image Analysis chọn nhiều <code>VisualFeatures</code>; nhớ enum nào trả toạ độ (hay ra thi).</p>
+  <p class="note">Một lần gọi Image Analysis chọn nhiều <code>VisualFeatures</code>; nhớ enum nào trả toạ độ (hay ra thi). <b>Bẫy:</b> <code>CAPTION</code> = 1 câu cả ảnh, <b>không</b> toạ độ; còn <code>DENSE_CAPTIONS</code> = mô tả từng vùng nên <b>CÓ</b> <code>bounding_box</code>.</p>
   <div class="mermaid">
 flowchart LR
   IMG["Ảnh"] --> IA["Image Analysis 4.0<br/>VisualFeatures"]
-  IA --> CAPT["Caption / Dense captions"]
+  IA --> CAPT["Caption (1 câu cả ảnh)"]
+  IA --> DENSE["Dense captions (≤10 vùng)"]
   IA --> TAGS["Tags"]
   IA --> OBJP["Objects / People"]
   IA --> READ["Read (OCR)"]
   IA --> CROP["Smart crops"]
   OBJP -. bounding_box .-> BOX["Toạ độ HỘP<br/>(x,y,width,height)"]
   CROP -. bounding_box .-> BOX
+  DENSE -. bounding_box .-> BOX
   READ -. bounding_polygon .-> POLY["Toạ độ ĐA GIÁC<br/>(lines + words)"]
   CAPT -. không toạ độ .-> NONE["Không toạ độ"]
   TAGS -. không toạ độ .-> NONE

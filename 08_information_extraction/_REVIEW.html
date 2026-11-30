@@ -18,6 +18,28 @@
 <li>Tất cả đều <b>long-running</b> (poller). CU trước có SDK phải gọi REST tay — nay dùng <code>azure-ai-contentunderstanding</code>.</li>
 </ul></div>
 
+<h2>1b. Danh mục prebuilt Document Intelligence (2024-11-30 GA / v4.0)</h2>
+<p class="sub">Toàn bộ <code>model_id</code> truyền vào <code>begin_analyze_document(model_id, ...)</code>. Nguồn: <a href="https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview?view=doc-intel-4.0.0">Model overview v4.0</a>.</p>
+<table>
+<tr><th>Nhóm</th><th>Model ID</th><th>Dùng cho</th></tr>
+<tr><td>General</td><td><code>prebuilt-read</code></td><td>OCR: dòng/từ/vị trí, ngôn ngữ, chữ viết tay.</td></tr>
+<tr><td>General</td><td><code>prebuilt-layout</code></td><td>Cấu trúc: text, <b>bảng</b>, selection marks, section heading (+ add-on <code>keyValuePairs</code>, query fields).</td></tr>
+<tr><td>Tài chính</td><td><code>prebuilt-invoice</code></td><td>Hoá đơn B2B: billing, due date, amount due, line items.</td></tr>
+<tr><td>Tài chính</td><td><code>prebuilt-receipt</code></td><td>Biên lai bán lẻ POS: merchant, ngày, total; in + viết tay.</td></tr>
+<tr><td>Tài chính</td><td><code>prebuilt-creditCard</code></td><td>Thẻ tín dụng/ghi nợ.</td></tr>
+<tr><td>Tài chính</td><td><code>prebuilt-check.us</code></td><td>Séc ngân hàng Mỹ.</td></tr>
+<tr><td>Tài chính</td><td><code>prebuilt-bankStatement</code></td><td>Sao kê ngân hàng Mỹ (hậu tố <code>.us</code> không chắc — thử bản không <code>.us</code> trước).</td></tr>
+<tr><td>Tài chính</td><td><code>prebuilt-payStub.us</code></td><td>Phiếu lương.</td></tr>
+<tr><td>US tax</td><td><code>prebuilt-tax.us</code></td><td>Unified (tự nhận loại). Biến thể: <code>.w2</code> <code>.w4</code> <code>.1040</code> <code>.1095A</code> <code>.1095C</code> <code>.1098</code> <code>.1098E</code> <code>.1098T</code> <code>.1099</code> <code>.1099SSA</code>.</td></tr>
+<tr><td>US mortgage</td><td><code>prebuilt-mortgage.us.*</code></td><td><code>.1003</code> (URLA) · <code>.1004</code> (thẩm định) · <code>.1005</code> (xác minh việc làm) · <code>.1008</code> (summary) · <code>.closingDisclosure</code>.</td></tr>
+<tr><td>Cá nhân</td><td><code>prebuilt-idDocument</code></td><td>Bằng lái Mỹ + trang info hộ chiếu.</td></tr>
+<tr><td>Cá nhân</td><td><code>prebuilt-healthInsuranceCard.us</code></td><td>Thẻ bảo hiểm y tế Mỹ.</td></tr>
+<tr><td>Cá nhân</td><td><code>prebuilt-marriageCertificate.us</code></td><td>Giấy đăng ký kết hôn Mỹ.</td></tr>
+<tr><td>Pháp lý</td><td><code>prebuilt-contract</code></td><td>Hợp đồng: parties, jurisdiction, contract ID, title.</td></tr>
+<tr><td>⚠ Bỏ ở v4.0</td><td><s>prebuilt-document</s></td><td>General key-value đã gỡ → dùng <code>prebuilt-layout</code> + <code>keyValuePairs</code>.</td></tr>
+<tr><td>⚠ Bỏ ở v4.0</td><td><s>prebuilt-businessCard</s></td><td>Deprecated trong 2024-11-30 (chỉ còn ở v3.x).</td></tr>
+</table>
+
 <h2>2. Cú pháp cần nhớ</h2>
 <pre><code># DOCUMENT INTELLIGENCE — layout (bảng/cấu trúc):
 from azure.ai.documentintelligence import DocumentIntelligenceClient

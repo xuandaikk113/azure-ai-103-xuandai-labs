@@ -18,6 +18,17 @@
 <li><b>Reasoning effort</b> của agentic retrieval đổi cost/latency; mức <b>minimal = chỉ semantic (không gọi LLM planning)</b>.</li>
 </ul></div>
 
+<h2>1b. Giải phẫu Foundry IQ (metaphor thư viện)</h2>
+<p class="sub">5 thành phần lồng nhau: <b>Foundry IQ ⊃ { Knowledge base ⊃ Knowledge source*, Agentic retrieval } → chạy trên Azure AI Search</b>. Nhớ cái nào trả lời câu hỏi gì là phân biệt được ngay.</p>
+<table>
+<tr><th>Thành phần</th><th>Ví như</th><th>Vai trò / trả lời câu hỏi gì</th></tr>
+<tr><td><b>Azure AI Search</b></td><td>Kho sách + hệ thống mục lục</td><td>Lõi: lưu trữ, đánh index vector/keyword, thực thi search nền tảng. Foundry IQ chạy <b>trên</b> nó.</td></tr>
+<tr><td><b>Knowledge source</b></td><td>Từng kệ sách / nguồn</td><td>1 nguồn dữ liệu đơn lẻ (1 index · 1 Blob · 1 thư mục SharePoint · file). "<i>Dữ liệu đến từ đâu?</i>"</td></tr>
+<tr><td><b>Knowledge base</b></td><td>Cổng đọc chung gom nhiều kệ</td><td>Gom nhiều source sau 1 endpoint + gắn phân quyền (ACL/identity). "<i>Lấy tri thức từ đâu &amp; ai được xem?</i>"</td></tr>
+<tr><td><b>Agentic retrieval</b></td><td>Thủ thư thông minh</td><td>Tách câu hỏi → nhiều subquery, truy đa nguồn, lọc quyền, tổng hợp có citation. "<i>Truy xuất &amp; ghép thông tin thế nào?</i>"</td></tr>
+<tr><td><b>Foundry IQ</b></td><td>Cả hệ thống thư viện</td><td>Gói <b>knowledge base + agentic retrieval</b> trên AI Search. Không thay AI Search — dựng nhanh lớp tri thức chuẩn cho agent.</td></tr>
+</table>
+
 <h2>2. Cú pháp cần nhớ</h2>
 <pre><code># HYBRID = search_text (BM25) + vector_queries (ngữ nghĩa) cùng 1 call:
 from azure.search.documents import SearchClient
@@ -53,6 +64,8 @@ result = client.retrieve(retrieval_request=request)   # 'retrieval_reasoning_eff
 <tr><th>Cặp dễ nhầm</th><th>Phân biệt</th></tr>
 <tr><td>Vector vs Hybrid vs Semantic Ranker</td><td>Vector = tìm theo embedding (ngữ nghĩa). Hybrid = vector + BM25 keyword gộp (RRF). Semantic Ranker = <b>rerank L2</b> <i>sau</i> truy vấn + captions/answers — là bước thêm, không thay hybrid.</td></tr>
 <tr><td>Indexer/Skillset vs manual push</td><td>Indexer = tự <b>pull</b> từ data source theo lịch + enrich bằng skillset. Manual push = app tự đẩy document qua <code>upload_documents</code> (tự lo chunking/embedding).</td></tr>
+<tr><td>Knowledge source vs Knowledge base</td><td><b>Source</b> = 1 nguồn lẻ (1 index / 1 Blob / 1 thư mục SharePoint). <b>Base</b> = gom nhiều source sau 1 endpoint + gắn phân quyền. 1 base chứa nhiều source (preview tối đa 10).</td></tr>
+<tr><td>Knowledge base vs Agentic retrieval</td><td><b>Base</b> trả lời "<i>lấy tri thức từ đâu &amp; ai được xem?</i>" (nguồn + quyền). <b>Agentic retrieval</b> trả lời "<i>truy xuất &amp; tổng hợp thế nào?</i>" (tách subquery, đa nguồn, citation). Hai mảnh ghép khác nhau của Foundry IQ.</td></tr>
 <tr><td>Foundry IQ agentic retrieval vs plain query</td><td>Plain query = 1 câu → 1 lần search. Agentic retrieval = LLM <b>tách câu hỏi thành nhiều subquery</b>, chạy nhiều lượt, tổng hợp có citation. Minimal effort bỏ phần LLM (chỉ semantic).</td></tr>
 <tr><td>AI Search RAG vs Bing grounding</td><td>AI Search = tri thức <b>nội bộ</b> bạn tự index (riêng tư). Grounding with Bing = tri thức <b>web công khai, mới</b> (lab 03/07). Đề "dữ liệu nội bộ công ty" → AI Search; "tin tức/web mới nhất" → Bing.</td></tr>
 <tr><td>Semantic Ranker vs Semantic/vector search</td><td>Semantic Ranker (L2 rerank, tốn thêm tier) ≠ "semantic" nghĩa chung của vector search. Reranker_score thang 0-4; score BM25 không giới hạn.</td></tr>
