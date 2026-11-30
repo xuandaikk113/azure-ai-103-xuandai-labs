@@ -163,6 +163,57 @@ flowchart LR
   FIELDS --> APP["Ứng dụng"]
   </div>
 
+  <!-- 7. Vision -->
+  <h2>7 · Vision (phân tích & tạo sinh)</h2>
+  <p class="note">Một lần gọi Image Analysis chọn nhiều <code>VisualFeatures</code>; nhớ enum nào trả toạ độ (hay ra thi).</p>
+  <div class="mermaid">
+flowchart LR
+  IMG["Ảnh"] --> IA["Image Analysis 4.0<br/>VisualFeatures"]
+  IA --> CAPT["Caption / Dense captions"]
+  IA --> TAGS["Tags"]
+  IA --> OBJP["Objects / People"]
+  IA --> READ["Read (OCR)"]
+  IA --> CROP["Smart crops"]
+  OBJP -. bounding_box .-> BOX["Toạ độ HỘP<br/>(x,y,width,height)"]
+  CROP -. bounding_box .-> BOX
+  READ -. bounding_polygon .-> POLY["Toạ độ ĐA GIÁC<br/>(lines + words)"]
+  CAPT -. không toạ độ .-> NONE["Không toạ độ"]
+  TAGS -. không toạ độ .-> NONE
+  PROMPT["Prompt / ảnh nguồn"] --> IGEN["Image generation<br/>(gpt-image, inpainting)"]
+  PROMPT --> VGEN["Video generation<br/>(Sora, async job)"]
+  </div>
+
+  <!-- 8. Language & Speech -->
+  <h2>8 · Language & Speech</h2>
+  <p class="note">Phân biệt nhánh con hay nhầm: CLU nằm trong Language; Voice Live = gộp STT+LLM+TTS realtime.</p>
+  <div class="mermaid">
+flowchart LR
+  LANG["Language service"] --> TA["Text Analytics"]
+  TA --> NER["NER"]
+  TA --> PII["PII redaction<br/>(redacted_text)"]
+  TA --> SENT["Sentiment /<br/>Opinion mining"]
+  TA --> SUMM["Summarization<br/>(extractive/abstractive)"]
+  LANG --> CLU["CLU<br/>(intent + entity)"]
+  LANG --> TRANS["Translator<br/>(text / document)"]
+  SPEECH["Speech service"] --> STT["STT"]
+  SPEECH --> TTS["TTS + SSML"]
+  SPEECH --> VLIVE["Voice Live<br/>(STT+LLM+TTS realtime)"]
+  </div>
+
+  <!-- 9. Observability -->
+  <h2>9 · Observability (tracing · monitoring · evaluation)</h2>
+  <p class="note">Tracing cần 2 bước; đừng nhầm tracing (1 lần chạy) ↔ monitoring (liên tục) ↔ evaluation (chất lượng).</p>
+  <div class="mermaid">
+flowchart LR
+  RUN["Agent chạy"] --> INST["enable_instrumentation<br/>(Agent Framework phát span)"]
+  INST --> EXP["configure_azure_monitor<br/>(exporter)"]
+  EXP --> APPI["Application Insights<br/>span: token/latency/tool"]
+  APPI --> MON["Monitoring<br/>(liên tục: traffic/lỗi/chi phí)"]
+  RUN --> ONL["Online evaluation<br/>(traffic thật, sau deploy)"]
+  ONL --> EVR["Groundedness / Relevance / Safety"]
+  ONL -. khác .-> OFF["Offline eval<br/>(dataset cố định, trước deploy)"]
+  </div>
+
   <p class="sub" style="margin-top:34px">Tài liệu học — không phải nguồn chính thức. Đối chiếu Microsoft Learn khi cần.</p>
 </div>
 
