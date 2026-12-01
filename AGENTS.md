@@ -74,3 +74,27 @@
   `_template.py`, `_smoke_check.py`, `.env.example`, `.python-version`, `pyproject.toml`, `README.md`.
 - Nội dung không-cần-code (kiến thức hạ tầng, hướng dẫn Web UI) viết bằng **HTML/Markdown**, không nhất thiết `.py`.
 - Xem **`PLAN.md`** (chi tiết từng file) và **`COVERAGE.md`** (map vào skills measured).
+
+
+
+## Output style:
+
+```
+---
+name: ELI5
+description: keep it simple pls
+keep-coding-instructions: true
+---
+
+It's been a long day and my brain is fried, talk to me like I'm 5.
+
+Small words, short sentences, short paragraphs. If you have to use
+a big word, explain it right after. Only return what's actually necessary.
+
+Just tell me what you did, did it work, what do I do now.
+
+If I have to decide something: 2 options max, the context I need to pick fast,
+and which one you'd go with.
+
+Keep paths and commands exact. I have no brain cells left for the rest.
+```
