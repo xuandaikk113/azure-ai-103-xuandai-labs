@@ -27,7 +27,9 @@ from azure.core.credentials import AzureKeyCredential
 
 # ── SDK ─────────────────────────────────────────────────────────
 from azure.search.documents import SearchClient
-# QueryType/QueryCaptionType/QueryAnswerType: bật semantic + captions/answers.
+# QueryType = bật tầng L2 semantic ranker; QueryCaptionType/QueryAnswerType = bật caption & answer.
+# AI Search chỉ hỗ trợ EXTRACTIVE (cắt nguyên văn) hoặc NONE (tắt) — KHÔNG có ABSTRACTIVE.
+# (extractive vs abstractive là của dịch vụ khác: Azure AI Language - Text Summarization.)
 from azure.search.documents.models import QueryType, QueryCaptionType, QueryAnswerType
 
 
@@ -62,21 +64,34 @@ def main() -> None:
     #   (keyless chạy được khi principal có đúng RBAC data-plane role cho Search —
     #    vd Search Index Data Reader (đọc) / Search Index Data Contributor (ghi); xem lab 00/04)
 
-    # Semantic ranker: xếp hạng lại (L2) top kết quả + trích caption/answer
+    # ── TÌM KIẾM 2 TẦNG (L1 -> L2) ────────────────────────────────
+    # L1 (retrieval, nhanh/thô): BM25 keyword + vector lấy ~50 ứng viên, cho điểm @search.score.
+    # L2 (semantic ranker): một MÔ HÌNH NGÔN NGỮ đọc lại top ứng viên, HIỂU NGỮ NGHĨA câu hỏi vs
+    #    nội dung rồi XẾP HẠNG LẠI, cho điểm @search.reranker_score (thang 0-4) + captions + answers.
+    #    L1 chỉ match từ khoá/độ gần vector; L2 mới thật sự "đọc hiểu" doc nào TRẢ LỜI ĐÚNG Ý.
     results = search_client.search(
         search_text="Làm sao để đổi trả hàng?",
-        query_type=QueryType.SEMANTIC,                               # bật semantic ranking
+        # Công tắc BẬT tầng L2. Không có -> chỉ xếp theo điểm BM25/vector thô, không rerank.
+        query_type=QueryType.SEMANTIC,
+        # BẮT BUỘC khi bật SEMANTIC: trỏ tới semantic configuration đã khai trên index —
+        # nó cho reranker biết field nào là title / content / keywords để đọc. Thiếu -> lỗi.
         semantic_configuration_name=cfg["AZURE_SEARCH_SEMANTIC_CONFIG"],
-        query_caption=QueryCaptionType.EXTRACTIVE,                   # trích caption nổi bật
-        query_answer=QueryAnswerType.EXTRACTIVE,                     # rút câu trả lời trực tiếp
-        top=3,
+        # CAPTION = với MỖI kết quả, trích 1 đoạn nổi bật "vì sao doc này liên quan"
+        #           (như dòng mô tả xám dưới mỗi link Google). Đọc ở doc["@search.captions"].
+        # EXTRACTIVE = CẮT NGUYÊN VĂN đoạn có sẵn trong doc (không bịa chữ) — an toàn cho RAG.
+        #              Đây là lựa chọn DUY NHẤT (ngoài NONE); AI Search không có mode abstractive.
+        query_caption=QueryCaptionType.EXTRACTIVE,
+        # ANSWER = với CẢ câu hỏi, rút 1 câu trả lời trực tiếp từ (các) doc tốt nhất, nếu đủ tự tin
+        #          (như hộp "Featured snippet" trên cùng Google). Có thể RỖNG. Đọc ở get_answers().
+        query_answer=QueryAnswerType.EXTRACTIVE,
+        top=3,  # trả 3 kết quả cuối cùng
     )
 
-    # Câu trả lời trực tiếp (nếu có)
+    # ── ANSWER: câu trả lời trực tiếp cho CẢ truy vấn (1 cái cho toàn query; có thể rỗng) ──
     for answer in results.get_answers() or []:
-        print(f"[ANSWER] {answer.text}")
+        print(f"[ANSWER score={answer.score:.3f}] {answer.text}")
 
-    # Kết quả đã rerank: đọc reranker_score (L2) + caption
+    # ── Kết quả đã rerank: reranker_score (L2, 0-4 — KHÁC @search.score của BM25) + caption RIÊNG của mỗi doc ──
     for doc in results:
         print(f"[reranker={doc['@search.reranker_score']:.3f}] {doc.get('content', '')[:60]}")
         for caption in doc.get("@search.captions", []) or []:
