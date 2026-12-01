@@ -4,6 +4,8 @@ LAB 08/05 · Content Understanding: Custom analyzer (schema tự định nghĩa)
 --------------------------------------------------------------------
 Dịch vụ      : Azure AI Content Understanding
 Biến .env    : CONTENT_UNDERSTANDING_ENDPOINT, CONTENT_UNDERSTANDING_API_KEY, CU_DOCUMENT_URL
+               (tuỳ chọn) CU_COMPLETION_MODEL, CU_EMBEDDING_MODEL
+Điều kiện    : resource đã cấu hình default model deployments (completion + embedding).
 SDK tiền nhiệm: REST thủ công bằng requests -> azure-ai-contentunderstanding.
 Chạy         : uv run 08_information_extraction/05_content_understanding_custom_schema_analyzer.py
 Luồng        : create analyzer (field schema: extract/generate/classify) -> analyze -> delete.
@@ -59,19 +61,40 @@ def main() -> None:
     #   (keyless chạy được khi principal có đúng RBAC data-plane role cho service này —
     #    vd Cognitive Services User trên resource Content Understanding; xem lab 00/04)
 
-    # 1) Định nghĩa schema tuỳ chỉnh: mỗi field khai 'kind'
-    #    - extract : rút thông tin có sẵn trong tài liệu
+    # 1) Định nghĩa analyzer (theo GA API 2025-11-01, Microsoft Learn - analyzer reference):
+    #    - baseAnalyzerId: analyzer cha để kế thừa cấu hình. Chỉ 4 giá trị:
+    #      prebuilt-document / prebuilt-image / prebuilt-audio / prebuilt-video. Thiếu -> service từ chối.
+    #    - models: TÊN model (không phải tên deployment) cho completion + embedding; BẮT BUỘC khi
+    #      dùng fieldSchema với base prebuilt-document. Service map tên model -> deployment theo
+    #      "defaults" cấu hình ở cấp resource (PATCH /contentunderstanding/defaults - làm 1 lần trước).
+    #    - config.estimateFieldSourceAndConfidence: trả về vị trí nguồn + confidence cho field.
+    # Mỗi field khai 'method':
+    #    - extract : rút thông tin có sẵn trong tài liệu -> BẮT BUỘC estimateSourceAndConfidence=true
     #    - generate: để model SINH ra (vd tóm tắt)
-    #    - classify: phân loại vào 1 nhóm
+    #    - classify: phân loại vào 1 nhóm cố định (dùng 'enum')
+    completion_model = os.getenv("CU_COMPLETION_MODEL", "gpt-4.1")              # tên model completion
+    embedding_model = os.getenv("CU_EMBEDDING_MODEL", "text-embedding-3-large")  # tên model embedding
     analyzer_definition = {
         "description": "Trích thông tin hợp đồng",
+        "baseAnalyzerId": "prebuilt-document",
+        "models": {"completion": completion_model, "embedding": embedding_model},
+        "config": {
+            "returnDetails": True,                       # trả thêm chi tiết (vị trí, span...)
+            "estimateFieldSourceAndConfidence": True,    # grounding + confidence cho mọi field
+        },
         "fieldSchema": {
             "fields": {
-                "PartyName": {"type": "string", "method": "extract"},
-                "EffectiveDate": {"type": "date", "method": "extract"},
-                "Summary": {"type": "string", "method": "generate"},
+                "PartyName": {"type": "string", "method": "extract",
+                              "estimateSourceAndConfidence": True,
+                              "description": "Tên các bên ký hợp đồng"},
+                "EffectiveDate": {"type": "date", "method": "extract",
+                                  "estimateSourceAndConfidence": True,
+                                  "description": "Ngày hợp đồng có hiệu lực"},
+                "Summary": {"type": "string", "method": "generate",
+                            "description": "Tóm tắt nội dung hợp đồng trong 2-3 câu"},
                 "RiskLevel": {"type": "string", "method": "classify",
-                              "enum": ["low", "medium", "high"]},
+                              "enum": ["low", "medium", "high"],
+                              "description": "Mức rủi ro pháp lý của hợp đồng"},
             }
         },
     }

@@ -8,9 +8,8 @@ SDK tiền nhiệm: RAG tự viết query -> Foundry IQ TỰ lập kế hoạch 
                ⚠ ĐỔI TÊN 2026: 'KnowledgeAgent*' (module .agent) ĐÃ RETIRE ->
                'KnowledgeBase*' (module azure.search.documents.knowledgebases).
 Chạy         : uv run 06_rag_and_foundry_iq_grounding/04_rag_foundry_iq_agentic_retrieval.py
-⚠ Phiên bản  : Agentic retrieval nằm ở BẢN PREVIEW/beta của azure-search-documents (bản GA 12.1.x
-               CHƯA có module 'knowledgebases'); REST API query planning/answer synthesis đã GA 2026-10-01.
-               Cài beta: uv add "azure-search-documents>=12.2.0b1" (đối chiếu PyPI cho bản mới nhất).
+Phiên bản    : Bản GA azure-search-documents 12.1.0 (REST 2026-10-01) ĐÃ có module 'knowledgebases'
+               -> không cần cài beta. Reasoning effort GA: minimal / low / medium ('auto' chỉ có ở preview).
                Tên class dưới đây theo quickstart "Agentic retrieval" trên Microsoft Learn (11/2026).
 ====================================================================
 """
@@ -73,7 +72,8 @@ def main() -> None:
             include_activity=True,   # trả thêm 'activity' = các bước truy vấn KB đã lập (để debug/giải trình)
             # Tuỳ chọn: retrieval_reasoning_effort điều chỉnh độ sâu suy luận (đổi cost/latency).
             # 'minimal' ~ chỉ semantic (không LLM); cao hơn thì truy vấn kỹ hơn.
-            # Lấy lớp effort tương ứng từ knowledgebases.models rồi gán vào đây — đối chiếu Learn.
+            # Lưu ý: 'minimal' KHÔNG nhận 'messages' (phải dùng 'intents'). Ví dụ đầy đủ các mức effort
+            # -> advanced_labs/11_foundry_iq_retrieval_effort_output_mode_source_params.py.
         )
         result = client.retrieve(retrieval_request=request)
 

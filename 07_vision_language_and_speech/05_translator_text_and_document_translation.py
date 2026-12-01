@@ -63,7 +63,8 @@ def main() -> None:
     for item in result:
         print(f"Phát hiện ngôn ngữ nguồn: {item.detected_language.language}")
         for translation in item.translations:
-            print(f"  -> {translation.to}: {translation.text}")
+            # SDK 2.0.0 (API 2026-06-06): mã ngôn ngữ đích nằm ở '.language' (bản 1.x cũ dùng '.to').
+            print(f"  -> {translation.language}: {translation.text}")
 
     # Dịch DOCUMENT (hàng loạt, giữ định dạng) — chạy khi có đủ SAS URL nguồn/đích.
     translate_documents()
