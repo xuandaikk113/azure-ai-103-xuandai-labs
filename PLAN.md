@@ -547,6 +547,18 @@
 - Mỗi chương `NN_*/` có **`_REVIEW.html`** (CSS chung `assets/review.css`): tóm tắt · cú pháp cần nhớ ·
   **dễ nhầm với service khác** · exam tips/bẫy. Chương 00 kèm **bảng built-in roles**; chương 01 kèm **bảng SKU/Deployment Types**.
 
+## Advanced labs (đào sâu option/tham số SDK)
+
+- Lý do: đề thi thử (78%, 2026-11-30) hỏi **giá trị option cụ thể** (vd `query_type` simple/full/semantic,
+  Speech base vs custom model cho môi trường ồn) mà lab chính (happy path) không thể hiện.
+- Mỗi chương có `NN_*/advanced_labs/`: **`README.md`** = bảng tra MỌI tham số/enum của class/method chương dùng
+  (bắt buộc/tuỳ chọn, mặc định, khi nào chọn, phụ thuộc, ⚠️ bẫy đề thi, bảng "Tình huống → chọn gì")
+  + nhiều lab nhỏ, mỗi file 1 nhóm option (chạy lần lượt từng giá trị) + vài lab **combo**.
+- Đợt 1 (xong): `06` (17 lab, gồm 6 lab **chunking strategies** 12–17), `07` (17 lab), `08` (13 lab).
+  Đợt sau: các chương còn lại.
+- `_smoke_check.py` chỉ quét `NN_*.py` cấp chương → kiểm advanced bằng
+  `uv run python -m py_compile 0*/advanced_labs/*.py`.
+
 ## Checklist khi viết xong mỗi file
 
 - [ ] Chạy được: `uv run <đường_dẫn_file>.py`.
