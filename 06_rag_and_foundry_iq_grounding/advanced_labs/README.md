@@ -27,150 +27,159 @@ không cần thuộc SDK, chỉ cần hiểu **cái gì dùng cho việc gì** v
 
 ## 3. Từng chủ đề
 
+> Cột **Source** cho biết option nằm ở đâu trong code Python (`azure-search-documents`). Ví dụ
+> `SearchClient.search(query_type=)` nghĩa là tham số `query_type` của hàm `search()` trên `SearchClient`.
+
 ### 3.1 Query type
 
 Hiện có đúng **3 giá trị**: `simple` (mặc định), `full` (Lucene) và `semantic`. Giá trị `semantic` dùng parser
 simple và thêm bước rerank L2, và bắt buộc index phải có **semantic configuration**.
 
-| Variant | Use case thực tế | Cần nhớ |
-|---|---|---|
-| `simple` | Ô tìm kiếm thông thường | Toán tử `+ - \| * "" ()` |
-| `full` | Sửa lỗi chính tả, tìm theo field, tăng trọng số | `title:x`, fuzzy `laptp~1`, proximity `"a b"~5`, boost `^`, regex `/.../`, wildcard |
-| `semantic` | Câu hỏi tự nhiên | Cần semantic config, không có giá trị "vector" hay "hybrid" |
+| Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| `SearchClient.search(query_type=QueryType.SIMPLE)` | `simple` | Ô tìm kiếm trên trang bán hàng, khách gõ vài từ khoá như "tai nghe không dây". Không cần cú pháp đặc biệt, chỉ cần tìm nhanh. | Đây là giá trị mặc định khi không truyền `query_type`. Chỉ hiểu các toán tử `+ - \| * "" ()`; gõ `laptp~1` thì `~` không có nghĩa fuzzy nên không ra kết quả. |
+| `SearchClient.search(query_type=QueryType.FULL)` | `full` | Khách hay gõ sai chính tả ("laptp"), hoặc admin muốn tìm đúng trong field `title`, hay muốn một từ quan trọng hơn từ khác. | Bật cú pháp Lucene: tìm theo field `title:x`, fuzzy `laptp~1`, proximity `"a b"~5`, boost `^`, regex `/.../`, wildcard. Không chọn `full` thì các ký hiệu này bị coi là chữ thường. |
+| `SearchClient.search(query_type=QueryType.SEMANTIC)` | `semantic` | Người dùng hỏi cả câu tự nhiên như "chính sách đổi trả laptop thế nào?" và muốn kết quả đúng ý nhất nằm trên cùng. | Index phải có semantic config (`SemanticSearch`), nếu không sẽ lỗi. Không có giá trị "vector" hay "hybrid" trong `QueryType`. Semantic dùng parser simple nên không hiểu cú pháp Lucene. |
 
 ### 3.2 Search mode
 
-| Variant | Use case thực tế | Cần nhớ |
-|---|---|---|
-| `any` (mặc định) | Muốn nhiều kết quả | `wireless -bluetooth` với `any` thành "wireless OR NOT bluetooth" nên ra gần hết |
-| `all` | Phải khớp tất cả từ khoá | Dùng `all` khi có toán tử loại trừ `-` |
+| Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| `SearchClient.search(search_mode=SearchMode.ANY)` | `any` (mặc định) | Trang tìm kiếm chung muốn trả về càng nhiều kết quả càng tốt, chỉ cần tài liệu khớp một từ là được. | Recall cao nhưng dễ sai khi có dấu trừ: `wireless -bluetooth` với `any` thành "wireless OR NOT bluetooth", nên trả về gần như toàn bộ tài liệu. |
+| `SearchClient.search(search_mode=SearchMode.ALL)` | `all` | Khách lọc kỹ "tai nghe wireless nhưng không phải bluetooth", mọi từ khoá đều phải khớp. | Dùng `all` khi câu truy vấn có toán tử loại trừ `-`, nếu không kết quả bị loại sẽ vẫn lọt vào. Có thể thay bằng cách viết `+wireless -bluetooth`. |
 
 ### 3.3 Filter, facet, sort
 
 Filter viết bằng OData và chỉ chạy trên field được đánh dấu **filterable**. Tương tự, facet cần field
 **facetable**, sort cần field **sortable**.
 
-| Variant | Use case thực tế | Cần nhớ |
-|---|---|---|
-| `filter` | Lọc category, giá, tenant | `search.in(category, 'A,B')`, mảng: `tags/any(t: t eq 'x')` |
-| `geo.distance` | Cửa hàng trong vòng 10 km | Dùng được cả trong filter lẫn sort |
-| `facets` | Đếm theo danh mục hoặc khoảng giá | `"price,interval:500"`; GeographyPoint không facet được |
-| `order_by` | Sắp theo giá hoặc ngày | Field là collection thì không sort được |
-| `top` / `skip` | Phân trang | `skip` tối đa 100.000 |
+| Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| `SearchClient.search(filter=)` | `filter` | Trang bán hàng lọc theo danh mục và khoảng giá, hoặc hệ thống nhiều khách hàng chỉ cho mỗi tenant thấy dữ liệu của mình. | Viết bằng OData, field phải `filterable=True`, không thì lỗi 400. Nhiều giá trị dùng `search.in(category, 'A,B')` (nhanh hơn chuỗi `or` dài); field mảng dùng `tags/any(t: t eq 'x')`. |
+| `SearchClient.search(filter=)` / `search(order_by=)` với `geo.distance(...)` | `geo.distance` | Ứng dụng "tìm cửa hàng gần tôi" chỉ hiện cửa hàng trong vòng 10 km quanh vị trí khách. | Dùng được cả trong filter (lọc bán kính) lẫn sort (sắp gần đến xa). Field phải kiểu `GeographyPoint` và bật filterable/sortable. |
+| `SearchClient.search(facets=)` | `facets` | Thanh bên trái của trang bán hàng hiện "Laptop (12), Audio (8)" hoặc số sản phẩm theo từng khoảng giá. | Field phải `facetable=True`. Khoảng giá viết `"price,interval:500"`. Field `GeographyPoint` không facet được. |
+| `SearchClient.search(order_by=)` | `order_by` | Khách bấm "sắp theo giá tăng dần" hoặc "mới nhất trước". | Field phải `sortable=True`. Field kiểu collection (mảng như `tags`) không sort được vì có nhiều giá trị. |
+| `SearchClient.search(top=, skip=)` | `top` / `skip` | Hiện kết quả theo trang, mỗi trang 20 sản phẩm. | `skip` tối đa 100.000, nên không dùng để duyệt toàn bộ index lớn. `include_total_count` chỉ là số gần đúng và tốn thêm chi phí. |
 
 ### 3.4 Semantic ranker
 
 Semantic ranker xếp hạng lại **top 50** kết quả L1, cho điểm `reranker_score` từ 0 đến 4. Ranker chỉ chạy khi `query_type=semantic`.
 
-| Variant | Use case thực tế | Cần nhớ |
-|---|---|---|
-| Caption `extractive` | Lấy đoạn trích mỗi tài liệu đưa vào prompt | Chỉ có extractive, **không có abstractive**; tắt highlight để caption không lẫn thẻ HTML |
-| Answer `extractive` | Câu trả lời trực tiếp kiểu featured snippet | Kết quả có thể rỗng; chỉnh bằng count và threshold |
-| Error mode `partial` | Chatbot có SLA chặt | Dùng kèm max wait: nếu L2 chạy quá lâu thì trả kết quả L1 |
+| Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| `SearchClient.search(query_caption=QueryCaptionType.EXTRACTIVE, query_caption_highlight_enabled=)` | Caption `extractive` | Chatbot RAG lấy một đoạn trích ngắn, đúng ý nhất từ mỗi tài liệu để đưa vào prompt cho LLM, thay vì nhét cả tài liệu. | Chỉ có extractive, **không có abstractive**: caption là câu lấy nguyên văn từ tài liệu. Nên tắt highlight (`query_caption_highlight_enabled=False`) để caption không lẫn thẻ HTML `<em>` khi đưa vào prompt. |
+| `SearchClient.search(query_answer=QueryAnswerType.EXTRACTIVE, query_answer_count=, query_answer_threshold=)` | Answer `extractive` | Trang hỗ trợ muốn hiện ngay một câu trả lời trực tiếp ở đầu trang, giống "featured snippet" của Google. | Kết quả có thể rỗng nếu không câu nào đủ tin cậy. Chỉnh bằng count (mặc định 1) và threshold (mặc định 0,7): threshold cao thì khắt khe, dễ không có answer. |
+| `SearchClient.search(semantic_error_mode=SemanticErrorMode.PARTIAL, semantic_max_wait_in_milliseconds=)` | Error mode `partial` | Chatbot có SLA chặt, phải trả lời dưới 1 giây dù semantic ranker đang chậm. | Dùng kèm max wait (tối thiểu 700 ms): nếu L2 chạy quá lâu hoặc lỗi thì vẫn trả kết quả L1. Mặc định là `FAIL`, tức L2 lỗi thì cả request lỗi. |
 
 ### 3.5 Vector và hybrid
 
 **Hybrid** là gửi cả từ khoá lẫn vector trong cùng truy vấn. Hai danh sách kết quả được gộp bằng **RRF**, nên điểm cuối rất nhỏ (khoảng 0,01–0,03).
 
-| Variant | Use case thực tế | Cần nhớ |
-|---|---|---|
-| `VectorizedQuery` | Ứng dụng tự gọi model embedding | Gửi vector có sẵn |
-| `VectorizableTextQuery` | Không muốn tự embed lúc truy vấn | Index cần **vectorizer** (integrated vectorization) |
-| Filter **pre** (mặc định) | Vector kết hợp filter, cần đủ k kết quả | Lọc trước nên luôn đủ k và chính xác |
-| Filter **post** | Filter chỉ loại rất ít tài liệu | Lọc sau nên có thể trả **ít hơn k** kết quả |
-| `weight` | Tăng hoặc giảm vai trò của vector trong RRF | Câu hỏi tự nhiên thì tăng, mã SKU thì giảm |
-| `exhaustive=True` | Đo recall của HNSW | Brute-force nên chậm với dữ liệu lớn |
-| HNSW / Exhaustive KNN | HNSW: ANN nhanh. Exhaustive: chính xác 100% | Embedding OpenAI dùng metric cosine |
-| Scalar / Binary quantization | Tiết kiệm bộ nhớ vector | Scalar nhỏ hơn khoảng 4 lần, binary khoảng 28–32 lần; dùng thêm rescoring và oversampling |
+| Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| `SearchClient.search(vector_queries=[VectorizedQuery(vector=)])` | `VectorizedQuery` | Ứng dụng đã tự gọi model embedding (ví dụ text-embedding-3) để biến câu hỏi thành vector, rồi gửi vector đó đi tìm. | Gửi vector có sẵn. Ứng dụng phải tự lo bước embed và số chiều phải khớp field vector. Tham số `fields` là chuỗi phân cách dấu phẩy, không phải list. |
+| `VectorizableTextQuery(text=)` + `VectorSearch(vectorizers=)` / `VectorSearchProfile(vectorizer_name=)` | `VectorizableTextQuery` | Ứng dụng chỉ muốn gửi chữ, không muốn tự gọi model embedding mỗi lần người dùng hỏi. | Index cần cấu hình **vectorizer** (integrated vectorization) để Search tự embed câu hỏi. Thiếu vectorizer thì truy vấn bằng text không chạy. |
+| `SearchClient.search(vector_filter_mode=VectorFilterMode.PRE_FILTER)` | Filter **pre** (mặc định) | Tìm "tai nghe chơi game" nhưng chỉ trong sản phẩm giá dưới 100 đô, và luôn cần đủ k kết quả. | Lọc trước rồi mới tìm láng giềng trong tập đã lọc, nên luôn đủ k (nếu có dữ liệu) và chính xác. |
+| `SearchClient.search(vector_filter_mode=VectorFilterMode.POST_FILTER)` | Filter **post** | Filter chỉ loại bỏ rất ít tài liệu, muốn truy vấn nhanh hơn một chút. | Lấy k láng giềng trên toàn bộ index rồi mới lọc, nên có thể trả **ít hơn k** kết quả, thậm chí 0. |
+| `VectorizedQuery(weight=)` | `weight` | Hybrid cho chatbot: câu hỏi dài tự nhiên thì muốn vector quan trọng hơn; tìm theo mã SKU thì muốn từ khoá quan trọng hơn. | Tăng hoặc giảm vai trò của vector trong RRF (mặc định 1,0, phần text luôn 1,0). Câu hỏi tự nhiên thì tăng, mã SKU thì giảm. |
+| `VectorizedQuery(exhaustive=True)` | `exhaustive=True` | Kỹ sư muốn đo xem HNSW có bỏ sót kết quả không, bằng cách so với kết quả quét toàn bộ (ground truth). | Ép quét brute-force toàn bộ vector, chính xác 100% nhưng chậm với dữ liệu lớn. Chỉ nên dùng để kiểm tra, không dùng cho production lớn. |
+| `VectorSearch(algorithms=[HnswAlgorithmConfiguration \| ExhaustiveKnnAlgorithmConfiguration])` | HNSW / Exhaustive KNN | HNSW cho index hàng triệu vector cần trả lời nhanh. Exhaustive KNN cho tập nhỏ cần chính xác tuyệt đối. | HNSW là ANN (gần đúng) nhanh; Exhaustive chính xác 100%. Embedding OpenAI dùng metric cosine. |
+| `VectorSearch(compressions=[ScalarQuantizationCompression \| BinaryQuantizationCompression])` + `VectorizedQuery(oversampling=)` | Scalar / Binary quantization | Index có hàng chục triệu vector 3072 chiều, chi phí bộ nhớ quá cao, cần nén lại. | Scalar nhỏ hơn khoảng 4 lần, binary khoảng 28–32 lần. Nén làm giảm độ chính xác, nên bật thêm rescoring và oversampling. `oversampling` chỉ hợp lệ trên field có compression, nếu không sẽ lỗi 400. |
 
 ### 3.6 Scoring profile và analyzer
 
 Scoring profile chỉ tác động lên **điểm text**. Analyzer quyết định cách tách từ và chỉ đặt được lúc tạo field.
 
-| Variant | Use case thực tế | Cần nhớ |
-|---|---|---|
-| `TextWeights` | Khớp ở tiêu đề quan trọng hơn khớp ở nội dung | Đặt trọng số theo field |
-| Hàm magnitude / freshness / distance / tag | Ưu tiên rating cao, tin mới, gần tôi, hợp sở thích | Field dùng trong hàm phải filterable |
-| `<lang>.microsoft` / `<lang>.lucene` | Tìm theo ngôn ngữ | Microsoft dùng lemmatization, Lucene dùng stemming; tiếng Việt chỉ có `vi.microsoft` |
-| `standardasciifolding.lucene` | Tìm không dấu | Hoặc custom analyzer có `asciifolding` |
-| Normalizer `lowercase` | Filter/sort không phân biệt hoa thường | Áp cho filter, sort và facet, không áp cho full-text |
-| `SynonymMap` | "notebook" phải ra "laptop" | `a, b, c` là tương đương hai chiều; `a => b` là một chiều |
+| Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| `ScoringProfile(text_weights=TextWeights(weights=))` + `SearchClient.search(scoring_profile=)` | `TextWeights` | Trang tin tức: bài có từ khoá ở tiêu đề nên xếp trên bài chỉ nhắc từ đó trong thân bài. | Đặt trọng số theo field (ví dụ title gấp 5 lần content). Chỉ đổi điểm phần text (BM25), không đổi điểm vector thuần. |
+| `ScoringProfile(functions=[MagnitudeScoringFunction \| FreshnessScoringFunction \| DistanceScoringFunction \| TagScoringFunction])` + `search(scoring_parameters=)` | Hàm magnitude / freshness / distance / tag | Ưu tiên sản phẩm rating cao, tin mới đăng trong 30 ngày, cửa hàng gần khách, hoặc sản phẩm có tag hợp sở thích người dùng. | Field dùng trong hàm phải filterable. Boost phải lớn hơn 0 và khác 1,0. Hàm distance và tag nhận giá trị lúc truy vấn qua `scoring_parameters` dạng `"tên-giá trị"`. |
+| `SearchableField(analyzer_name=LexicalAnalyzerName.EN_MICROSOFT)` | `<lang>.microsoft` / `<lang>.lucene` | Website đa ngôn ngữ muốn tìm "running" cũng ra tài liệu chứa "ran" hay "run". | Microsoft dùng lemmatization (chính xác hơn, chậm hơn), Lucene dùng stemming (nhanh, thô hơn). Tiếng Việt chỉ có `vi.microsoft`. Analyzer không đổi được sau khi tạo field. |
+| `SearchableField(analyzer_name=LexicalAnalyzerName.STANDARD_ASCII_FOLDING_LUCENE)` | `standardasciifolding.lucene` | Người dùng Việt gõ không dấu "chong nuoc" vẫn phải tìm ra "chống nước". | Bỏ dấu khi tách từ. Có thể thay bằng `CustomAnalyzer` có token filter `asciifolding`. |
+| `SimpleField(normalizer_name=)` + `CustomNormalizer` / `LexicalNormalizerName.LOWERCASE` | Normalizer `lowercase` | Filter thương hiệu `brand eq 'samsung'` phải khớp cả "Samsung" và "SAMSUNG". | Filter không đi qua analyzer nên phải dùng normalizer. Normalizer áp cho filter, sort và facet, không áp cho full-text. |
+| `SearchIndexClient.create_synonym_map(SynonymMap(synonyms=))` + `SearchableField(synonym_map_names=)` | `SynonymMap` | Khách gõ "notebook" nhưng sản phẩm trong index lại ghi "laptop", vẫn phải tìm ra. | `a, b, c` là tương đương hai chiều; `a => b` là một chiều. Synonym map phải tạo trước khi index tham chiếu tới nó, mỗi field tối đa 1 map. |
 
 ### 3.7 Indexer và skillset
 
 Indexer kéo dữ liệu từ nguồn vào index theo lịch. Thứ tự xử lý: **field mappings** chạy trước skill,
 còn **output field mappings** chạy sau skill.
 
-| Variant | Use case thực tế | Cần nhớ |
-|---|---|---|
-| `image_action=generateNormalizedImages` + OcrSkill (+ MergeSkill) | PDF scan cần OCR | `image_action` khác `none` bắt buộc phải có skillset |
-| `parsing_mode=delimitedText` | CSV, mỗi dòng thành một tài liệu | Bật `first_line_contains_headers` |
-| FieldMapping `base64Encode` | Lấy key từ đường dẫn blob | Áp lên `metadata_storage_path` |
-| Change / deletion detection | Cập nhật SQL theo kiểu incremental | High water mark + soft delete column |
-| Gắn AI Services account | Skill tính phí | Không gắn thì chỉ được 20 tài liệu miễn phí mỗi indexer mỗi ngày |
-| `WebApiSkill` (custom skill) | Logic riêng, ví dụ chạy trên Azure Function | Cách mở rộng khi không có skill dựng sẵn |
+| Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| `IndexingParametersConfiguration(image_action=)` + `SearchIndexerSkillset → OcrSkill` (+ `MergeSkill`) | `image_action=generateNormalizedImages` + OcrSkill (+ MergeSkill) | Công ty có kho hợp đồng giấy được scan thành PDF, cần đọc chữ trong ảnh để tìm kiếm được. | `image_action` khác `none` bắt buộc phải có skillset. Thiếu `image_action` thì OcrSkill không có ảnh để đọc. PDF scan nguyên trang có thể dùng `generateNormalizedImagePerPage`; MergeSkill ghép chữ OCR vào lại nội dung chính. |
+| `IndexingParametersConfiguration(parsing_mode=BlobIndexerParsingMode.DELIMITED_TEXT)` | `parsing_mode=delimitedText` | File CSV danh sách sản phẩm trên Blob, muốn mỗi dòng thành một tài liệu trong index. | Bật `first_line_contains_headers` để dòng đầu được hiểu là tên cột. Nếu để parsing mode mặc định thì cả file thành một tài liệu. |
+| `SearchIndexer(field_mappings=[FieldMapping(mapping_function=FieldMappingFunction(name="base64Encode"))])` | FieldMapping `base64Encode` | Dùng đường dẫn blob làm key cho mỗi tài liệu trong index. | Áp lên `metadata_storage_path`, vì đường dẫn chứa ký tự `/` và `:` không hợp lệ làm key. Field mapping chạy trước skillset. |
+| `SearchIndexerDataSourceConnection(data_change_detection_policy=HighWaterMarkChangeDetectionPolicy, data_deletion_detection_policy=SoftDeleteColumnDeletionDetectionPolicy)` | Change / deletion detection | Bảng sản phẩm trong Azure SQL đổi mỗi ngày, chỉ muốn nạp lại các dòng đã sửa hoặc xoá thay vì nạp lại toàn bộ. | High water mark (ví dụ cột rowversion) để biết dòng nào mới đổi, soft delete column (ví dụ `IsDeleted`) để biết dòng nào đã xoá. Thiếu deletion policy thì tài liệu đã xoá ở nguồn vẫn còn trong index. |
+| `SearchIndexerSkillset(cognitive_services_account=AIServicesAccountIdentity \| AIServicesAccountKey)` | Gắn AI Services account | Pipeline dùng skill tính phí (OCR, Document Layout...) để xử lý hàng nghìn tài liệu mỗi ngày. | Không gắn thì chỉ được 20 tài liệu miễn phí mỗi indexer mỗi ngày, sau đó bị chặn. Nên gắn bằng managed identity (keyless) thay vì key. |
+| `SearchIndexerSkillset → WebApiSkill(uri=)` | `WebApiSkill` (custom skill) | Cần logic riêng mà không có skill dựng sẵn, ví dụ gọi một Azure Function để chia chunk theo cách tự viết. | Đây là cách mở rộng khi không có skill dựng sẵn: Search gọi API của bạn qua HTTP cho từng nhóm tài liệu. |
 
 ### 3.8 Foundry IQ (agentic retrieval)
 
 Knowledge base gom nhiều knowledge source lại với nhau. Khi nhận câu hỏi, LLM lập kế hoạch truy vấn rồi chạy truy vấn
 trên các nguồn. KB trả về **dữ liệu trích xuất** (`extractiveData`) hoặc **câu trả lời tổng hợp** (`answerSynthesis`).
 
-| Reasoning effort | Use case thực tế | Cần nhớ |
-|---|---|---|
-| `minimal` | Rẻ, nhanh, ứng dụng tự lập truy vấn | Không dùng LLM để lập kế hoạch; chỉ nhận `intents`, **từ chối `messages`** |
-| `low` | Chatbot thông thường | Lập kế hoạch một lượt và tự chọn nguồn |
-| `medium` | Câu hỏi phức tạp nhiều vế | Thêm vòng truy vấn thứ hai |
+| Source (class · method · param) | Reasoning effort | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| `KnowledgeBaseRetrievalRequest(retrieval_reasoning_effort=KnowledgeRetrievalMinimalReasoningEffort(), intents=)` | `minimal` | Ứng dụng đã có bộ lập truy vấn riêng, chỉ cần KB chạy các truy vấn đó thật rẻ và nhanh. | Không dùng LLM để lập kế hoạch nên rẻ nhất. Chỉ nhận `intents` (`KnowledgeRetrievalSemanticIntent`), **từ chối `messages`**: gửi lịch sử chat sẽ bị lỗi. |
+| `KnowledgeBaseRetrievalRequest(retrieval_reasoning_effort=KnowledgeRetrievalLowReasoningEffort(), messages=)` | `low` | Chatbot hỗ trợ khách hàng thông thường, nhận câu hỏi hội thoại và tìm trên vài nguồn tri thức. | LLM lập kế hoạch một lượt và tự chọn nguồn, nên KB cần có model. Là mức cân bằng giữa chi phí và chất lượng. |
+| `KnowledgeBaseRetrievalRequest(retrieval_reasoning_effort=KnowledgeRetrievalMediumReasoningEffort(), messages=)` | `medium` | Câu hỏi phức tạp nhiều vế như "bảo hành bao lâu và có bao gồm hư do nước không?", chấp nhận chậm hơn để đủ thông tin. | Thêm vòng truy vấn thứ hai nếu kết quả lượt đầu chưa đủ, nên tốn thời gian và chi phí hơn. Có thể đặt trần bằng `max_runtime_in_seconds`, `max_output_documents`. |
+| `KnowledgeBaseRetrievalRequest(output_mode=KnowledgeRetrievalOutputMode.EXTRACTIVE_DATA \| ANSWER_SYNTHESIS)` | Output mode | `extractiveData`: agent của bạn tự viết câu trả lời từ đoạn trích. `answerSynthesis`: chatbot đơn giản muốn KB trả luôn câu trả lời có trích dẫn. | `answerSynthesis` cần model trong KB. Giá trị trong request sẽ ghi đè cấu hình mặc định của KB. |
 
 Bản GA chỉ có 3 mức trên, mức `auto` mới là preview. Quyền RBAC: **Search Index Data Reader** để truy vấn,
 **Search Service Contributor** để tạo hoặc sửa KB.
 
 ### 3.9 Chunking
 
-| Variant | Use case thực tế | Cần nhớ |
-|---|---|---|
-| Fixed-size theo ký tự: SplitSkill `pages` | Văn bản thuần, không có cấu trúc | SplitSkill **chỉ là fixed-size**; overlap khoảng 10–15% |
-| Theo câu: SplitSkill `sentences` | FAQ ngắn, cần trích dẫn chính xác | Chunk nhỏ nên dễ thiếu ngữ cảnh |
-| Fixed-size theo **token** | Khớp giới hạn token của model embedding | Hiện chỉ có ở **preview, gọi qua REST**; SDK GA chưa có |
-| **Structure-aware** | Sổ tay, tài liệu kỹ thuật có heading và bảng | **Document Layout skill**, chia theo **markdown header** (h1…h6) |
-| **Semantic** chunking | Transcript, blog có chuyển chủ đề | Native qua **ContentUnderstandingSkill** (method `semantic`, unit `tokens`) hoặc tự viết custom skill; **không phải** semantic ranker |
-| Recursive / sliding window | Markdown, code, văn bản dài liên tục | Không có skill dựng sẵn; gần đúng bằng SplitSkill có overlap |
-| **Parent-child** (small-to-big) | Tìm trên chunk nhỏ nhưng đưa ngữ cảnh lớn cho LLM | Dùng index projections: **SKIP** chỉ đưa chunk vào index, **INCLUDE** đưa cả tài liệu cha vào cùng index |
+| Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| `SearchIndexerSkillset → SplitSkill(text_split_mode=TextSplitMode.PAGES, maximum_page_length=, page_overlap_length=)` | Fixed-size theo ký tự: SplitSkill `pages` | Bộ chính sách bảo hành dạng file `.txt`, không có heading, cần cắt nhỏ để embed và làm RAG. | SplitSkill **chỉ là fixed-size**, miễn phí, dễ đoán kích thước. Nên đặt overlap khoảng 10–15% để một ý bị cắt đôi vẫn còn trong chunk sau. |
+| `SearchIndexerSkillset → SplitSkill(text_split_mode=TextSplitMode.SENTENCES)` | Theo câu: SplitSkill `sentences` | Trang FAQ với các câu trả lời ngắn, cần trích dẫn chính xác từng câu. | Mỗi câu thành một chunk. Chunk nhỏ nên dễ thiếu ngữ cảnh, LLM có thể không hiểu câu đứng một mình. |
+| `REST 2026-11-01-preview: SplitSkill "unit": "azureOpenAITokens"` | Fixed-size theo **token** | Chunk phải vừa giới hạn token của model embedding (khuyến nghị khoảng 512 token), nhất là với tiếng Việt vốn tốn nhiều token hơn tiếng Anh. | Hiện chỉ có ở **preview, gọi qua REST**; SDK GA chưa có tham số `unit`. Khi bật, `maximumPageLength` và `pageOverlapLength` được tính bằng token thay vì ký tự. |
+| `SearchIndexerSkillset → DocumentIntelligenceLayoutSkill(output_format=MARKDOWN, markdown_header_depth=)` | **Structure-aware** | Sổ tay nhân viên hoặc tài liệu kỹ thuật có heading và bảng, muốn mỗi chunk là một mục và biết chunk thuộc chương nào để trích dẫn. | Dùng **Document Layout skill**, chia theo **markdown header** (h1…h6). Đây là skill tính phí, và indexer phải bật `allow_skillset_to_read_file_data=True`. |
+| `SearchIndexerSkillset → ContentUnderstandingSkill(chunking_properties=ContentUnderstandingSkillChunkingProperties(method=SEMANTIC, unit=TOKENS))` | **Semantic** chunking | Transcript cuộc họp hoặc blog không có heading, chủ đề thay đổi liên tục, cần cắt đúng chỗ chuyển ý. | Native qua **ContentUnderstandingSkill** (method `semantic`, unit `tokens`) hoặc tự viết custom skill (`WebApiSkill`). Đây **không phải** semantic ranker, hai khái niệm khác nhau hoàn toàn. |
+| Không có skill dựng sẵn → `SplitSkill` (pages + overlap) hoặc `WebApiSkill` (tự viết) | Recursive / sliding window | File Markdown, code hoặc văn bản dài liên tục, muốn ưu tiên cắt ở ranh giới đoạn văn trước rồi mới cắt nhỏ hơn. | Không có skill dựng sẵn trong AI Search. Gần đúng bằng SplitSkill có overlap, hoặc đóng gói thuật toán của bạn thành custom skill. |
+| `SearchIndexerIndexProjection(selectors=[SearchIndexerIndexProjectionSelector(parent_key_field_name=)], parameters=SearchIndexerIndexProjectionsParameters(projection_mode=IndexProjectionMode...))` | **Parent-child** (small-to-big) | Tìm trên chunk nhỏ cho chính xác, nhưng đưa cả văn bản cha cho LLM để đủ ngữ cảnh khi trả lời. | Dùng index projections: **SKIP** chỉ đưa chunk vào index, **INCLUDE** đưa cả tài liệu cha vào cùng index. Field `parent_key_field_name` phải là string filterable và không phải key. |
 
 ## 4. ⚠️ Bẫy đề thi
 
-- `QueryType` chỉ có simple/full/semantic. Trong **agent tool** AI Search thì `vector` và `vector_semantic_hybrid` mới là giá trị hợp lệ của `query_type`.
-- `semantic` mà index không có semantic configuration thì truy vấn bị lỗi.
-- Caption và answer của semantic ranker **chỉ có extractive**, không có abstractive.
-- `-term` với search mode `any` cho ra gần như tất cả tài liệu, nên phải đổi sang `all`.
-- Vector post-filter có thể trả **ít hơn k** kết quả. Muốn đủ k thì dùng pre-filter.
-- Hybrid gộp bằng **RRF**, không phải cộng điểm.
-- Field chưa bật filterable, sortable hoặc facetable thì filter, sort hay facet trên field đó đều bị lỗi.
-- SplitSkill **không** làm semantic chunking, chỉ chia fixed-size.
-- Chia theo đơn vị token là tính năng **preview**, chỉ gọi được qua REST.
-- Structure-aware chunking dùng **Document Layout skill**, không phải SplitSkill.
-- Semantic chunking và semantic ranker là hai khái niệm khác nhau.
-- Foundry IQ effort `minimal` không nhận `messages`; GA không có `auto`.
+- **`QueryType` không có "vector".** Đề hỏi giá trị `query_type` nào để chạy hybrid trên `SearchClient.search()`, và cho sẵn đáp án "vector" hay "hybrid". Đáp án đúng: `QueryType` chỉ có `simple`, `full`, `semantic`; hybrid là truyền `search_text` cùng `vector_queries`. Riêng trong **agent tool** AI Search (`AISearchIndexResource(query_type=AzureAISearchQueryType...)`) thì `vector` và `vector_semantic_hybrid` mới là giá trị hợp lệ.
+- **Semantic cần semantic configuration.** Đề cho index chưa cấu hình gì thêm rồi hỏi vì sao truy vấn `semantic` báo lỗi. Đáp án dễ chọn nhầm là "chưa bật vector". Đáp án đúng: index thiếu semantic configuration (`SemanticSearch`), vì ranker cần biết field nào là title, field nào là content.
+- **Semantic không hiểu cú pháp Lucene.** Đề cho truy vấn `title:laptop~1` chạy với `semantic` và hỏi sao không ra kết quả mong đợi. Lý do: `semantic` dùng parser simple, nên `title:`, `~`, `^` bị coi là chữ thường. Muốn dùng cú pháp đó thì phải chọn `full`.
+- **Caption và answer chỉ có extractive.** Đề hỏi cấu hình semantic để có câu trả lời "do AI viết lại" và đưa ra lựa chọn "abstractive". Đáp án đúng: semantic ranker chỉ có `extractive`, tức trích nguyên văn từ tài liệu. Muốn câu trả lời viết lại thì phải dùng LLM (RAG) hoặc Foundry IQ `answerSynthesis`.
+- **Dấu trừ với search mode `any`.** Đề cho truy vấn `wireless -bluetooth` mà kết quả vẫn ra gần hết tài liệu, hỏi cần sửa gì. Đáp án dễ nhầm là đổi query type sang `full`. Đáp án đúng: đổi search mode sang `all`, vì với `any` câu truy vấn thành "wireless OR NOT bluetooth".
+- **Post-filter có thể thiếu kết quả.** Đề cho truy vấn vector kèm filter, cần đủ k kết quả nhưng chỉ nhận được vài cái. Đáp án đúng: dùng pre-filter (`VectorFilterMode.PRE_FILTER`, cũng là mặc định). Post-filter lấy k láng giềng trước rồi mới lọc, nên có thể còn **ít hơn k**.
+- **Hybrid gộp bằng RRF, không cộng điểm.** Đề hỏi Azure AI Search gộp kết quả từ khoá và vector thế nào, với lựa chọn "cộng điểm BM25 và cosine". Đáp án đúng: Reciprocal Rank Fusion (RRF), dựa trên thứ hạng. Vì vậy điểm hybrid rất nhỏ (khoảng 0,01–0,03) và không so được với điểm BM25.
+- **Thuộc tính field quyết định filter/sort/facet.** Đề cho field đã `searchable` rồi hỏi sao filter, sort hay facet trên nó lại lỗi. Đáp án đúng: field phải bật đúng `filterable`, `sortable` hoặc `facetable`; `searchable` chỉ dành cho full-text.
+- **`oversampling` chỉ dùng với field có nén.** Đề đặt `oversampling` trên field vector bình thường rồi hỏi vì sao lỗi 400. Lý do: oversampling chỉ hợp lệ khi field có compression (scalar hoặc binary quantization) và bật rescoring.
+- **Scoring profile không đổi điểm vector.** Đề muốn ưu tiên sản phẩm rating cao trong truy vấn vector thuần và chọn scoring profile. Đáp án đúng: scoring profile chỉ tác động lên điểm text; khi dùng với semantic thì phải đặt `ranking_order=BoostedRerankerScore` thì profile mới có tác dụng lên thứ hạng cuối.
+- **Filter không phân biệt hoa thường cần normalizer.** Đề muốn `brand eq 'samsung'` khớp cả "SAMSUNG" và chọn đổi analyzer. Đáp án đúng: dùng normalizer `lowercase`, vì filter không đi qua analyzer.
+- **SplitSkill không làm semantic chunking.** Đề cần chia transcript theo chỗ đổi chủ đề và đưa SplitSkill ra làm đáp án. Đáp án đúng: SplitSkill chỉ chia fixed-size (theo ký tự hoặc theo câu). Semantic chunking dùng `ContentUnderstandingSkill` (method `semantic`) hoặc custom skill.
+- **Chia theo token là preview.** Đề hỏi cách cấu hình SplitSkill đếm theo token bằng SDK GA. Đáp án đúng: tham số `unit=azureOpenAITokens` hiện chỉ có ở API **preview**, phải gọi qua REST; SDK GA chưa có tham số này.
+- **Structure-aware chunking dùng Document Layout skill.** Đề có tài liệu nhiều heading và bảng, muốn chunk theo từng mục, và đưa SplitSkill ra làm đáp án. Đáp án đúng: **Document Layout skill** với output markdown, chia theo header h1…h6. SplitSkill không biết cấu trúc tài liệu.
+- **Semantic chunking khác semantic ranker.** Đề dùng chữ "semantic" để gây nhầm giữa hai tính năng. Semantic chunking là cách **chia tài liệu** lúc nạp dữ liệu; semantic ranker là cách **xếp hạng lại kết quả** lúc truy vấn. Hai thứ không liên quan đến nhau.
+- **Parent-child cần field cha đúng chuẩn.** Đề hỏi vì sao index projection báo lỗi hoặc kết quả bị lẫn tài liệu cha. Lý do: field `parent_key_field_name` phải là string filterable và không phải key; với mode INCLUDE thì truy vấn chunk phải lọc `parent_id ne null` để không trả lẫn tài liệu cha.
+- **Foundry IQ `minimal` không nhận `messages`.** Đề muốn agentic retrieval rẻ nhất nhưng vẫn gửi lịch sử chat. Đáp án đúng: `minimal` chỉ nhận `intents`; gửi `messages` sẽ bị từ chối. Muốn gửi hội thoại thì phải dùng `low` hoặc `medium`. Ngoài ra bản GA không có mức `auto`, đó chỉ là preview.
 
 ## 5. Tình huống → chọn gì
 
-| Tình huống | Chọn |
-|---|---|
-| Người dùng gõ sai chính tả | `full` + fuzzy `~` |
-| Câu hỏi tự nhiên, cần hiểu ý người hỏi | Hybrid kết hợp `semantic` |
-| Cần câu trả lời trực tiếp | Semantic answer `extractive` |
-| Phải khớp tất cả từ khoá | Search mode `all` |
-| Vector kết hợp filter nhưng thiếu kết quả | Pre-filter |
-| Không muốn tự embed lúc truy vấn | Vectorizer + `VectorizableTextQuery` |
-| Tiết kiệm bộ nhớ vector | Quantization + rescoring |
-| Ưu tiên tin mới hoặc rating cao | Scoring profile freshness hoặc magnitude |
-| Tìm tiếng Việt không dấu | Analyzer có ASCII folding |
-| PDF scan | Indexer với OCR skill |
-| Tài liệu có heading rõ ràng | Document Layout skill (markdown header) |
-| Tài liệu chuyển chủ đề liên tục | Semantic chunking (ContentUnderstandingSkill) |
-| Cần precision của chunk nhỏ nhưng ngữ cảnh lớn | Parent-child với index projections |
-| Agentic retrieval rẻ nhất | Effort `minimal` + `intents` |
-| KB tự trả lời kèm trích dẫn | `answerSynthesis` (effort low hoặc medium) |
-| Agent tool tốt nhất cho RAG | `VECTOR_SEMANTIC_HYBRID` |
+| Chủ đề | Tình huống | Chọn |
+|---|---|---|
+| AI Search · Query type | Người dùng gõ sai chính tả | `full` + fuzzy `~` |
+| AI Search · Query type | Câu hỏi tự nhiên, cần hiểu ý người hỏi | Hybrid kết hợp `semantic` |
+| AI Search · Search mode | Phải khớp tất cả từ khoá | Search mode `all` |
+| AI Search · Semantic ranker | Cần câu trả lời trực tiếp | Semantic answer `extractive` |
+| AI Search · Vector | Vector kết hợp filter nhưng thiếu kết quả | Pre-filter |
+| AI Search · Vector | Không muốn tự embed lúc truy vấn | Vectorizer + `VectorizableTextQuery` |
+| AI Search · Vector | Tiết kiệm bộ nhớ vector | Quantization + rescoring |
+| AI Search · Scoring profile | Ưu tiên tin mới hoặc rating cao | Scoring profile freshness hoặc magnitude |
+| AI Search · Analyzer | Tìm tiếng Việt không dấu | Analyzer có ASCII folding |
+| Indexer · Skillset | PDF scan | Indexer với OCR skill |
+| Foundry IQ | Agentic retrieval rẻ nhất | Effort `minimal` + `intents` |
+| Foundry IQ | KB tự trả lời kèm trích dẫn | `answerSynthesis` (effort low hoặc medium) |
+| Chunking | Tài liệu có heading rõ ràng | Document Layout skill (markdown header) |
+| Chunking | Tài liệu chuyển chủ đề liên tục | Semantic chunking (ContentUnderstandingSkill) |
+| Chunking | Cần precision của chunk nhỏ nhưng ngữ cảnh lớn | Parent-child với index projections |
+| Agent tool | Agent tool tốt nhất cho RAG | `VECTOR_SEMANTIC_HYBRID` |
 
 ## 6. Lab nào học gì
 
