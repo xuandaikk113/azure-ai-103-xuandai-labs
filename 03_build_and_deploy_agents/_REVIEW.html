@@ -78,7 +78,7 @@ result = await agent.run("...")          # result.text</code></pre>
 <h2>4. Exam tips &amp; bẫy</h2>
 <div class="card tip"><ul>
 <li>Đề nói <b>"tính toán/chạy code, vẽ biểu đồ"</b> → <b>Code Interpreter</b> (built-in), không phải custom function.</li>
-<li>Đề nói <b>"tra cứu trong tài liệu của tôi"</b> → <b>File Search</b> + <b>vector store</b> (cho vài file); nhiều/phức tạp → RAG AI Search (chương 06).</li>
+<li>Đề nói <b>"tra cứu trong tài liệu của tôi"</b> → <b>File Search</b> + <b>vector store</b> (cho vài file); nhiều/phức tạp → RAG AI Search (chương 06). So sánh 4 lựa chọn: <a href="../06_rag_and_foundry_iq_grounding/_REVIEW.html#chon-retrieval">mục 1c chương 06</a>.</li>
 <li>Đề nói <b>"thông tin web mới, có citation"</b> → <b>Bing grounding</b> (có connection) hoặc <b>web_search</b>; "dữ liệu nội bộ" → AI Search.</li>
 <li>Đề nói <b>"hành động nhạy cảm cần người duyệt"</b> → <code>require_approval</code> (vòng lặp <code>mcp_approval_request</code> → <code>McpApprovalResponse</code>).</li>
 <li>Đề nói <b>"gọi REST API có sẵn, khỏi viết code"</b> → <b>OpenAPI tool</b>; "logic serverless của bạn" → <b>Azure Functions tool</b>.</li>

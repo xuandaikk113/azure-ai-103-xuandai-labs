@@ -129,6 +129,17 @@ trên các nguồn. KB trả về **dữ liệu trích xuất** (`extractiveData
 Bản GA chỉ có 3 mức trên, mức `auto` mới là preview. Quyền RBAC: **Search Index Data Reader** để truy vấn,
 **Search Service Contributor** để tạo hoặc sửa KB.
 
+LLM là tùy chọn: `minimal` + `extractiveData` chạy được mà không cần LLM. Để so sánh Foundry IQ với AI Search thuần,
+Azure AI Search tool và File Search, xem [mục 1c trong _REVIEW.html](../_REVIEW.html#chon-retrieval).
+
+**Phân quyền và nối với agent** (các mục này nằm ở REST hoặc cấu hình agent, lab 11 không chạy phần này):
+
+| Source (REST · header · tool) | Chủ đề | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| Knowledge source: `ingestionPermissionOptions` | Lưu quyền lúc nạp | Nạp tài liệu từ Blob và muốn mỗi người chỉ thấy file mình được phép xem. | Chỉ dùng cho nguồn có index. Nguồn remote không cần vì không nạp dữ liệu vào index. |
+| Header `x-ms-query-source-authorization` | Lọc quyền lúc hỏi | Chatbot nội bộ, nhân viên và quản lý hỏi cùng một câu nhưng được xem tài liệu khác nhau. | Gửi token của **người dùng**, lấy với scope `https://search.azure.com/.default`. Đang preview. Thiếu token thì kết quả **không được lọc**. |
+| `MCPTool(allowed_tools=["knowledge_base_retrieve"], project_connection_id=)` | Nối KB với Foundry agent | Agent Foundry cần tra cứu một KB có nhiều nguồn. | Connection loại `RemoteTool` (preview), xác thực bằng managed identity của project. Identity này cần role **Search Index Data Reader**. |
+
 ### 3.9 Chunking
 
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
@@ -159,6 +170,7 @@ Bản GA chỉ có 3 mức trên, mức `auto` mới là preview. Quyền RBAC: 
 - **Structure-aware chunking dùng Document Layout skill.** Đề có tài liệu nhiều heading và bảng, muốn chunk theo từng mục, và đưa SplitSkill ra làm đáp án. Đáp án đúng: **Document Layout skill** với output markdown, chia theo header h1…h6. SplitSkill không biết cấu trúc tài liệu.
 - **Semantic chunking khác semantic ranker.** Đề dùng chữ "semantic" để gây nhầm giữa hai tính năng. Semantic chunking là cách **chia tài liệu** lúc nạp dữ liệu; semantic ranker là cách **xếp hạng lại kết quả** lúc truy vấn. Hai thứ không liên quan đến nhau.
 - **Parent-child cần field cha đúng chuẩn.** Đề hỏi vì sao index projection báo lỗi hoặc kết quả bị lẫn tài liệu cha. Lý do: field `parent_key_field_name` phải là string filterable và không phải key; với mode INCLUDE thì truy vấn chunk phải lọc `parent_id ne null` để không trả lẫn tài liệu cha.
+- **Foundry IQ không tự bật phân quyền.** Đề nói người dùng thấy tài liệu không được phép xem dù nguồn đã bật quyền. Đáp án đúng: kiểm tra xem request có gửi token người dùng qua `x-ms-query-source-authorization` không. Thiếu token thì kết quả không được lọc. Với nguồn có index, còn phải lưu quyền lúc nạp bằng `ingestionPermissionOptions`.
 - **Foundry IQ `minimal` không nhận `messages`.** Đề muốn agentic retrieval rẻ nhất nhưng vẫn gửi lịch sử chat. Đáp án đúng: `minimal` chỉ nhận `intents`; gửi `messages` sẽ bị từ chối. Muốn gửi hội thoại thì phải dùng `low` hoặc `medium`. Ngoài ra bản GA không có mức `auto`, đó chỉ là preview.
 
 ## 5. Tình huống → chọn gì
