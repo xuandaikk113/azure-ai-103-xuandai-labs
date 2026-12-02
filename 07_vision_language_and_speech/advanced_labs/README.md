@@ -213,36 +213,36 @@ Dùng `OpenAI(base_url="https://<res>.openai.azure.com/openai/v1/")` (SDK OpenAI
 
 ## 5. Tình huống → chọn gì
 
-| Chủ đề | Tình huống | Chọn |
-|---|---|---|
-| Vision · Image Analysis | Alt-text 1 câu cho ảnh | CAPTION (+ gender neutral nếu cần) |
-| Vision · Image Analysis | Thumbnail nhiều tỉ lệ giữ chủ thể | SMART_CROPS + danh sách aspect ratio |
-| Vision · Image Analysis | Đọc chữ trên ảnh chụp, cần vị trí | READ; PDF nhiều trang → Document Intelligence |
-| Language · PII | Che SĐT/email nhưng giữ tên sản phẩm | PII + `categories_filter` |
-| Language · PII | Che bệnh án theo HIPAA | PII `domain_filter="phi"` |
-| Language · Health | Lấy thuốc/liều + phủ định | Text Analytics for Health |
-| Language · Sentiment | Biết khía cạnh bị chê | Opinion mining |
-| Language · Summarization | Top ý quan trọng nhất | Extractive, `order_by="Rank"` |
-| Language · CLU | Intent + entity (thay LUIS) | CLU |
-| Language · CLU | Router CLU + FAQ | Orchestration workflow |
-| Translator · Text | Dịch HTML, không dịch tên SP | Text type HTML + `class="notranslate"` |
-| Translator · Text | Phụ đề gia đình, xoá từ tục | Profanity `Deleted` |
-| Translator · Text | Thuật ngữ ngành khi dịch | Custom Translator + `allow_fallback=False` |
-| Translator · Document | Dịch cả thư mục Word giữ layout | Document Translation batch + glossary |
-| Translator · Document | Dịch 1 file upload, cần ngay | Single document translation |
-| Speech · STT | **STT môi trường ồn / thuật ngữ ngành (nhà máy, xe cứu thương)** | **Custom Speech train bằng audio + transcript thu tại môi trường đó** → `endpoint_id` |
-| Speech · STT | Vài tên riêng/thuật ngữ hiếm bị nghe sai | Phrase list |
-| Speech · STT | Audio sạch, từ phổ thông | Base model |
-| Speech · STT | Người nói đổi ngôn ngữ giữa chừng | Auto-detect + LanguageIdMode `Continuous` |
-| Speech · STT | Lệnh giọng nói ngắn | `recognize_once` |
-| Speech · Diarization | Transcript cuộc họp + ai nói | `ConversationTranscriber` |
-| Speech · TTS | IVR tổng đài 8kHz | TTS MULaw/ALaw; Voice Live `g711_*` |
-| Speech · TTS | Đọc SĐT/ngày đúng | SSML `say-as` |
-| Speech · TTS | Giọng thương hiệu riêng | Custom Neural Voice (Pro) |
-| Voice Live | Voice bot, khách ngập ngừng bị cắt | Voice Live semantic VAD + remove filler words |
-| Voice Live | Voice bot loa ngoài tự nghe lại mình | Echo cancellation |
-| OpenAI · Image/Video | Logo nền trong suốt | gpt-image `background="transparent"` + png |
-| OpenAI · Image/Video | Video dọc cho mạng xã hội | Sora `720x1280` |
+| Chủ đề | Tình huống | Chọn gì | Vì sao |
+|---|---|---|---|
+| Vision · Image Analysis | Website cần alt-text một câu mô tả cả bức ảnh để trình đọc màn hình đọc cho người khiếm thị nghe. | `VisualFeatures.CAPTION`; thêm `gender_neutral_caption=True` nếu chính sách không cho đoán giới tính (caption ghi "person" thay vì "man/woman"). | CAPTION trả đúng 1 câu cho cả ảnh. Không chọn DENSE_CAPTIONS vì nó trả nhiều câu theo từng vùng, quá chi tiết cho alt-text. |
+| Vision · Image Analysis | Trang tin tức có 1 ảnh gốc nhưng cần nhiều thumbnail (vuông, 4:3, 16:9) mà vẫn giữ người hoặc vật chính trong khung. | `VisualFeatures.SMART_CROPS` trong `visual_features`, kèm `smart_crops_aspect_ratios=[...]` (mỗi tỉ lệ trong [0.75, 1.8]). | Service tìm vùng quan trọng và trả toạ độ cắt cho từng tỉ lệ; app tự cắt ảnh. Quên `SMART_CROPS` thì tham số tỉ lệ bị bỏ qua, không có crop nào. |
+| Vision · Image Analysis | App chụp ảnh biển hiệu hoặc nhãn chai thuốc, cần đọc chữ và biết chữ nằm ở đâu trong ảnh. | `VisualFeatures.READ` của Image Analysis. Nếu là PDF hay hoá đơn nhiều trang thì chuyển sang Document Intelligence. | READ trả chữ kèm polygon theo dòng và theo từ, trong 1 call đồng bộ. Nó dành cho ảnh chụp; tài liệu nhiều trang là việc của Document Intelligence. |
+| Language · PII | Trung tâm CSKH muốn che số điện thoại và email trong transcript, nhưng phải giữ nguyên tên sản phẩm và mã đơn hàng. | `recognize_pii_entities(categories_filter=[...])` chỉ liệt kê loại SĐT và email. | `categories_filter` chỉ che đúng các loại đã chọn, phần còn lại giữ nguyên. Không lọc thì service che mọi loại PII nó tìm thấy. |
+| Language · PII | Bệnh viện muốn che thông tin sức khoẻ cá nhân (PHI) trong bệnh án trước khi chia sẻ, theo chuẩn HIPAA. | `recognize_pii_entities(domain_filter="phi")`. | `domain_filter="phi"` chỉ trả PII thuộc nhóm thông tin sức khoẻ. Nó chỉ **che**, không trích tên thuốc hay chẩn đoán. |
+| Language · Health | Bệnh viện cần trích tên thuốc, liều dùng, chẩn đoán từ ghi chú bệnh án, và phải biết câu nào là phủ định (vd "denies chest pain"). | Text Analytics for Health: `begin_analyze_healthcare_entities()`. | Health trả entity y khoa, relation (liều thuộc thuốc nào) và assertion (phủ định, giả định, của người khác). Không chọn PII `phi` vì PII chỉ che, không trích nội dung y khoa. |
+| Language · Sentiment | Khách sạn không chỉ muốn biết review tiêu cực, mà muốn biết khách chê **cái gì** (bữa sáng nguội, nhân viên thô lỗ). | `analyze_sentiment(show_opinion_mining=True)`. | Opinion mining trả `mined_opinions` gồm target ("breakfast") và assessment ("cold"). Mặc định tắt, quên bật thì chỉ có sentiment chung. |
+| Language · Summarization | Cần tóm tắt bài dài thành vài câu nguyên văn quan trọng nhất, câu quan trọng nhất đứng đầu để làm highlight. | Extractive summary: `begin_extract_summary(order_by="Rank")`. | Extractive giữ đúng câu gốc. `order_by="Rank"` xếp theo độ quan trọng; mặc định `"Offset"` lại giữ thứ tự trong bài. |
+| Language · CLU | Bot đặt vé cần hiểu câu người dùng nói là ý định gì (intent) và lấy ra các thông tin như điểm đến, ngày bay (entity). Hệ thống cũ đang dùng LUIS. | CLU (Conversational Language Understanding): train **và deploy** project, rồi gọi `analyze_conversation(task={"kind": "Conversation", ...})`. | CLU là bản thay thế LUIS (LUIS đã retire 2025-10-01). Chưa deploy thì gọi runtime sẽ lỗi. |
+| Language · CLU | Bot vừa phải xử lý lệnh (CLU) vừa phải trả lời câu hỏi FAQ (custom question answering), cần 1 lớp đứng trước để chọn đúng nơi xử lý. | Orchestration workflow project. | Orchestration làm "router": tự chọn project con theo intent và trả `targetProjectKind`. Muốn bỏ qua router thì dùng `directTarget`. |
+| Translator · Text | Shop online cần dịch trang HTML mô tả sản phẩm, giữ nguyên tag HTML và **không** dịch tên sản phẩm. | Text translation với `text_type=TextType.HTML`, bọc tên sản phẩm trong `class="notranslate"`. | Đặt HTML thì tag được giữ nguyên. Đoạn có `class="notranslate"` được để nguyên văn. |
+| Translator · Text | Dịch phụ đề cho chương trình gia đình/trẻ em, từ tục phải bị xoá hẳn khỏi bản dịch. | `TranslationTarget(profanity_action=ProfanityAction.DELETED)`. | `Deleted` bỏ hẳn từ tục. `Marked` vẫn để lại dấu `***` hoặc tag; mặc định `NoAction` giữ nguyên từ tục. |
+| Translator · Text | Công ty dược dịch tài liệu có **cả bộ** thuật ngữ chuyên ngành mà model chung hay dịch sai. | Custom Translator: `TranslationTarget(deployment_name="<category id>", allow_fallback=False)`. | Model train riêng theo ngành dịch đúng thuật ngữ. `allow_fallback=False` báo lỗi thay vì lặng lẽ dùng model general. Dynamic dictionary chỉ hợp vài cụm từ. |
+| Translator · Document | Công ty cần dịch cả thư mục hợp đồng Word/PDF trên Blob mà vẫn giữ nguyên bố cục, kèm bảng thuật ngữ riêng. | Document Translation batch: `DocumentTranslationClient.begin_translation(...)` với `glossaries=` trong `TranslationTarget`. | Batch chạy bất đồng bộ trên Blob và giữ layout file. Text translation chỉ nhận chuỗi nên mất định dạng file. |
+| Translator · Document | Người dùng upload 1 file nhỏ trong app và muốn nhận bản dịch ngay trong cùng request. | Single document translation: `SingleDocumentTranslationClient.translate(...)`. | Đồng bộ, gửi file trong body và nhận file dịch luôn, không cần Blob Storage. Nhiều file hoặc file lớn thì mới dùng batch. |
+| Speech · STT | **Nhà máy hoặc xe cứu thương rất ồn, base model nhận dạng giọng nói kém.** | **Custom Speech train bằng audio + transcript gán nhãn tay, thu tại chính môi trường ồn đó**; deploy rồi dùng `SpeechConfig.endpoint_id`. | Vấn đề là âm học (tiếng ồn), nên phải dạy model bằng audio thật. Phrase list và Custom Speech chỉ với text đều không giúp được với tiếng ồn; chúng chỉ dạy từ vựng. |
+| Speech · STT | Audio sạch, nhưng có vài tên riêng hoặc mã sản phẩm hiếm (vd "Contoso XQ-900") mà base model hay nghe sai. | Phrase list: `PhraseListGrammar.from_recognizer(recognizer).addPhrase(...)`. | Chạy ngay lúc runtime, không cần train, gắn vào recognizer chứ không gắn vào `SpeechConfig`. Custom Speech là quá tay khi chỉ có vài từ. |
+| Speech · STT | Văn phòng yên tĩnh, người nói dùng từ ngữ phổ thông. | Base model: chỉ cần `SpeechConfig` + `speech_recognition_language` (không đặt `endpoint_id`). | Không cần train hay deploy gì. Nhớ đặt `speech_recognition_language`, quên thì service mặc định nhận dạng `en-US`. |
+| Speech · STT | Người nói chuyển qua lại giữa tiếng Việt và tiếng Anh ngay trong cùng một cuộc gọi. | `AutoDetectSourceLanguageConfig(languages=[...])` + `LanguageIdMode` = `"Continuous"`. | `Continuous` đoán lại ngôn ngữ liên tục. Mặc định `AtStart` chỉ đoán trong khoảng 5 giây đầu rồi giữ cố định. Khi dùng auto-detect thì không đặt `speech_recognition_language`. |
+| Speech · STT | Nhà thông minh nhận lệnh giọng nói ngắn như "bật đèn phòng khách". | `SpeechRecognizer.recognize_once()`. | Single-shot: dừng sau câu đầu tiên, vừa đủ cho lệnh ngắn. Audio dài thì phải dùng continuous recognition, vì `recognize_once` bỏ phần sau câu đầu. |
+| Speech · Diarization | Ghi biên bản cuộc họp: cần transcript và biết câu nào do người nào nói. | `ConversationTranscriber` (transcript kèm `speaker_id`). | Nó tách người nói nhưng chỉ cho nhãn ẩn danh `Guest-1`, `Guest-2`. Muốn có tên thật thì app tự map, vì Speaker Recognition đã retire. |
+| Speech · TTS | Tổng đài điện thoại 8kHz (PSTN/SIP) cần phát giọng đọc cho khách nghe. | TTS: `set_speech_synthesis_output_format(...)` dạng 8kHz MULaw hoặc ALaw (vd `Riff8Khz8BitMonoMULaw`). Nếu là voice bot Voice Live thì đặt audio format `g711_ulaw` / `g711_alaw`. | Tổng đài chỉ hiểu G.711 8kHz (μ-law ở Bắc Mỹ/Nhật, A-law ở châu Âu/VN). Gửi WAV 24kHz "chất lượng cao" vào sẽ không phát đúng. |
+| Speech · TTS | Tổng đài cần đọc số điện thoại, ngày giao hàng, mã đơn cho khách nghe đúng. | SSML `<say-as interpret-as="telephone">` (hoặc `date`, `characters`...). | Không có `say-as` thì số điện thoại có thể bị đọc thành một số rất lớn, ngày bị đọc sai thứ tự. |
+| Speech · TTS | Ngân hàng muốn giọng thương hiệu riêng cho tổng đài và quảng cáo, không trùng với ai. | Custom Neural Voice (Pro): train trong Speech Studio, rồi dùng `endpoint_id` + tên voice. | Cần đăng ký Limited Access, consent của voice talent và thu âm chất lượng studio. Personal voice là giọng cá nhân của người dùng, không phải giọng thương hiệu. |
+| Voice Live | Voice bot tổng đài tiếng Việt: khách hay ngập ngừng "ờ… à…" và bị bot cắt lời giữa câu. | Voice Live `turn_detection=AzureSemanticVadMultilingual(remove_filler_words=True, end_of_utterance_detection=AzureSemanticDetection())`. | Semantic VAD dựa vào ngữ nghĩa để biết khách đã nói xong ý chưa, thay vì chỉ dựa vào im lặng như `server_vad`. Tiếng Việt cần bản multilingual. |
+| Voice Live | Kiosk dùng loa ngoài: giọng bot phát ra loa lọt lại vào micro, bot tự nghe chính mình rồi tự trả lời. | `RequestSession(input_audio_echo_cancellation=AudioEchoCancellation())`. | Khử vọng để micro bỏ giọng của bot. Noise reduction không xử lý được vì đây là tiếng vọng, không phải tiếng ồn. |
+| OpenAI · Image/Video | Designer cần logo hoặc sticker có nền trong suốt để dán lên nhiều nền khác nhau. | gpt-image: `images.generate(background="transparent", output_format="png")` (hoặc `webp`). | Chỉ png và webp có kênh alpha. Chọn `jpeg` thì mất nền trong suốt. |
+| OpenAI · Image/Video | Đội social media cần video dọc ngắn cho Reels/TikTok từ 1 câu prompt. | Sora: `videos.create(model=..., size="720x1280", seconds="4")`. | `720x1280` là khung dọc. `seconds` là chuỗi ("4"/"8"/"12"), và đây là job bất đồng bộ nên phải poll rồi mới tải video. |
 
 ---
 

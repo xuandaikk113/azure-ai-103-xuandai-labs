@@ -175,28 +175,28 @@ Mô tả category bằng lời; mỗi category có thể route sang một analyz
 
 ## 5. Tình huống → chọn gì
 
-| Chủ đề | Tình huống | Chọn |
-|---|---|---|
-| DI · Chọn model | Chỉ cần chữ từ ảnh/PDF scan, rẻ nhất | DI `prebuilt-read` |
-| DI · Chọn model | Cần bảng, heading, checkbox, chunk RAG | DI `prebuilt-layout` + markdown |
-| DI · Chọn model | Hoá đơn / biên lai / ID / thuế chuẩn | DI prebuilt tương ứng |
-| DI · Add-on | Prebuilt thiếu 2–3 field | DI `queryFields` (không train) hoặc CU custom analyzer |
-| DI · Batch | Hàng nghìn file trên Blob, xử lý đêm | DI batch analyze (Blob → Blob) |
-| DI · Custom model | Form nội bộ bố cục cố định, train nhanh/rẻ | DI custom **template** |
-| DI · Custom model | Cùng loại tài liệu, nhiều bố cục | DI custom **neural** (hoặc prebuilt nếu field chuẩn đủ) |
-| DI · Classifier/Compose | Một luồng nhận nhiều loại tài liệu | DI **classifier + composed** |
-| DI · Classifier/Compose | PDF gộp nhiều hồ sơ / mỗi trang 1 hồ sơ | DI `split=auto` / `perPage` |
-| DI · Copy | Chuyển model sang region/resource khác | DI copy model (authorize ở đích → copy từ nguồn) |
-| CU · Config | Dữ liệu không được rời khu vực | CU `processingLocation=geography` (DI: chọn region resource) |
-| CU · Field schema | Field cần suy luận / tóm tắt / phân loại | CU `method=generate` / `classify` |
-| CU · Audio/Video | Audio cuộc gọi, video chia cảnh | CU (`prebuilt-callCenter`, `audioSearch`, `videoSearch`) |
-| CU · Category | Một luồng nhận nhiều loại tài liệu, không muốn train | CU `contentCategories` |
-| CU · Category | PDF gộp nhiều hồ sơ / mỗi trang 1 hồ sơ | CU `enableSegment` / `segmentPerPage` |
-| CU · Copy | Chuyển analyzer sang region/resource khác | CU copy analyzer |
-| AI Search · Skillset | Ingest RAG tự động trong pipeline index | Azure AI Search **skillset** (Document Intelligence Layout skill / OCR skill) + indexer; RAG agentic → Foundry IQ |
-| Vision · OCR | Ảnh đơn lẻ, ít trang, cần gọi đồng bộ | Azure AI **Vision Read** (OCR) |
+| Chủ đề | Tình huống | Chọn gì | Vì sao |
+|---|---|---|---|
+| DI · Chọn model | Công ty có kho ảnh và PDF scan, chỉ cần lấy chữ ra với chi phí thấp nhất. | Dùng DI `begin_analyze_document(model_id="prebuilt-read")`. | Read là model rẻ nhất và đọc được cả chữ in lẫn chữ viết tay. Không chọn layout vì layout đắt hơn mà bảng, checkbox ở đây không cần. |
+| DI · Chọn model | Nhóm làm chatbot RAG cần đưa tài liệu vào search mà vẫn giữ bảng, heading và checkbox để chia chunk đúng ý. | Dùng DI `begin_analyze_document(model_id="prebuilt-layout", output_content_format=DocumentContentFormat.MARKDOWN)`. | Layout trả bảng, checkbox, heading, section; markdown giữ cấu trúc đó để chia chunk theo heading. Read không trả bảng/checkbox và không có output markdown. |
+| DI · Chọn model | Phòng kế toán nhận hoá đơn, biên lai, giấy tờ tuỳ thân hoặc form thuế Mỹ theo mẫu chuẩn và muốn lấy field mà không train. | Dùng DI prebuilt đúng loại: `model_id="prebuilt-invoice"`, `"prebuilt-receipt"`, `"prebuilt-idDocument"` hoặc `"prebuilt-tax.us"`. | Prebuilt trả sẵn field chuẩn (vd `VendorName`, `InvoiceTotal`) nên không cần gán nhãn hay train. Chỉ chuyển sang custom khi thiếu field riêng của công ty. |
+| DI · Add-on | Model đang dùng (layout hoặc prebuilt) đã ổn nhưng còn thiếu 2–3 field lẻ, và công ty không muốn train model mới. | Trong `begin_analyze_document`, bật `features=[DocumentAnalysisFeature.QUERY_FIELDS]` **và** truyền `query_fields=["TenField", ...]`. Cách thay thế: CU custom analyzer mô tả field bằng lời. | `queryFields` thêm field mà không cần train; phải có cả feature lẫn danh sách tên field thì mới có kết quả. Lưu ý: nó tính tiền riêng và **không** dùng được với tax models. |
+| DI · Batch | Công ty có hàng nghìn file nằm sẵn trên Blob Storage và muốn xử lý hết vào ban đêm, kết quả ghi lại vào Blob. | Dùng DI **batch analyze**: đọc từ container Blob nguồn và ghi kết quả ra container Blob đích. | Batch xử lý cả container trong một lần gọi, không phải tự lặp gọi analyze từng file. Hợp với việc chạy định kỳ, không cần kết quả ngay. |
+| DI · Custom model | Sở thuế có một mẫu tờ khai nội bộ, mọi bản đều cùng bố cục cố định, và muốn train nhanh, rẻ. | Train DI custom **template**: `begin_build_document_model(BuildDocumentModelRequest(build_mode=DocumentBuildMode.TEMPLATE))`. | Template train trong vài phút và miễn phí, rất hợp với bố cục không đổi. Nếu bố cục thay đổi giữa các bản thì template sẽ trích sai. |
+| DI · Custom model | Phòng mua hàng nhận cùng một loại tài liệu (vd hoá đơn) từ nhiều nhà cung cấp, mỗi bên một bố cục khác nhau. | Nếu field chuẩn của prebuilt đã đủ thì dùng prebuilt (vd `prebuilt-invoice`). Nếu cần field riêng thì train DI custom **neural**: `build_mode=DocumentBuildMode.NEURAL`. | Neural chịu được bố cục đa dạng; template thì không. Neural có 10 giờ train miễn phí mỗi tháng, sau đó tính phí. |
+| DI · Classifier/Compose | Công ty bảo hiểm đã có nhiều custom model và muốn **một endpoint** nhận mọi loại giấy tờ, tự nhận loại rồi trích đúng field. | Train DI **classifier** (`begin_build_classifier`), rồi tạo **composed model** bằng `begin_compose_model(ComposeDocumentModelRequest(classifier_id=..., doc_types={...}))`. | Ở v4.0, composed model bắt buộc có classifier để route; chỉ liệt kê danh sách model như Form Recognizer 3.x là sai. Đặt `confidence_threshold` để tránh route sai. |
+| DI · Classifier/Compose | Một PDF scan gộp nhiều hồ sơ dài ngắn khác nhau; hoặc một PDF mà mỗi trang là một biên lai riêng. | Dùng `begin_classify_document(..., split=SplitMode.AUTO)` cho file gộp nhiều hồ sơ dài ngắn khác nhau. Dùng `split=SplitMode.PER_PAGE` khi chắc chắn mỗi trang là một hồ sơ. | `auto` để service tự tìm ranh giới giữa các hồ sơ. `perPage` cắt mỗi trang thành một hồ sơ, nên dùng nó cho hồ sơ nhiều trang sẽ cắt vụn hồ sơ. |
+| DI · Copy | Đội ML train xong model ở resource dev và muốn chuyển sang resource prod hoặc region khác. | Gọi `target_client.authorize_model_copy(...)` ở resource **đích** trước, rồi gọi `source_client.begin_copy_model_to(model_id, authorization)` ở resource **nguồn**. | Phải có authorization do resource đích cấp thì nguồn mới copy được. Gọi copy từ nguồn trước là đáp án gây nhiễu. |
+| CU · Config | Ngân hàng ở EU bị ràng buộc compliance: dữ liệu khách hàng không được xử lý ngoài khu vực. | Với CU, truyền `processing_location=ProcessingLocation.GEOGRAPHY` (hoặc `DATA_ZONE`) khi gọi analyze. Với DI, chọn region của resource nằm trong khu vực đó. | CU mặc định là `global`, tức có thể xử lý ở bất kỳ đâu, nên để mặc định là vi phạm compliance. DI không có tham số này; dữ liệu được xử lý theo region của resource. |
+| CU · Field schema | Cần một field không có nguyên văn trong tài liệu (vd tóm tắt, đếm số dòng hàng), hoặc cần xếp tài liệu vào một nhóm cố định. | Trong `fieldSchema`, đặt `method="generate"` cho field cần suy luận/tóm tắt; đặt `method="classify"` kèm `enum` cho field phân loại. | `extract` chỉ lấy giá trị có nguyên văn trong tài liệu. `generate` để LLM tự tạo giá trị; `classify` luôn trả 1 giá trị trong `enum`. |
+| CU · Audio/Video | Tổng đài cần phân tích ghi âm cuộc gọi; đội RAG cần ingest audio, hoặc chia video thành từng cảnh. | Dùng CU: `prebuilt-callCenter` cho phân tích cuộc gọi; `prebuilt-audioSearch` / `prebuilt-videoSearch` để ingest audio/video cho RAG (video được chia cảnh). | DI chỉ xử lý tài liệu (PDF, ảnh, Office), không xử lý audio/video. Các analyzer này dùng LLM nên resource phải map model deployment trước. |
+| CU · Category | Một luồng nhận nhiều loại tài liệu, nhưng đội dự án không muốn gán nhãn hay train classifier. | Dùng CU `config.contentCategories`: mô tả mỗi category bằng lời, có thể gắn `analyzerId` để route; thêm category `"other"`. | Category mô tả bằng lời (LLM) nên không cần train, khác với DI classifier phải có ≥ 2 loại × ≥ 5 mẫu. Thiếu `"other"` thì tài liệu lạ bị ép vào category sai. |
+| CU · Category | Một PDF gộp nhiều hồ sơ khác loại; hoặc một PDF mà mỗi trang là một hồ sơ riêng — và đang dùng CU. | Đặt `config.enableSegment=true` cho file gộp nhiều hồ sơ. Đặt thêm `config.segmentPerPage=true` khi mỗi trang là một hồ sơ. | `enableSegment` tương đương DI `split=auto`; `segmentPerPage` tương đương DI `perPage`. `segmentPerPage` chỉ có tác dụng khi `enableSegment` cũng bật. |
+| CU · Copy | Đội dev đã tạo xong custom analyzer ở một resource và muốn đưa sang resource hoặc region khác. | Dùng thao tác **copy analyzer** của CU. | CU có API copy riêng cho analyzer, nên không cần tạo lại analyzer bằng tay. |
+| AI Search · Skillset | Đội search muốn mọi tài liệu mới được tự động OCR, tách cấu trúc và đưa vào index trong pipeline, không phải tự viết code gọi DI. | Dùng Azure AI Search **indexer + skillset** có **Document Layout skill** (dựa trên DI layout) hoặc **OCR skill**. Nếu cần RAG agentic thì dùng **Foundry IQ** (chạy trên Azure AI Search). | Skillset chạy tự động mỗi lần indexer chạy, nên không cần code riêng. Tự gọi DI rồi đẩy vào index chỉ cần khi muốn kiểm soát từng bước. |
+| Vision · OCR | Ứng dụng chỉ cần đọc chữ trên một ảnh đơn lẻ (vd biển hiệu, ảnh chụp ít chữ) và muốn nhận kết quả ngay bằng một lệnh gọi đồng bộ. | Dùng Azure AI **Vision** Image Analysis với feature **Read** (OCR). | Vision Read trả kết quả đồng bộ, hợp với ảnh lẻ. DI dùng lệnh gọi bất đồng bộ (poller), hợp với tài liệu nhiều trang. |
 
-**DI vs CU tóm gọn:** DI = tài liệu, train bằng nhãn, kết quả ổn định. CU = đa phương thức, field mô tả bằng lời (LLM), không cần train.
+**DI vs CU tóm gọn:** Document Intelligence (DI) chỉ xử lý tài liệu (PDF, ảnh, Office); muốn field riêng thì phải train bằng mẫu đã gán nhãn, và đổi lại kết quả rất ổn định, có confidence. Content Understanding (CU) xử lý được cả tài liệu, ảnh, audio và video; field được mô tả bằng lời và do LLM trích ra, nên không cần train, nhưng phải map model deployment cho resource trước.
 
 ---
 

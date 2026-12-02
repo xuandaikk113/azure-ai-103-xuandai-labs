@@ -123,7 +123,8 @@ trên các nguồn. KB trả về **dữ liệu trích xuất** (`extractiveData
 | `KnowledgeBaseRetrievalRequest(retrieval_reasoning_effort=KnowledgeRetrievalMinimalReasoningEffort(), intents=)` | `minimal` | Ứng dụng đã có bộ lập truy vấn riêng, chỉ cần KB chạy các truy vấn đó thật rẻ và nhanh. | Không dùng LLM để lập kế hoạch nên rẻ nhất. Chỉ nhận `intents` (`KnowledgeRetrievalSemanticIntent`), **từ chối `messages`**: gửi lịch sử chat sẽ bị lỗi. |
 | `KnowledgeBaseRetrievalRequest(retrieval_reasoning_effort=KnowledgeRetrievalLowReasoningEffort(), messages=)` | `low` | Chatbot hỗ trợ khách hàng thông thường, nhận câu hỏi hội thoại và tìm trên vài nguồn tri thức. | LLM lập kế hoạch một lượt và tự chọn nguồn, nên KB cần có model. Là mức cân bằng giữa chi phí và chất lượng. |
 | `KnowledgeBaseRetrievalRequest(retrieval_reasoning_effort=KnowledgeRetrievalMediumReasoningEffort(), messages=)` | `medium` | Câu hỏi phức tạp nhiều vế như "bảo hành bao lâu và có bao gồm hư do nước không?", chấp nhận chậm hơn để đủ thông tin. | Thêm vòng truy vấn thứ hai nếu kết quả lượt đầu chưa đủ, nên tốn thời gian và chi phí hơn. Có thể đặt trần bằng `max_runtime_in_seconds`, `max_output_documents`. |
-| `KnowledgeBaseRetrievalRequest(output_mode=KnowledgeRetrievalOutputMode.EXTRACTIVE_DATA \| ANSWER_SYNTHESIS)` | Output mode | `extractiveData`: agent của bạn tự viết câu trả lời từ đoạn trích. `answerSynthesis`: chatbot đơn giản muốn KB trả luôn câu trả lời có trích dẫn. | `answerSynthesis` cần model trong KB. Giá trị trong request sẽ ghi đè cấu hình mặc định của KB. |
+| `KnowledgeBaseRetrievalRequest(output_mode=KnowledgeRetrievalOutputMode.EXTRACTIVE_DATA)` | Output mode `extractiveData` | Bạn đã có agent hoặc LLM riêng và muốn tự kiểm soát prompt. KB chỉ đi tìm và đưa về các đoạn văn liên quan, sau đó LLM của bạn đọc các đoạn đó và viết câu trả lời. | KB trả về **đoạn trích nguyên văn**, KB **không** viết câu trả lời. Việc viết câu trả lời là phần của bạn. |
+| `KnowledgeBaseRetrievalRequest(output_mode=KnowledgeRetrievalOutputMode.ANSWER_SYNTHESIS)` | Output mode `answerSynthesis` | Một chatbot đơn giản, ít code, muốn hỏi một câu là nhận ngay câu trả lời hoàn chỉnh. | KB tự dùng LLM để **viết sẵn câu trả lời kèm trích dẫn**. Vì vậy KB phải có model được cấu hình. Output mode ghi trong request sẽ ghi đè cấu hình mặc định của KB. |
 
 Bản GA chỉ có 3 mức trên, mức `auto` mới là preview. Quyền RBAC: **Search Index Data Reader** để truy vấn,
 **Search Service Contributor** để tạo hoặc sửa KB.
@@ -162,24 +163,24 @@ Bản GA chỉ có 3 mức trên, mức `auto` mới là preview. Quyền RBAC: 
 
 ## 5. Tình huống → chọn gì
 
-| Chủ đề | Tình huống | Chọn |
-|---|---|---|
-| AI Search · Query type | Người dùng gõ sai chính tả | `full` + fuzzy `~` |
-| AI Search · Query type | Câu hỏi tự nhiên, cần hiểu ý người hỏi | Hybrid kết hợp `semantic` |
-| AI Search · Search mode | Phải khớp tất cả từ khoá | Search mode `all` |
-| AI Search · Semantic ranker | Cần câu trả lời trực tiếp | Semantic answer `extractive` |
-| AI Search · Vector | Vector kết hợp filter nhưng thiếu kết quả | Pre-filter |
-| AI Search · Vector | Không muốn tự embed lúc truy vấn | Vectorizer + `VectorizableTextQuery` |
-| AI Search · Vector | Tiết kiệm bộ nhớ vector | Quantization + rescoring |
-| AI Search · Scoring profile | Ưu tiên tin mới hoặc rating cao | Scoring profile freshness hoặc magnitude |
-| AI Search · Analyzer | Tìm tiếng Việt không dấu | Analyzer có ASCII folding |
-| Indexer · Skillset | PDF scan | Indexer với OCR skill |
-| Foundry IQ | Agentic retrieval rẻ nhất | Effort `minimal` + `intents` |
-| Foundry IQ | KB tự trả lời kèm trích dẫn | `answerSynthesis` (effort low hoặc medium) |
-| Chunking | Tài liệu có heading rõ ràng | Document Layout skill (markdown header) |
-| Chunking | Tài liệu chuyển chủ đề liên tục | Semantic chunking (ContentUnderstandingSkill) |
-| Chunking | Cần precision của chunk nhỏ nhưng ngữ cảnh lớn | Parent-child với index projections |
-| Agent tool | Agent tool tốt nhất cho RAG | `VECTOR_SEMANTIC_HYBRID` |
+| Chủ đề | Tình huống | Chọn gì | Vì sao |
+|---|---|---|---|
+| AI Search · Query type | Người dùng hay gõ sai chính tả (vd "laptp") nhưng vẫn muốn ra kết quả đúng. | Đặt `query_type=full` và thêm `~` sau từ khoá để bật fuzzy, vd `laptp~1`. | Fuzzy `~` là cú pháp Lucene nên chỉ chạy với `full`. Với `simple` hoặc `semantic`, dấu `~` bị coi là chữ thường nên không ra kết quả. |
+| AI Search · Query type | Người dùng hỏi cả câu tự nhiên (vd "chính sách đổi trả laptop thế nào?") và muốn kết quả đúng ý nhất nằm trên cùng. | Chạy hybrid (gửi `search_text` cùng `vector_queries`) và đặt `query_type=semantic` để semantic ranker xếp hạng lại. | Vector bắt được ý nghĩa dù không trùng từ khoá, từ khoá bắt được từ chính xác, còn semantic ranker đưa kết quả hợp ý nhất lên đầu. Index phải có semantic configuration. |
+| AI Search · Search mode | Khách tìm "tai nghe wireless nhưng không phải bluetooth" (`wireless -bluetooth`), mọi từ khoá đều phải khớp. | Đặt `search_mode=all`. | Với mặc định `any`, truy vấn thành "wireless OR NOT bluetooth" nên ra gần hết tài liệu. Đổi sang `full` không sửa được lỗi này. |
+| AI Search · Semantic ranker | Trang hỗ trợ muốn hiện ngay một câu trả lời trực tiếp ở đầu trang, giống "featured snippet" của Google. | Dùng `query_type=semantic` và `query_answer=extractive` (chỉnh thêm `query_answer_count`, `query_answer_threshold` nếu cần). | Answer là câu lấy nguyên văn từ tài liệu, không có kiểu "abstractive". Nếu không câu nào đủ tin cậy thì answer có thể rỗng. |
+| AI Search · Vector | Truy vấn vector có kèm filter (vd giá dưới 100 đô), cần đủ k kết quả nhưng chỉ nhận được vài cái. | Đặt `vector_filter_mode=preFilter` (đây cũng là mặc định). | Pre-filter lọc trước rồi mới tìm k láng giềng, nên đủ k nếu có dữ liệu. Post-filter lấy k láng giềng trước rồi mới lọc, nên có thể còn ít hơn k, thậm chí 0. |
+| AI Search · Vector | Ứng dụng chỉ muốn gửi chữ, không muốn tự gọi model embedding mỗi lần người dùng hỏi. | Cấu hình **vectorizer** trên vector profile của index và truy vấn bằng `VectorizableTextQuery(text=)`. | Vectorizer giúp Search tự embed câu hỏi lúc truy vấn. Thiếu vectorizer thì truy vấn bằng text không chạy. |
+| AI Search · Vector | Index có hàng chục triệu vector, tốn quá nhiều bộ nhớ, cần nén lại. | Bật scalar hoặc binary quantization (`compressions`), kèm rescoring và `oversampling`. | Scalar nhỏ hơn khoảng 4 lần, binary khoảng 28–32 lần. Nén làm giảm độ chính xác nên cần rescoring và oversampling để bù lại. |
+| AI Search · Scoring profile | Muốn ưu tiên tin mới đăng gần đây hoặc sản phẩm có rating cao lên trên. | Tạo scoring profile có hàm `freshness` (theo ngày) hoặc `magnitude` (theo rating), rồi truyền `scoring_profile=` khi search. | Scoring profile cộng điểm theo nghiệp vụ. Lưu ý nó chỉ tác động lên điểm text, không đổi điểm của truy vấn vector thuần. |
+| AI Search · Analyzer | Người dùng Việt gõ không dấu (vd "chong nuoc") nhưng vẫn phải tìm ra "chống nước". | Gán analyzer có ASCII folding cho field, vd `standardasciifolding.lucene` (hoặc custom analyzer có token filter `asciifolding`). | ASCII folding bỏ dấu khi tách từ nên chữ có dấu và không dấu khớp nhau. Analyzer chỉ đặt được lúc tạo field. |
+| Indexer · Skillset | Công ty có kho hợp đồng giấy được scan thành PDF, cần đọc chữ trong ảnh để tìm kiếm được. | Dùng indexer với `image_action=generateNormalizedImages` và skillset có `OcrSkill` (thêm `MergeSkill` để ghép chữ OCR vào nội dung). | PDF scan chỉ là ảnh, không có chữ để index. Thiếu `image_action` thì OcrSkill không có ảnh để đọc. |
+| Foundry IQ | Ứng dụng đã tự lập sẵn truy vấn và muốn chạy agentic retrieval rẻ, nhanh nhất. | Đặt reasoning effort `minimal` và gửi truy vấn qua `intents` (không gửi `messages`). | `minimal` không dùng LLM lập kế hoạch nên rẻ nhất. Nó từ chối `messages`, nên gửi lịch sử chat sẽ bị lỗi. |
+| Foundry IQ | Chatbot đơn giản, ít code, muốn hỏi một câu là KB trả về ngay câu trả lời hoàn chỉnh kèm trích dẫn. | Đặt `output_mode=answerSynthesis` với reasoning effort `low` hoặc `medium`, và KB phải có model được cấu hình. | Với `answerSynthesis`, KB tự dùng LLM viết câu trả lời có trích dẫn. Còn `extractiveData` chỉ trả về đoạn trích nguyên văn, bạn phải tự viết câu trả lời. |
+| Chunking | Sổ tay hoặc tài liệu kỹ thuật có heading rõ ràng, muốn mỗi chunk là một mục. | Dùng **Document Layout skill** với output markdown, chia theo markdown header (h1…h6). | Skill này hiểu cấu trúc tài liệu nên chunk theo đúng từng mục. SplitSkill chỉ cắt theo kích thước, không biết heading. |
+| Chunking | Transcript cuộc họp hoặc blog không có heading, chủ đề thay đổi liên tục, cần cắt đúng chỗ chuyển ý. | Dùng semantic chunking qua `ContentUnderstandingSkill` (method `semantic`), hoặc tự viết custom skill (`WebApiSkill`). | SplitSkill chỉ cắt fixed-size nên dễ cắt giữa một ý. Semantic chunking khác hoàn toàn semantic ranker. |
+| Chunking | Muốn tìm trên chunk nhỏ cho chính xác, nhưng đưa cả văn bản cha cho LLM để đủ ngữ cảnh khi trả lời. | Dùng parent-child (small-to-big) với **index projections** (mode `SKIP` hoặc `INCLUDE`). | Chunk nhỏ giúp tìm trúng, văn bản cha giúp LLM đủ ngữ cảnh. Field `parent_key_field_name` phải là string filterable và không phải key. |
+| Agent tool | Agent Foundry dùng tool Azure AI Search để làm RAG và cần chất lượng truy xuất tốt nhất. | Đặt `query_type` của tool là `AzureAISearchQueryType.VECTOR_SEMANTIC_HYBRID`. | Mức này gộp từ khoá, vector và semantic ranker nên cho kết quả tốt nhất. Giá trị này chỉ có ở agent tool, `SearchClient.search()` không có `query_type` "vector" hay "hybrid". |
 
 ## 6. Lab nào học gì
 
