@@ -36,7 +36,7 @@ text translation hay document translation. Nắm được **variant + use case**
 
 ### 3.1 Image Analysis — visual features & smart crops
 
-Chọn 1 hoặc nhiều visual feature trong 1 call. **Image Analysis 4.0 đã deprecated (retire 2028-09-25)**;
+Chọn 1 hoặc nhiều visual feature trong 1 call.
 Caption/Dense captions **chỉ có ở một số region** và **chỉ tiếng Anh**.
 
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |

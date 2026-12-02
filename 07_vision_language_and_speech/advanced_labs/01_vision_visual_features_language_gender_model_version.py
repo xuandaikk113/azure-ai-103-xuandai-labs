@@ -3,7 +3,7 @@
 LAB 07/ADV-01 · Image Analysis 4.0: chạy LẦN LƯỢT cả 7 VisualFeatures + language,
                 gender_neutral_caption, model_version (so sánh từng giá trị)
 --------------------------------------------------------------------
-Dịch vụ       : Azure AI Vision - Image Analysis 4.0 (đã DEPRECATED, retire 2028-09-25)
+Dịch vụ       : Azure AI Vision - Image Analysis 4.0
 Biến .env     : VISION_ENDPOINT, VISION_API_KEY
 SDK tiền nhiệm: azure-cognitiveservices-vision-computervision (Computer Vision 3.2)
                 -> azure-ai-vision-imageanalysis 1.0 (Image Analysis 4.0)

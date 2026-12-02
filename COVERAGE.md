@@ -97,7 +97,7 @@ Mục đích: biết mỗi kỹ năng thi được phủ bởi file nào, và **
 | Tạo blob storage (provisioning) | 1/5 | ✅ lab `00/01` + `foundations §5` |
 | Visual policy (watermark/symbol/brand) | 3 | 🟡 còn lại — gộp note vào `07/08` hoặc tách lab (bạn quyết) |
 | Alt-text/accessibility, visual QA, prompt-injection-in-image | 3 | 🟡 ở mức "note" trong `07/01`, `02/05` — nhấn mạnh khi viết |
-| Câu hỏi về giá trị option/tham số SDK (query type, Speech custom model, DI features, chunking…) | 3/4/5 + RAG | ✅ đợt 1: `06/advanced_labs`, `07/advanced_labs`, `08/advanced_labs` (README bảng tra + lab option/combo) — 🟡 các chương khác chưa |
+| Câu hỏi về giá trị option/tham số SDK (query type, Speech custom model, DI features, chunking…) | 3/4/5 + RAG | ✅ đợt 1: `06/advanced_labs`, `07/advanced_labs`, `08/advanced_labs` (README cheat sheet + lab option/combo) — 🟡 các chương khác chưa |
 
 > Nhận định: **5/5 nhóm kỹ năng đều có lab**; nhóm trọng số cao (1 và 2) phủ dày. Kiến thức hạ tầng
 > (fundamentals, RBAC, networking, CI/CD) đã có trong `00_azure_foundations/`. Gap còn lại chỉ là vài

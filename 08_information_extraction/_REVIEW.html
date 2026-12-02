@@ -59,8 +59,16 @@ poller = client.begin_analyze(analyzer_id="prebuilt-audioSearch", ...)     # aud
 poller = client.begin_analyze(analyzer_id="prebuilt-videoSearch", ...)     # video
 
 # CU — custom analyzer với schema (extract/generate/classify):
-analyzer_definition = { "fieldSchema": { "fields": { ... } } }  # mỗi field có generationMethod
-client.begin_create_analyzer(analyzer_id="my-analyzer", resource=analyzer_definition)  # tham số 'resource'
+analyzer_definition = {
+    "baseAnalyzerId": "prebuilt-document",   # chỉ 4 base: prebuilt-document / -image / -audio / -video
+    "models": {"completion": "gpt-4.1", "embedding": "text-embedding-3-large"},
+    "fieldSchema": {"fields": {              # mỗi field có "method": extract | generate | classify
+        "PartyName": {"type": "string", "method": "extract",
+                      "estimateSourceAndConfidence": True},            # extract BẮT BUỘC có dòng này
+        "Summary":   {"type": "string", "method": "generate"},
+        "RiskLevel": {"type": "string", "method": "classify",
+                      "enum": ["low", "medium", "high"]}}}}            # classify chọn 1 giá trị trong enum
+client.begin_create_analyzer(analyzer_id="my-analyzer", resource=analyzer_definition).result()  # tham số 'resource'
 client.begin_analyze(analyzer_id="my-analyzer", ...)
 client.delete_analyzer(analyzer_id="my-analyzer")              # dọn tài nguyên test</code></pre>
 
@@ -86,6 +94,20 @@ client.delete_analyzer(analyzer_id="my-analyzer")              # dọn tài nguy
 <li>Mọi call đều <b>long-running</b> → dùng poller (<code>begin_analyze_document</code> / <code>begin_analyze</code>), nhớ <code>.result()</code>.</li>
 <li>Dọn tài nguyên test: xoá custom analyzer/model sau khi thử (<code>delete_analyzer</code>).</li>
 </ul></div>
+
+<h2>5. Chọn option nào (tóm tắt từ advanced labs)</h2>
+<p class="sub">Bảng ngắn để ôn nhanh. Giải thích đầy đủ từng option: <a href="advanced_labs/README.md">advanced_labs/README.md</a>.</p>
+<table>
+<tr><th>Chủ đề</th><th>Tình huống</th><th>Chọn gì</th><th>Vì sao</th></tr>
+<tr><td>DI · Add-on</td><td>Đề hỏi add-on nào làm tăng chi phí.</td><td>Tính tiền: ocrHighResolution, formulas, styleFont, queryFields. Miễn phí: barcodes, languages, keyValuePairs.</td><td><code>queryFields</code> phải bật feature và truyền tên field. Không dùng được với tax models.</td></tr>
+<tr><td>DI · Output</td><td>Biến kho PDF scan thành PDF tìm kiếm được.</td><td><code>prebuilt-read</code> + <code>output=pdf</code></td><td>Chỉ <code>prebuilt-read</code> làm được. Ngược lại, markdown cần layout, read không có.</td></tr>
+<tr><td>DI · Custom</td><td>Form riêng: bố cục cố định hay nhiều bố cục?</td><td>Cố định: template. Nhiều bố cục: neural.</td><td>Cả hai cần ít nhất 5 mẫu đã gán nhãn. Template train nhanh và miễn phí.</td></tr>
+<tr><td>DI · Classifier + compose</td><td>Một luồng nhận nhiều loại tài liệu, đã có custom model cho từng loại.</td><td>Classifier + composed model</td><td>Bản v4.0 bắt buộc có classifier. Train classifier cần ít nhất 2 loại, mỗi loại 5 mẫu.</td></tr>
+<tr><td>DI · Copy</td><td>Chép custom model sang resource khác.</td><td>Đích: <code>authorize_model_copy</code>. Sau đó nguồn: <code>begin_copy_model_to</code>.</td><td>Resource đích cấp phép trước, resource nguồn mới được chép.</td></tr>
+<tr><td>CU · Copy</td><td>Chép custom analyzer sang resource khác.</td><td>Nguồn: <code>grant_copy_authorization</code>. Sau đó đích: <code>begin_copy_analyzer</code>.</td><td><b>Ngược với DI:</b> CU cấp phép ở nguồn, rồi đích kéo analyzer về.</td></tr>
+<tr><td>CU · Base analyzer</td><td>Muốn tạo custom analyzer kế thừa <code>prebuilt-invoice</code>.</td><td>Không được. Dùng base <code>prebuilt-document</code> rồi tự khai báo field.</td><td>Custom analyzer chỉ kế thừa 4 base: document, image, audio, video.</td></tr>
+<tr><td>CU · Phân loại</td><td>Một PDF gộp nhiều hồ sơ, không muốn train classifier.</td><td><code>contentCategories</code> + <code>enableSegment=true</code>, thêm category <code>other</code></td><td>Không có <code>other</code> thì nội dung lạ bị ép vào category khác.</td></tr>
+</table>
 
 <p class="nav">Chương: <a href="../07_vision_language_and_speech/_REVIEW.html">◀ 07</a> <a href="../09_observability_and_tracing/_REVIEW.html">09 ▶</a></p>
 <p class="sub" style="margin-top:28px">Tài liệu ôn tập — không phải nguồn chính thức; luôn đối chiếu Microsoft Learn 2026 (analyzer id/SDK CU còn đổi).</p>

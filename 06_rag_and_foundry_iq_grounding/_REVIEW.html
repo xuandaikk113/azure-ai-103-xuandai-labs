@@ -15,7 +15,7 @@
 <li><b>Semantic Ranker</b> = lớp <b>L2 rerank</b> trên top kết quả, thêm <code>@search.reranker_score</code> + <b>captions</b> &amp; <b>answers</b>. Cần cấu hình semantic trên index.</li>
 <li><b>Indexer + Skillset</b> = pipeline ingest tự động: data source (blob) → indexer kéo dữ liệu → skillset AI enrichment (OCR/Split/Embedding) → index. Khác với tự <code>push</code> document bằng tay.</li>
 <li><b>Foundry IQ</b> (mới 2026) = <b>knowledge base</b> + <b>agentic retrieval</b> chạy trên AI Search: LLM tự lập kế hoạch truy vấn đa nguồn, permission-aware, trả lời có citation + activity log.</li>
-<li><b>Reasoning effort</b> của agentic retrieval đổi cost/latency; mức <b>minimal = chỉ semantic (không gọi LLM planning)</b>.</li>
+<li><b>Reasoning effort</b> của agentic retrieval đổi cost/latency; mức <b>minimal không dùng LLM lập kế hoạch</b>: chỉ nhận <code>intents</code>, từ chối <code>messages</code>.</li>
 </ul></div>
 
 <h2>1b. Giải phẫu Foundry IQ (metaphor thư viện)</h2>
@@ -64,9 +64,9 @@ result = client.retrieve(retrieval_request=request)   # 'retrieval_reasoning_eff
 <tr><th>Cặp dễ nhầm</th><th>Phân biệt</th></tr>
 <tr><td>Vector vs Hybrid vs Semantic Ranker</td><td>Vector = tìm theo embedding (ngữ nghĩa). Hybrid = vector + BM25 keyword gộp (RRF). Semantic Ranker = <b>rerank L2</b> <i>sau</i> truy vấn + captions/answers — là bước thêm, không thay hybrid.</td></tr>
 <tr><td>Indexer/Skillset vs manual push</td><td>Indexer = tự <b>pull</b> từ data source theo lịch + enrich bằng skillset. Manual push = app tự đẩy document qua <code>upload_documents</code> (tự lo chunking/embedding).</td></tr>
-<tr><td>Knowledge source vs Knowledge base</td><td><b>Source</b> = 1 nguồn lẻ (1 index / 1 Blob / 1 thư mục SharePoint). <b>Base</b> = gom nhiều source sau 1 endpoint + gắn phân quyền. 1 base chứa nhiều source (preview tối đa 10).</td></tr>
+<tr><td>Knowledge source vs Knowledge base</td><td><b>Source</b> = 1 nguồn lẻ (1 index / 1 Blob / 1 thư mục SharePoint). <b>Base</b> = gom nhiều source sau 1 endpoint + gắn phân quyền. 1 base chứa nhiều source (tối đa tùy tier, xem mục 4).</td></tr>
 <tr><td>Knowledge base vs Agentic retrieval</td><td><b>Base</b> trả lời "<i>lấy tri thức từ đâu &amp; ai được xem?</i>" (nguồn + quyền). <b>Agentic retrieval</b> trả lời "<i>truy xuất &amp; tổng hợp thế nào?</i>" (tách subquery, đa nguồn, citation). Hai mảnh ghép khác nhau của Foundry IQ.</td></tr>
-<tr><td>Foundry IQ agentic retrieval vs plain query</td><td>Plain query = 1 câu → 1 lần search. Agentic retrieval = LLM <b>tách câu hỏi thành nhiều subquery</b>, chạy nhiều lượt, tổng hợp có citation. Minimal effort bỏ phần LLM (chỉ semantic).</td></tr>
+<tr><td>Foundry IQ agentic retrieval vs plain query</td><td>Plain query = 1 câu → 1 lần search. Agentic retrieval = LLM <b>tách câu hỏi thành nhiều subquery</b>, chạy nhiều lượt, tổng hợp có citation. Mức <code>minimal</code> bỏ bước LLM tách câu hỏi: app tự gửi truy vấn qua <code>intents</code>.</td></tr>
 <tr><td>AI Search RAG vs Bing grounding</td><td>AI Search = tri thức <b>nội bộ</b> bạn tự index (riêng tư). Grounding with Bing = tri thức <b>web công khai, mới</b> (lab 03/07). Đề "dữ liệu nội bộ công ty" → AI Search; "tin tức/web mới nhất" → Bing.</td></tr>
 <tr><td>Semantic Ranker vs Semantic/vector search</td><td>Semantic Ranker (L2 rerank, tốn thêm tier) ≠ "semantic" nghĩa chung của vector search. Reranker_score thang 0-4; score BM25 không giới hạn.</td></tr>
 </table>
@@ -79,12 +79,26 @@ result = client.retrieve(retrieval_request=request)   # 'retrieval_reasoning_eff
 <li><b>Bẫy OCR:</b> OcrSkill đọc <code>/document/normalized_images/*</code> → indexer PHẢI đặt <code>image_action = generateNormalizedImages</code>, nếu không normalized_images rỗng và OCR vô tác dụng.</li>
 <li><b>Chunk → document:</b> muốn mỗi chunk là 1 bản ghi riêng (RAG hiện đại) dùng <b>index projections</b> (<code>SearchIndexerIndexProjection</code> trên skillset), không phải 1 doc/file. <code>SKIP_INDEXING_PARENT_DOCUMENTS</code> = chỉ giữ chunk con.</li>
 <li>Đề nói <b>"agent tự quyết định truy vấn nhiều nguồn, permission-aware, có citation"</b> → <b>Foundry IQ knowledge base + agentic retrieval</b>.</li>
-<li>Đề nói <b>"giảm chi phí/latency retrieval, không cần LLM planning"</b> → reasoning effort <b>minimal</b> (chỉ semantic).</li>
+<li>Đề nói <b>"giảm chi phí/latency retrieval, không cần LLM planning"</b> → reasoning effort <b>minimal</b>, gửi truy vấn qua <code>intents</code>. Gửi <code>messages</code> (lịch sử chat) sẽ bị từ chối; muốn gửi hội thoại thì dùng <code>low</code> hoặc <code>medium</code>.</li>
 <li>Đề nói <b>"dữ liệu nội bộ riêng tư"</b> → AI Search; <b>"thông tin web mới"</b> → Bing grounding. Đừng lẫn.</li>
-<li>Vector search cần index có <b>field vector</b> + tạo embedding trước (cùng model embedding lúc index &amp; lúc query).</li>
+<li>Vector search cần index có <b>field vector</b> đã chứa embedding của tài liệu. Lúc truy vấn có 2 cách: app tự embed rồi gửi <code>VectorizedQuery</code>, hoặc gửi chữ bằng <code>VectorizableTextQuery</code> để <b>vectorizer</b> của index tự embed. Cả hai phía phải dùng cùng model embedding.</li>
 <li>Least privilege để agent chỉ <b>đọc</b> index RAG → role <b>Search Index Data Reader</b> (không phải Search Service Contributor).</li>
-<li>Preview Foundry IQ: tối đa <b>10 knowledge source</b>/knowledge base.</li>
+<li>Số knowledge source tối đa mỗi knowledge base <b>tùy tier</b>: Free 3; Basic 10 (service Basic tạo trước 03/04/2024 chỉ 5); Standard và Storage Optimized 10.</li>
 </ul></div>
+
+<h2>5. Chọn option nào (tóm tắt từ advanced labs)</h2>
+<p class="sub">Bảng ngắn để ôn nhanh. Giải thích đầy đủ từng option: <a href="advanced_labs/README.md">advanced_labs/README.md</a>.</p>
+<table>
+<tr><th>Chủ đề</th><th>Tình huống</th><th>Chọn gì</th><th>Vì sao</th></tr>
+<tr><td>Search mode</td><td>Tìm <code>wireless -bluetooth</code> mà kết quả vẫn ra gần hết tài liệu.</td><td><code>search_mode=all</code></td><td>Mặc định <code>any</code> hiểu thành “wireless HOẶC không có bluetooth”.</td></tr>
+<tr><td>Query type</td><td>Khách gõ sai chính tả, cần tìm gần đúng (fuzzy).</td><td><code>query_type=full</code> và viết <code>laptp~1</code></td><td>Chỉ <code>full</code> hiểu cú pháp Lucene. <code>simple</code> và <code>semantic</code> không hiểu fuzzy.</td></tr>
+<tr><td>Vector + filter</td><td>Tìm vector có filter, cần đủ k kết quả nhưng bị thiếu.</td><td><code>VectorFilterMode.PRE_FILTER</code> (mặc định)</td><td>Pre-filter lọc trước rồi mới tìm. Post-filter tìm trước, lọc sau nên có thể còn ít hơn k.</td></tr>
+<tr><td>Scoring profile</td><td>Muốn bài mới hoặc sản phẩm điểm cao đứng trên.</td><td>Hàm freshness (độ mới) hoặc magnitude (giá trị số)</td><td>Scoring profile cộng thêm điểm cho phần text. Nó không đổi điểm của vector thuần.</td></tr>
+<tr><td>Analyzer / normalizer</td><td>Tìm tiếng Việt không dấu, hoặc filter <code>samsung</code> phải khớp “Samsung”.</td><td>Tìm không dấu: analyzer có ASCII folding. Filter: normalizer lowercase.</td><td>Analyzer xử lý full-text. Filter, sort, facet không qua analyzer nên cần normalizer.</td></tr>
+<tr><td>Chunking</td><td>Chia tài liệu dài thành đoạn cho RAG.</td><td>Có heading: Document Layout skill. Chủ đề đổi liên tục: ContentUnderstandingSkill (semantic). Văn bản thuần: SplitSkill.</td><td>SplitSkill không làm semantic chunking. Semantic chunking cũng không phải semantic ranker.</td></tr>
+<tr><td>Parent-child</td><td>Tìm trên đoạn nhỏ nhưng cần đưa ngữ cảnh lớn cho LLM.</td><td>Index projections</td><td>SKIP chỉ đưa đoạn con vào index. INCLUDE đưa cả tài liệu cha vào cùng index.</td></tr>
+<tr><td>Foundry IQ output</td><td>Cần KB viết sẵn câu trả lời, hay chỉ cần dữ liệu để LLM của mình viết?</td><td>Viết sẵn: <code>answerSynthesis</code>. Chỉ cần dữ liệu: <code>extractiveData</code>.</td><td><code>answerSynthesis</code> trả câu trả lời có trích dẫn và cần model. <code>extractiveData</code> trả đoạn trích nguyên văn.</td></tr>
+</table>
 
 <p class="nav">Chương: <a href="../05_multi_agent_orchestration_patterns/_REVIEW.html">◀ 05</a> <a href="../07_vision_language_and_speech/_REVIEW.html">07 ▶</a></p>
 <p class="sub" style="margin-top:28px">Tài liệu ôn tập — không phải nguồn chính thức; luôn đối chiếu Microsoft Learn 2026 (API Foundry IQ/agentic retrieval còn đổi).</p>

@@ -26,9 +26,9 @@ Hai portal dùng chung **Entra ID**. Foundry resource tạo ở `ai.azure.com` v
 | Language Studio | `language.azure.com` | ⏳ Còn chạy, **migrate vào Foundry 20/03/2027** | NER, PII, sentiment, CLU, summarization |
 | Content Safety Studio | *(không còn URL riêng)* → `ai.azure.com` | 🔁 Docs chuyển sang **"Foundry (classic)"**; thử tại Foundry portal | Lọc text/image có hại, severity |
 | Vision Studio | `portal.vision.cognitive.azure.com` | 🔁 Redirect vào Foundry / đang retire *(nguồn Q&A)* | Image Analysis, OCR/Read, objects |
-| Custom Vision | `customvision.ai` | ⚠️ **ĐANG RETIRE — hỗ trợ đến 25/09/2028**; thay bằng AML AutoML / Foundry Models / Content Understanding | Train classifier/object detection custom |
+| Custom Vision | `customvision.ai` | ✅ Còn chạy | Train classifier/object detection custom |
 
-> ✅ còn chạy ổn · ⏳ còn chạy nhưng đã có lộ trình migrate (có/không ngày) · 🔁 không còn studio riêng, dùng trong Foundry · ⚠️ sắp khai tử (có ngày cụ thể). Tất cả xác minh qua trang Learn của từng dịch vụ (ms.date 2026). Lưu ý: Document Intelligence Studio **có đuôi `/studio`**; sovereign cloud dùng domain `formrecognizer.appliedai.azure.us|cn/studio`.
+> ✅ còn chạy ổn · ⏳ còn chạy nhưng đã có lộ trình migrate (có/không ngày) · 🔁 không còn studio riêng, dùng trong Foundry. Tất cả xác minh qua trang Learn của từng dịch vụ (ms.date 2026). Lưu ý: Document Intelligence Studio **có đuôi `/studio`**; sovereign cloud dùng domain `formrecognizer.appliedai.azure.us|cn/studio`.
 
 ## 2. Endpoint dịch vụ (dùng trong code) — theo đuôi domain
 

@@ -13,7 +13,7 @@
 <li><b>Image Analysis 4.0</b> (cũ: <i>Computer Vision 3.x</i>) = 1 call nhiều <code>VisualFeatures</code>: CAPTION/DENSE_CAPTIONS, TAGS, <b>READ</b> (OCR), OBJECTS, PEOPLE, SMART_CROPS. SDK <code>azure-ai-vision-imageanalysis</code>.</li>
 <li><b>Language service</b> (cũ: <i>Text Analytics</i>): NER (<code>recognize_entities</code>), <b>PII + redaction</b> (<code>recognize_pii_entities</code> → <code>redacted_text</code>), sentiment + <b>opinion mining</b> (<code>analyze_sentiment(show_opinion_mining=True)</code>).</li>
 <li><b>CLU</b> (Conversational Language Understanding, cũ: <i>LUIS</i>) = intent + entity; cần project + deployment. <b>Summarization</b>: extractive (chọn câu gốc) vs abstractive (viết lại) — đều long-running (<code>begin_*</code>).</li>
-<li><b>Translator</b>: text (nhanh, đồng bộ) vs <b>document translation</b> (async/long-running, đọc blob nguồn→đích, cần SAS).</li>
+<li><b>Translator</b>: text (nhanh, đồng bộ) vs <b>document translation</b> (dịch file, giữ layout). Document có 2 kiểu: <b>batch</b> (async, blob nguồn→đích, cần cấp quyền blob, vd SAS) và <b>single</b> (1 file, đồng bộ, không cần blob).</li>
 <li><b>Speech</b>: STT (<code>SpeechRecognizer</code>), TTS (<code>SpeechSynthesizer</code>), <b>SSML</b> chỉnh rate/pitch/break/voice. <b>Voice Live</b> = realtime speech-to-speech, SDK <b>async-only</b> (websocket), gộp STT+LLM+TTS.</li>
 <li><b>Image/Video generation</b> (tạo ảnh/video) qua OpenAI <code>images.generate</code>/<code>images.edit</code> — <b>khác hẳn</b> phân tích ảnh; video generation là <b>async job</b>.</li>
 </ul></div>
@@ -38,9 +38,10 @@ clu.analyze_conversation(task={...})     # top intent + entities (cần project+
 ta.begin_extract_summary(docs)           # extractive: chọn câu gốc
 ta.begin_abstract_summary(docs)          # abstractive: viết lại
 
-# TRANSLATOR — text (sync) vs document (async):
+# TRANSLATOR — text (sync) vs document (batch async / single sync):
 from azure.ai.translation.text import TextTranslationClient
-# DocumentTranslationClient = batch async qua blob nguồn/đích + SAS
+# DocumentTranslationClient       = batch, async, qua blob nguồn/đích (vd SAS)
+# SingleDocumentTranslationClient = 1 file, đồng bộ, không cần blob
 
 # SPEECH — TTS + STT; Voice Live realtime ASYNC-ONLY:
 synthesizer = speechsdk.SpeechSynthesizer(speech_config=speech_config)  # TTS (SSML được)
@@ -99,7 +100,7 @@ result.metadata           = {width:1024, height:768}; result.model_version = "20
 <tr><td>Image Analysis vs Image generation</td><td>Analysis = <b>hiểu</b> ảnh có sẵn (caption/tag/OCR/object) qua <code>azure-ai-vision-imageanalysis</code>. Generation = <b>tạo</b> ảnh từ text qua OpenAI <code>images.generate</code>. Đề "mô tả/đọc chữ trong ảnh" → Analysis; "vẽ ảnh từ prompt" → generation.</td></tr>
 <tr><td>CLU vs LUIS</td><td>CLU là bản mới trong Language service; LUIS đã nghỉ hưu. Đề nhắc LUIS = đáp án cũ → chọn CLU.</td></tr>
 <tr><td>Extractive vs Abstractive summary</td><td>Extractive = lấy nguyên câu quan trọng (<code>begin_extract_summary</code>). Abstractive = <b>viết lại</b> ngắn gọn bằng từ mới (<code>begin_abstract_summary</code>).</td></tr>
-<tr><td>Translator text vs document</td><td>Text = chuỗi ngắn, đồng bộ, nhiều target cùng lúc. Document = file (giữ layout/format), <b>async qua blob</b> + SAS. Đề "dịch hàng loạt file giữ định dạng" → document translation.</td></tr>
+<tr><td>Translator text vs document</td><td>Text = chuỗi ngắn, đồng bộ, nhiều target cùng lúc. Document = file (giữ layout/format). Nhiều file → <b>batch</b>, async qua blob. Một file cần kết quả ngay → <b>single</b>, đồng bộ, không cần blob.</td></tr>
 <tr><td>Content Safety vs Image/Text Analysis</td><td>Content Safety = kiểm duyệt an toàn (Hate/SelfHarm/Sexual/Violence, severity). Image/Text Analysis = trích thông tin (caption/entity). Đề "lọc nội dung độc hại" → Content Safety (lab 01).</td></tr>
 <tr><td>Voice Live vs STT+TTS rời</td><td>Voice Live = 1 SDK realtime gộp STT+LLM+TTS (speech-to-speech), <b>async-only</b>. STT+TTS rời = tự ghép từng bước. Đề "hội thoại giọng nói realtime low-latency" → Voice Live.</td></tr>
 </table>
@@ -111,11 +112,25 @@ result.metadata           = {width:1024, height:768}; result.model_version = "20
 <li>Đề nói <b>"ý kiến về từng khía cạnh (món ăn/dịch vụ...)"</b> → sentiment + <b>opinion mining</b> (show_opinion_mining=True).</li>
 <li>Đề nói <b>"hiểu ý định người dùng + trích entity trong hội thoại"</b> → <b>CLU</b> (không LUIS).</li>
 <li>Đề nói <b>"tóm tắt giữ nguyên câu gốc"</b> → extractive; <b>"tóm tắt diễn đạt lại"</b> → abstractive.</li>
-<li>Đề nói <b>"dịch nhiều tài liệu giữ định dạng"</b> → Document Translation (async, blob+SAS); dịch chuỗi nhanh → Text Translation.</li>
+<li>Đề nói <b>"dịch nhiều tài liệu giữ định dạng"</b> → Document Translation <b>batch</b> (async, qua blob); <b>1 file cần ngay</b> → <b>single</b> document translation (đồng bộ, không blob); dịch chuỗi nhanh → Text Translation.</li>
 <li>Đề nói <b>"điều chỉnh tốc độ/cao độ/giọng đọc TTS"</b> → <b>SSML</b> (rate/pitch/break/voice), chọn neural voice.</li>
 <li>Đề nói <b>"trợ lý giọng nói realtime"</b> → <b>Voice Live</b>, nhớ code <b>async</b> (asyncio/websocket), không có bản sync.</li>
 <li>Image Analysis 4.0: nhiều feature trong <b>1 call</b> tiết kiệm request. Tọa độ (xem bảng §2b): <b>DENSE_CAPTIONS/OBJECTS/PEOPLE/SMART_CROPS → bounding_box</b> (x,y,w,h); <b>READ → bounding_polygon</b> (điểm, cho chữ nghiêng, có ở cả line &amp; word); <b>CAPTION/TAGS không có tọa độ</b>.</li>
 </ul></div>
+
+<h2>5. Chọn option nào (tóm tắt từ advanced labs)</h2>
+<p class="sub">Bảng ngắn để ôn nhanh. Giải thích đầy đủ từng option: <a href="advanced_labs/README.md">advanced_labs/README.md</a>.</p>
+<table>
+<tr><th>Chủ đề</th><th>Tình huống</th><th>Chọn gì</th><th>Vì sao</th></tr>
+<tr><td>Speech · STT</td><td><b>Nhà máy hoặc xe cứu thương rất ồn, nhận dạng kém.</b></td><td>Custom Speech train bằng audio + transcript thu tại đúng môi trường đó</td><td>Vấn đề là âm thanh. Phrase list và Custom Speech chỉ train bằng text không dạy được model nghe trong tiếng ồn.</td></tr>
+<tr><td>Speech · STT</td><td>Audio sạch, chỉ vài tên riêng bị nghe sai.</td><td>Phrase list</td><td>Không cần train. Gắn vào recognizer, không gắn vào <code>SpeechConfig</code>.</td></tr>
+<tr><td>Speech · Diarization</td><td>Chép lời cuộc họp và tách ai nói câu nào.</td><td><code>ConversationTranscriber</code></td><td>Chỉ cho nhãn ẩn danh <code>Guest-1</code>, <code>Guest-2</code>. Không cho biết tên người.</td></tr>
+<tr><td>Language · PII / Health</td><td>Che dữ liệu y tế, hay trích tên thuốc và chẩn đoán?</td><td>Che: PII với <code>domain_filter="phi"</code>. Trích: Text Analytics for Health.</td><td><code>phi</code> chỉ giới hạn việc che vào PII y tế. Nó không trích tên thuốc hay chẩn đoán.</td></tr>
+<tr><td>Language · Summary</td><td>Tóm tắt cuộc gọi chăm sóc khách hàng theo vấn đề và cách giải quyết.</td><td>Conversation summarization</td><td>Extractive và abstractive dùng cho tài liệu thường, không chia theo vấn đề và cách giải quyết.</td></tr>
+<tr><td>Translator</td><td>Công ty có cả bộ thuật ngữ ngành bị dịch sai.</td><td>Custom Translator + <code>allow_fallback=False</code></td><td>Dynamic dictionary chỉ hợp khi có vài từ. Tắt fallback để báo lỗi, không âm thầm dùng model chung.</td></tr>
+<tr><td>Voice Live</td><td>Khách ngập ngừng “ờ… à…” và bị bot cắt lời.</td><td>Semantic VAD + remove filler words</td><td><code>server_vad</code> chỉ dựa vào âm thanh và khoảng im lặng. Semantic VAD xét nghĩa để biết khách nói xong chưa.</td></tr>
+<tr><td>Image generation</td><td>Logo nền trong suốt.</td><td>gpt-image với <code>background="transparent"</code>, xuất png hoặc webp</td><td>Chỉ png và webp giữ được nền trong suốt.</td></tr>
+</table>
 
 <p class="nav">Chương: <a href="../06_rag_and_foundry_iq_grounding/_REVIEW.html">◀ 06</a> <a href="../08_information_extraction/_REVIEW.html">08 ▶</a></p>
 <p class="sub" style="margin-top:28px">Tài liệu ôn tập — không phải nguồn chính thức; luôn đối chiếu Microsoft Learn 2026 (tên SDK/feature đổi thường xuyên).</p>
