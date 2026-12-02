@@ -50,7 +50,7 @@
   - Thương hiệu: *Azure AI Foundry* → **Microsoft Foundry**.
   - Agent: `azure-ai-agents` đã **gộp vào `azure-ai-projects` 2.x**; tạo agent qua
     `project_client.agents.create_version(...)`, gọi model/Responses qua `project_client.get_openai_client()`.
-  - Agent Framework: cài `agent-framework-core` (lõi) / `agent-framework-foundry` (tích hợp Foundry); Python ≥ 3.10.
+  - Agent Framework: cài `agent-framework-core` (lõi) / `agent-framework-foundry` (tích hợp Foundry); Python ≥ 3.11.
     Orchestration dựng sẵn (`SequentialBuilder`/`ConcurrentBuilder`/`HandoffBuilder`/`MagenticBuilder`/`GroupChatBuilder`)
     nằm ở gói riêng **`agent-framework-orchestrations`** (`from agent_framework.orchestrations import ...`); session/memory
     (`AgentSession`, `FileHistoryProvider`, `FileMemoryProvider`, `ContextWindowCompactionStrategy`) có sẵn trong core.
