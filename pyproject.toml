@@ -49,6 +49,7 @@ dependencies = [
     "agent-framework-orchestrations>=1.4.2",
     "pillow>=13.0.0",
     "azure-storage-blob>=12.31.1",
+    "sounddevice>=0.5.6",       # thu micro / phát loa cho lab Voice Live (07/07)
 ]
 
 [tool.uv]

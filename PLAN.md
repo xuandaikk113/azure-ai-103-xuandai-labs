@@ -442,8 +442,8 @@
 
 - **Mục tiêu:** Giọng nói thời gian thực (**Voice Live** / speech-to-speech) hoặc audio modality cho agent.
 - **SDK:** `azure-ai-voicelive` — **SDK GA 1.0, async-only** (cài kèm `[aiohttp]`, dùng `asyncio`), kết nối websocket realtime. *Tiền nhiệm:* trước đây phải tự ghép `azure-cognitiveservices-speech` (STT) + LLM + TTS thủ công.
-- **ENV:** `SPEECH_KEY`, `SPEECH_REGION` (hoặc `FOUNDRY_PROJECT_ENDPOINT` + keyless).
-- **Các bước:** (1) `async with` mở phiên VoiceLive. (2) stream audio vào/ra (event-driven). (3) nối với agent trả lời bằng giọng.
+- **ENV:** `VOICE_LIVE_ENDPOINT` (tuỳ chọn `VOICE_LIVE_API_KEY`, `VOICE_LIVE_MODEL`; không có key = keyless).
+- **Các bước:** (1) kết nối. (2) `session.update`. (3) gửi audio micro (hoặc `--wav`). (4) phát loa + phụ đề. (5) ngắt lời. (6) function calling. (7) dọn tài nguyên, lưu WAV.
 - **Thi nhớ:** Voice Live hợp nhất STT+LLM+TTS realtime trong 1 SDK; code **bất đồng bộ** (async).
 
 ### `08_vision_image_generation_and_editing.py`
