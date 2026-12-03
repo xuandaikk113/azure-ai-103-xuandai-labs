@@ -103,3 +103,32 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/02_rag_ai_search_semantic_ranker.py
+# [ANSWER score=0.872] Khách hàng được đổi hoặc trả sản phẩm trong vòng 30 ngày kể từ ngày nhận hàng,
+# với điều kiện sản phẩm còn nguyên tem, nhãn và hóa đơn mua hàng.
+# [reranker=2.847] # Chính sách đổi trả hàng
+#
+# Khách hàng được đổi hoặc trả sản
+#     caption: # Chính sách đổi trả hàng
+#
+# Khách hàng được đổi hoặc trả sản phẩm trong vòng 30 ngày kể từ ngày nhận hàng,
+# với điều kiện sản phẩm còn nguyên tem, nhãn và hóa đơn mua hàng.
+#
+# - Sản phẩm lỗi do nhà sản xuất: đổi mới miễn phí, phí vận chuyển do công ty chịu.
+# - Đổi vì lý do cá nhân (sai size, đổi ý): khách chịu phí vận chuyển chiều về.
+# - Hàng khuyến mãi, hàng thanh lý: không áp dụng đổi trả.
+#
+# Để yêu cầu đổi trả, liên hệ tổng đài hoặc tạo phiếu trên trang Tài khoản của tôi.
+# [reranker=1.102] # Chính sách bảo hành sản phẩm
+#
+# Thời gian bảo hành tiêu chuẩ
+#     caption: # Chính sách bảo hành sản phẩm
+# ... (còn 9 dòng caption: nguyên văn phần còn lại của file bảo hành)
+#
+# ── Đọc output ──
+# - Giả định: index có 2 document của 06/01b VÀ đã có semantic configuration.
+# - reranker chạy từ 0 đến 4. Gần 4 là rất liên quan; khoảng 1 là liên quan ít.
+# - ANSWER là một đáp án cho cả câu hỏi, điểm 0-1 (khác thang với reranker). Có thể không có dòng nào nếu không đủ chắc.
+# - caption là của từng document. Cả hai đều cắt nguyên văn, không viết lại câu.

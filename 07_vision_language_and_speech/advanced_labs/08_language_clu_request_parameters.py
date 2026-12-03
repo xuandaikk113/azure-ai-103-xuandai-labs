@@ -160,3 +160,40 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/08_language_clu_request_parameters.py
+#
+# == verbose=False | projectKind=Conversation | topIntent=BookFlight
+#    entity: {"category": "TicketCount", "text": "2", "offset": 4, "length": 1, "confidenceScore": 1}
+#    entity: {"category": "Destination", "text": "Đà Nẵng", "offset": 18, "length": 7, "confidenceScore": 1}
+#    entity: {"category": "TravelDate", "text": "ngày mai", "offset": 26, "length": 8, "confidenceScore": 1}
+#
+# == verbose=True | projectKind=Conversation | topIntent=BookFlight
+#    entity: {"category": "TicketCount", "text": "2", "offset": 4, "length": 1, "confidenceScore": 1, "resolutions": [{"resolutionKind": "NumberResolution", "numberKind": "Integer", "value": 2}], "extraInformation": [{"extraInformationKind": "EntitySubtype", "value": "quantity.number"}]}
+#    entity: {"category": "Destination", "text": "Đà Nẵng", "offset": 18, "length": 7, "confidenceScore": 1}
+#    entity: {"category": "TravelDate", "text": "ngày mai", "offset": 26, "length": 8, "confidenceScore": 1, "resolutions": [{"resolutionKind": "DateTimeResolution", "dateTimeSubKind": "Date", "timex": "2026-12-04", "value": "2026-12-04"}], "extraInformation": [{"extraInformationKind": "EntitySubtype", "value": "datetime.date"}]}
+#
+# == stringIndexType ==
+#   TextElement_V8   -> [('2', 4), ('Đà Nẵng', 18), ('ngày mai', 26)]
+#   UnicodeCodePoint -> [('2', 4), ('Đà Nẵng', 18), ('ngày mai', 26)]
+#   Utf16CodeUnit    -> [('2', 4), ('Đà Nẵng', 19), ('ngày mai', 27)]
+#
+# == isLoggingEnabled=True (pilot/active learning) ==
+#   topIntent: BookFlight
+#
+# == Orchestration (router tự chọn) ==
+#   topIntent=FlightBooking -> targetProjectKind=Conversation
+#
+# ── Dữ liệu thô (rút gọn) ──
+# {"kind": "ConversationResult", "result": {
+#    "query": "Đặt 2 vé 👍 bay đi Đà Nẵng ngày mai",
+#    "prediction": {"topIntent": "BookFlight", "projectKind": "Conversation",
+#       "intents": [{"category": "BookFlight", "confidenceScore": 0.96}, {"category": "None", "confidenceScore": 0.02}],
+#       "entities": [ ... như trên ... ]}}}
+#
+# ── Đọc output ──
+# - Tên intent/entity (BookFlight, TravelDate...) là ví dụ: tên thật do project CLU của bạn đặt.
+# - verbose=True thêm resolutions: giá trị chuẩn để gọi API (ngày mai -> 2026-12-04 nếu chạy ngày 2026-12-03). Chỉ có với entity prebuilt và ngôn ngữ được hỗ trợ.
+# - Emoji 👍 dài 1 code point nhưng 2 đơn vị UTF-16, nên offset sau emoji tăng 1 ở Utf16CodeUnit.
+# - Không đặt 2 biến CLU_ORCHESTRATION_* thì phần cuối in dòng "(bỏ qua orchestration: ...)" thay cho router.

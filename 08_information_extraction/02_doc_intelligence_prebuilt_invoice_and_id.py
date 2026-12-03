@@ -102,3 +102,40 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/02_doc_intelligence_prebuilt_invoice_and_id.py
+# == Invoice ==
+#   VendorName: Contoso Ltd. (conf=0.937)
+#   InvoiceId: INV-2026-0042 (conf=0.969)
+#   InvoiceTotal: None (conf=0.934)
+#   InvoiceDate: None (conf=0.961)
+#     dòng 0: SmartHub X1 = {'amount': 3980000, 'currencyCode': 'VND'}
+#     dòng 1: Motion Sensor = {'amount': 1000000, 'currencyCode': 'VND'}
+#     dòng 2: USB-C Adapter = {'amount': 240000, 'currencyCode': 'VND'}
+#
+# == ID Document ==
+#   FirstName: VAN AN (conf=0.684)
+#   LastName: NGUYEN (conf=0.702)
+#   DocumentNumber: DEMO-0123456789 (conf=0.758)
+#   DateOfBirth: None (conf=0.843)
+#
+# ── Dữ liệu thô (rút gọn) ──
+# "InvoiceTotal": {
+#   "type": "currency",
+#   "valueCurrency": {"amount": 5637600, "currencyCode": "VND"},
+#   "content": "5,637,600",
+#   "confidence": 0.934
+# },
+# "InvoiceDate": {
+#   "type": "date",
+#   "valueDate": "2026-11-20",
+#   "content": "2026-11-20",
+#   "confidence": 0.961
+# }
+#
+# ── Đọc output ──
+# - conf là độ tin cậy 0-1. Điểm thấp thì nên cho người duyệt lại.
+# - InvoiceTotal, InvoiceDate, DateOfBirth in None vì code chỉ đọc valueString. Giá trị thật nằm ở valueCurrency và valueDate (xem dữ liệu thô).
+# - Mỗi dòng hàng nằm trong Items.valueArray; Amount là object gồm amount + currencyCode.
+# - Ảnh ID là thẻ demo, nên kết quả thật có thể thiếu field.

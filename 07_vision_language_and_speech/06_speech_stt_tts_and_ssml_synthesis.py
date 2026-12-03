@@ -97,3 +97,15 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/06_speech_stt_tts_and_ssml_synthesis.py
+# Đã lưu TTS: assets\output\tts_vi.wav
+# Đã tổng hợp SSML.
+# STT: không nhận ra giọng nói nào.
+#
+# ── Đọc output ──
+# - File tạo ra: assets/output/tts_vi.wav (WAV PCM). Câu đầu dài khoảng 3 giây, tầm 100-200 KB tùy định dạng mặc định của SDK.
+# - SSML dùng chung synthesizer nên audio cũng đi vào file đó. Lab không kiểm tra kết quả SSML, nên dòng 'Đã tổng hợp SSML.' luôn in ra.
+# - sample_audio.wav chỉ là tiếng 'tuýt' 440 Hz dài 2 giây, không có lời nói. Thường ra NoMatch, hoặc 'STT: ' với chuỗi rỗng.
+# - Có lời nói thật thì in 'STT: <câu>'. Không đặt speech_recognition_language nên mặc định nghe tiếng Anh en-US.

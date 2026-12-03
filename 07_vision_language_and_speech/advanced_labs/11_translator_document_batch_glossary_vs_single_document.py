@@ -156,3 +156,25 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/11_translator_document_batch_glossary_vs_single_document.py
+# == 1) SINGLE document (đồng bộ) ==
+#   Đã lưu assets\output\welcome_vi.txt:
+#     Chào mừng đến với Contoso.
+#     chế độ bảo hành của bạn kéo dài 24 tháng.
+#
+#
+# == 2) BATCH (blob + SAS, long-running) ==
+#   Định dạng document: ['PlainText', 'OpenXmlWord', 'OpenXmlPresentation', 'OpenXmlSpreadsheet', 'PortableDocumentFormat', 'HtmlFile', ...]
+#   Định dạng glossary: ['XLIFF', 'TSV', 'CSV', ...]
+#   Job 00000000-0000-0000-0000-000000000000 đang chạy... (có thể huỷ bằng client.cancel_translation(poller.id))
+#    OK https://contoso.blob.core.windows.net/source/contracts/msa.docx -> https://contoso.blob.core.windows.net/target/contracts/msa.docx (3120 ký tự tính tiền)
+#    OK https://contoso.blob.core.windows.net/source/contracts/nda.docx -> https://contoso.blob.core.windows.net/target/contracts/nda.docx (1880 ký tự tính tiền)
+#   Tổng: 2/2 thành công, 0 lỗi, 5000 ký tự tính tiền
+#
+# ── Đọc output ──
+# - Mục 1 trả file ngay: assets/output/welcome_vi.txt, text UTF-8, khoảng 80 byte. Glossary ép "warranty" thành "chế độ bảo hành".
+# - Mục 2 cần 3 biến DOC_TRANSLATION_* (source, target, language); thiếu thì chỉ in dòng "(bỏ qua batch: ...)".
+# - Danh sách định dạng đã rút gọn bằng "..."; 2 file .docx là ví dụ. Chỉ file contracts/*.docx được dịch vì có prefix và suffix.
+# - Tiền tính theo số ký tự NGUỒN: 3120 + 1880 = 5000.

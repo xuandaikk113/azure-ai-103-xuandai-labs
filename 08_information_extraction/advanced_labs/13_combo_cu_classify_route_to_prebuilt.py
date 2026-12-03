@@ -121,3 +121,30 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/advanced_labs/13_combo_cu_classify_route_to_prebuilt.py
+#
+# ===== A_classify_whole_file: {'enableSegment': False}
+#   -- sample_invoice.pdf: 1 content
+#      category=invoice analyzer=prebuilt-invoice fields={'CustomerName': 'Fabrikam Inc.', 'InvoiceDate': datetime.date(2026, 11, 20), 'InvoiceId': 'INV-2026-0042'}
+#   -- sample_id.jpg: 1 content
+#      category=identity analyzer=prebuilt-idDocument fields={'DocumentNumber': 'DEMO-0123456789', 'FirstName': 'VAN AN', 'LastName': 'NGUYEN'}
+#
+# ===== B_auto_segment: {'enableSegment': True}
+#   -- sample_invoice.pdf: 1 content
+#      category=invoice analyzer=prebuilt-invoice fields={'CustomerName': 'Fabrikam Inc.', 'InvoiceDate': datetime.date(2026, 11, 20), 'InvoiceId': 'INV-2026-0042'}
+#   -- sample_id.jpg: 1 content
+#      category=identity analyzer=prebuilt-idDocument fields={'DocumentNumber': 'DEMO-0123456789', 'FirstName': 'VAN AN', 'LastName': 'NGUYEN'}
+#
+# ===== C_segment_per_page: {'enableSegment': True, 'segmentPerPage': True}
+#   -- sample_invoice.pdf: 1 content
+#      category=invoice analyzer=prebuilt-invoice fields={'CustomerName': 'Fabrikam Inc.', 'InvoiceDate': datetime.date(2026, 11, 20), 'InvoiceId': 'INV-2026-0042'}
+#   -- sample_id.jpg: 1 content
+#      category=identity analyzer=prebuilt-idDocument fields={'DocumentNumber': 'DEMO-0123456789', 'FirstName': 'VAN AN', 'LastName': 'NGUYEN'}
+#
+# ── Đọc output ──
+# - category là nhãn router chọn; analyzer là model con đã trích xuất field.
+# - omitContent=True bỏ content gốc, mà segments nằm ở content gốc. Vì vậy không thấy dòng 'segment'.
+# - Hai file đều 1 trang nên 3 biến thể giống nhau. File gộp nhiều trang: B tách theo tài liệu, C tách mỗi trang 1 phần.
+# - Tài liệu rơi vào 'other' sẽ không có kết quả trích xuất (không có analyzerId).

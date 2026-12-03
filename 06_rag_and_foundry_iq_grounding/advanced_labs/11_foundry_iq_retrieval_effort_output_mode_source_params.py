@@ -180,3 +180,57 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/11_foundry_iq_retrieval_effort_output_mode_source_params.py
+# KB 'contoso-policy-kb':
+#   output_mode mặc định          : extractiveData
+#   retrieval_reasoning_effort    : {'kind': 'low'}
+#   models (LLM lập kế hoạch)     : ['azureOpenAI']
+#   retrieval_instructions        : None
+#   answer_instructions           : None
+#   knowledge source 'policy-index-source' kind=searchIndex
+#
+# ── minimal + intents + extractiveData (không LLM, chi phí thấp nhất)
+#    [assistant] [{"ref_id":"0","title":"Warranty Policy","terms":"warranty period","content":"All electronics include a twelve month warranty for hardware defects. The warranty starts on the delivery date."},{"ref_id":"1","title":"Warranty Exclusions","terms":"water damage","content":"Water damage, drops, cracked s
+#    references: 2
+#
+# ── BẪY: minimal + messages (minimal TỪ CHỐI messages)
+#    [LỖI] HttpResponseError: () 'messages' is not supported with 'minimal' retrieval reasoning effort. Use 'intents' instead.
+# Code:
+# Message: 'messages' is not supported with 'minimal' retrieval reasoning effort. Use 'intents' instead.
+#
+# ── low + messages + extractiveData
+#    [assistant] [{"ref_id":"0","title":"Warranty Policy","terms":"warranty period","content":"All electronics include a twelve month warranty for hardware defects. The warranty starts on the delivery date."},{"ref_id":"1","title":"Warranty Exclusions","terms":"water damage","content":"Water damage, drops, cracked s
+#    references: 2
+#
+# ── low + answerSynthesis (KB tự tổng hợp câu trả lời)
+#    [assistant] The warranty period is twelve months, starting on the delivery date [ref_id:0]. Water damage is not covered [ref_id:1].
+#    references: 2
+#
+# ── medium + answerSynthesis + include_activity + giới hạn runtime/output
+#    [assistant] The warranty period is twelve months, starting on the delivery date [ref_id:0]. Water damage is not covered [ref_id:1].
+#    references: 2
+#    activity: type=modelQueryPlanning {'type': 'modelQueryPlanning', 'id': 0, 'inputTokens': 1458, 'outputTokens': 96, 'elapsedMs': 812}
+#    activity: type=searchIndex {'type': 'searchIndex', 'id': 1, 'knowledgeSourceName': 'policy-index-source', 'queryTime': '2026-12-03T08:15:22.114Z',
+#    activity: type=searchIndex {'type': 'searchIndex', 'id': 2, 'knowledgeSourceName': 'policy-index-source', 'queryTime': '2026-12-03T08:15:22.214Z',
+#    activity: type=agenticReasoning {'type': 'agenticReasoning', 'id': 3, 'retrievalReasoningEffort': {'kind': 'medium'}, 'reasoningTokens': 18240}
+#    activity: type=modelAnswerSynthesis {'type': 'modelAnswerSynthesis', 'id': 4, 'inputTokens': 1120, 'outputTokens': 58, 'elapsedMs': 1370}
+#
+# ── knowledge_source_params: filter + reranker_threshold + always_query_source
+#    [assistant] [{"ref_id":"0","title":"Warranty Policy","terms":"warranty period","content":"All electronics include a twelve month warranty for hardware defects. The warranty starts on the delivery date."},{"ref_id":"1","title":"Warranty Exclusions","terms":"water damage","content":"Water damage, drops, cracked s
+#    references: 2
+#
+# ── Dữ liệu thô (rút gọn) ──
+# {
+#   "type": "searchIndex",
+#   "id": "0",
+#   "activitySource": 1,
+#   "docKey": "policy-0"
+# }
+#
+# ── Đọc output ──
+# - extractiveData trả CHUỖI JSON các đoạn trích (bị cắt 300 ký tự khi in); answerSynthesis trả câu trả lời có [ref_id:N] trỏ về references.
+# - minimal nhận intents, gửi messages thì bị từ chối (câu lỗi trên là ước đoán).
+# - activity chỉ in khi include_activity=True: modelQueryPlanning = LLM lập truy vấn, searchIndex = tìm kiếm, agenticReasoning = token suy luận.
+# - reranker_threshold dùng thang 0-4. Learn ghi max_output_documents của TỪNG nguồn là 50-200, nên số 5 ở kịch bản cuối có thể bị lỗi 400; trên đây là kết quả mong muốn.

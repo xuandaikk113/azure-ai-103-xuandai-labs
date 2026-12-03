@@ -153,3 +153,55 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/advanced_labs/03_di_input_pages_locale_index_format.py
+# == body / nguồn input ==
+#   IO[bytes] stream        -> 398 ký tự
+#   bytes_source            -> 398 ký tự
+#   url_source              -> 398 ký tự
+#
+# == pages ==
+#   pages='1'      -> trả về trang [1]
+#   pages='1-3,5'  -> lỗi: (InvalidArgument) Invalid argument.
+# Code: InvalidArgument
+# Message: Invalid argument.
+# Inner error: {
+#     "code": "InvalidParameter",
+#     "message": "The parameter pages is invalid: The page range is out of bounds."
+# }
+#
+# == locale ==
+#   locale=None   -> dòng đầu: 'Contoso SmartHub X1 - Technical Overview'
+#   locale=en-US  -> dòng đầu: 'Contoso SmartHub X1 - Technical Overview'
+#   locale=vi-VN  -> dòng đầu: 'Contoso SmartHub X1 - Technical Overview'
+#
+# == string_index_type (offline) ==
+#   chuỗi: 'Giá 5€ 👍🏽 ok'
+#   unicodeCodePoint = 12  -> khớp len()/slicing của PYTHON (khuyên dùng cho Python)
+#   utf16CodeUnit    = 14  -> khớp string của JavaScript/C#/Java
+#   textElements     = đếm 'grapheme' (ký tự người nhìn thấy) — mặc định của service,
+#                      dễ LỆCH offset khi slicing trong Python nếu có emoji/dấu tổ hợp
+#   textElements     -> result.string_index_type=StringIndexType.TEXT_ELEMENTS span đầu=0/40
+#   unicodeCodePoint -> result.string_index_type=StringIndexType.UNICODE_CODE_POINT span đầu=0/40
+#   utf16CodeUnit    -> result.string_index_type=StringIndexType.UTF16_CODE_UNIT span đầu=0/40
+#
+# == output_content_format ==
+#   [text] content_format=DocumentContentFormat.TEXT
+# Contoso SmartHub X1 - Technical Overview
+# The Contoso SmartHub X1 is a central smart-home controller connecting lights,
+# sensors and cameras through a single app. It supports Wi-Fi 6, Zigbee 3.0 and Matter.
+# This document is sample data for Azure Docume
+#
+#   [markdown] content_format=DocumentContentFormat.MARKDOWN
+# # Contoso SmartHub X1 - Technical Overview
+#
+# The Contoso SmartHub X1 is a central smart-home controller connecting lights,
+# sensors and cameras through a single app. It supports Wi-Fi 6, Zigbee 3.0 and Matter.
+# This document is sample data for Azure Doc
+#
+# ── Đọc output ──
+# - Phần string_index_type từ 'chuỗi:' tới 'dễ LỆCH' là offline, đã chạy thật: 12 code point nhưng 14 đơn vị UTF-16. Các phần khác minh họa.
+# - Giả sử CU_DOCUMENT_URL là cùng file PDF nên cả 3 nguồn cho 398 ký tự.
+# - PDF chỉ có 1 trang nên pages='1-3,5' vượt quá số trang; câu lỗi thật (hoặc kết quả chỉ trang 1) có thể khác.
+# - span=offset/length. Ba kiểu ra cùng 0/40 vì dòng đầu toàn ký tự ASCII; có emoji thì mới lệch. markdown giữ '# ', text thì không.

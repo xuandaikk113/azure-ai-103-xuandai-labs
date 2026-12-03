@@ -214,3 +214,55 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/09_analyzers_normalizers_synonyms.py
+# Đã tạo index tạm 'ai103-adv09-a1b2c3d4' + synonym map 'ai103-adv09-syn-a1b2c3d4'.
+#
+# ── Built-in analyzer trên câu tiếng Anh
+#    standard.lucene                  -> ['the', 'runners', 'were', 'running', 'quickly', 'with', 'b', 'wireless', 'b', 'earbuds', 'e', 'mail', 'me', 'shop.com']
+#    en.lucene                        -> ['runner', 'were', 'run', 'quickli', 'b', 'wireless', 'b', 'earbud', 'e', 'mail', 'me', 'shop.com']
+#    en.microsoft                     -> ['the', 'runners', 'runner', 'were', 'be', 'running', 'run', 'quickly', 'with', 'b', 'wireless', 'b', 'earbuds', 'earbud', 'e-mail', 'email', 'me', 'shop.com']
+#    simple                           -> ['the', 'runners', 'were', 'running', 'quickly', 'with', 'b', 'wireless', 'b', 'earbuds', 'e', 'mail', 'me', 'shop', 'com']
+#    stop                             -> ['runners', 'were', 'running', 'quickly', 'b', 'wireless', 'b', 'earbuds', 'e', 'mail', 'me', 'shop', 'com']
+#    whitespace                       -> ['The', 'runners', 'were', 'running', 'quickly', 'with', '<b>wireless</b>', 'earbuds,', 'e-mail', 'me@shop.com']
+#    keyword                          -> ['The runners were running quickly with <b>wireless</b> earbuds, e-mail me@shop.com']
+#    pattern                          -> ['the', 'runners', 'were', 'running', 'quickly', 'with', 'b', 'wireless', 'b', 'earbuds', 'e', 'mail', 'me', 'shop', 'com']
+#    custom html_folding              -> ['the', 'runners', 'were', 'running', 'quickly', 'with', 'wireless', 'earbuds', 'e', 'mail', 'me', 'shop.com']
+#
+# ── Analyzer trên câu tiếng Việt (bỏ dấu hay không?)
+#    standard.lucene                  -> ['điện', 'thoại', 'chống', 'nước', 'giá', 'rẻ', 'cho', 'người', 'chạy', 'bộ']
+#    vi.microsoft                     -> ['điện', 'thoại', 'chống', 'nước', 'giá', 'rẻ', 'cho', 'người', 'chạy', 'bộ']
+#    standardasciifolding.lucene      -> ['dien', 'thoai', 'chong', 'nuoc', 'gia', 're', 'cho', 'nguoi', 'chay', 'bo']
+#
+# ── Tokenizer + token filter rời (chỉ khi KHÔNG truyền analyzer_name)
+#    uax_url_email tokenizer          -> ['The', 'runners', 'were', 'running', 'quickly', 'with', 'b', 'wireless', 'b', 'earbuds', 'e', 'mail', 'me@shop.com']
+#    prefix_analyzer (edge n-gram)    -> ['la', 'lap', 'lapt', 'lapto', 'laptop']
+#    normalizer lowercase             -> ['samsung điện']
+#
+# ── Tìm KHÔNG DẤU 'chong nuoc' (khách gõ bàn phím không bộ gõ tiếng Việt)
+#    search_fields=title_standard                            -> 0 hit []
+#    search_fields=title_folded (asciifolding)               -> 1 hit ['Điện thoại chống nước']
+#
+# ── en.microsoft lemmatization: 'run' khớp 'runners'/'ran'
+#    search 'run' trong description_english                  -> 1 hit ['Laptop văn phòng']
+#
+# ── Synonym map: khách gõ 'notebook' / 'earbuds'
+#    'notebook' -> laptop (synonym 2 chiều)                  -> 1 hit ['Laptop văn phòng']
+#    'earbuds' -> headphones (synonym 1 chiều =>)            -> 1 hit ['Tai nghe không dây']
+#
+# ── Edge n-gram: gõ dở 'lapt' vẫn ra (search-as-you-type)
+#    'lapt' trên title_prefix                                -> 1 hit ['Laptop văn phòng']
+#    'lapt' trên title_standard (không ra)                   -> 0 hit []
+#
+# ── Normalizer cho FILTER: brand eq 'samsung' (chữ thường)
+#    filter brand (có normalizer lower_fold)                 -> 1 hit ['Điện thoại chống nước']
+#    filter brand_raw (không normalizer -> phân biệt hoa thường) -> 0 hit []
+#
+# Đã xoá index 'ai103-adv09-a1b2c3d4' và synonym map 'ai103-adv09-syn-a1b2c3d4'.
+#
+# ── Đọc output ──
+# - whitespace giữ nguyên hoa thường và dấu phẩy; keyword giữ cả câu thành 1 token; html_folding bỏ thẻ <b>.
+# - standard.lucene giữ dấu tiếng Việt nên 'chong nuoc' ra 0 hit; asciifolding bỏ dấu nên ra 1 hit.
+# - 'run' chỉ khớp 'ran' (dạng của động từ run). 'runners' về 'runner' (danh từ), thường KHÔNG khớp 'run'. Token của *.microsoft là ước đoán, hãy xem bằng analyze_text.
+# - Filter so khớp nguyên chuỗi: có normalizer thì 'samsung' khớp 'Samsung', không có thì 0 hit. Cặp này hay ra đề.

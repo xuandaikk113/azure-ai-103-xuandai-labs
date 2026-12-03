@@ -178,3 +178,27 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/13_speech_noisy_environment_base_vs_custom_model_vs_phrase_list.py
+# Câu gốc: Move pallet Contoso XQ nine hundred to dock Zephyrine, then scan the Kestrelix barcode.
+#
+# A) Base model:
+#    sạch : Move pallet Contoso XQ 900 to dock Zephyrin, then scan the Kestrel X barcode.
+#    ồn   : Move pallet Contoso 900 to dock the Safran, then scan the castle barcode.
+#
+# B) Base model + PhraseListGrammar:
+#    ồn + phrase list (mặc định 1.0): Move pallet Contoso XQ-900 to dock Zephyrine, then scan the castle barcode.
+#    ồn + phrase list (weight=1.5): Move pallet Contoso XQ-900 to dock Zephyrine, then scan the Kestrelix barcode.
+#    ồn + phrase list (weight=0.0 (TẮT)): Move pallet Contoso 900 to dock the Safran, then scan the castle barcode.
+#
+# C) Custom Speech model:
+#    (đặt SPEECH_CUSTOM_ENDPOINT_ID để so sánh; model phải được train bằng audio ồn thật của bạn)
+#
+# Kết luận: ồn/âm học -> Custom Speech (audio + transcript); vài tên riêng -> phrase list; WER đo trên tập test THẬT trước khi chọn.
+#
+# ── Đọc output ──
+# - weight=0.0 tắt phrase list, nên kết quả giống base model ở phần A (ồn).
+# - weight cao hơn (1.5) kéo mạnh hơn về các cụm trong danh sách; cao quá có thể "nghe ra" cụm không có.
+# - Câu chữ bị nghe sai là ví dụ. Nếu ồn quá, có thể in "(không nhận ra: ResultReason.NoMatch)".
+# - Tạo 2 file WAV 16kHz mono trong assets/output (sạch và ồn), mỗi file khoảng 6s (~190 KB).

@@ -107,3 +107,23 @@ if __name__ == "__main__":
         asyncio.run(main())
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 05_multi_agent_orchestration_patterns/02_orch_concurrent_fan_out_fan_in.py
+# == Tổng hợp (có nhãn nguồn) ==
+# == marketing ==
+# 1. Nhấn mạnh lộ trình học riêng cho từng người.
+# 2. Cho dùng thử 7 ngày, lan truyền qua video ngắn.
+#
+# == technical ==
+# 1. Cần nhận dạng giọng nói độ trễ thấp để luyện nói.
+# 2. Lưu tiến độ học để gợi ý bài phù hợp.
+#
+# == risk ==
+# 1. AI có thể sửa lỗi sai, làm người học hiểu nhầm.
+# 2. Phải bảo vệ dữ liệu giọng nói của người dùng.
+#
+# ── Đọc output ──
+# - Ba agent chạy song song, nhưng chỉ có MỘT output: chuỗi mà labeled_aggregator trả về.
+# - Nhãn "== marketing ==" là executor_id, trùng với tên agent.
+# - Không có with_aggregator thì output là AgentResponse gộp các câu trả lời, in ra không có nhãn nguồn.

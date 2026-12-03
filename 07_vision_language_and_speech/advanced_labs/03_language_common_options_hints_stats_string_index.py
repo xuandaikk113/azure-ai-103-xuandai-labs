@@ -159,3 +159,50 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/03_language_common_options_hints_stats_string_index.py
+# == 1) detect_language + country_hint ==
+#   country_hint=US   -> Italian (it) score=0.82
+#   country_hint=IT   -> Italian (it) score=1.00
+#   country_hint=none -> Italian (it) score=0.85
+#   [vn-shop] -> vi
+#   [fr-shop] -> fr
+#
+# == 2) extract_key_phrases + recognize_linked_entities, language theo document ==
+#   key phrases [1]: ['Microsoft Foundry', 'agent AI', 'Azure']
+#   key phrases [2]: ['Satya Nadella', 'new Azure AI features', 'Seattle']
+#   linked [1] lỗi: UnsupportedLanguageCode (vd ngôn ngữ chưa hỗ trợ entity linking)
+#   linked [2]: Satya Nadella -> https://en.wikipedia.org/wiki/Satya_Nadella
+#   linked [2]: Microsoft Azure -> https://en.wikipedia.org/wiki/Microsoft_Azure
+#   linked [2]: Seattle -> https://en.wikipedia.org/wiki/Seattle
+#
+# == 3) show_stats ==
+#   batch statistics: {'document_count': 1, 'valid_document_count': 1, 'erroneous_document_count': 0, 'transaction_count': 1} | model_version=2023-09-01
+#   document statistics: {'character_count': 30, 'transaction_count': 1}
+#
+# == 4) string_index_type (text có emoji) ==
+#   batch statistics: None | model_version=2023-09-01
+#   UnicodeCodePoint 'Đà Nẵng' offset=26 -> slice Python='Đà Nẵng' (khớp)
+#   batch statistics: None | model_version=2023-09-01
+#   Utf16CodeUnit    'Đà Nẵng' offset=29 -> slice Python='Nẵng.' (LỆCH với str Python)
+#   batch statistics: None | model_version=2023-09-01
+#   TextElement_v8   'Đà Nẵng' offset=22 -> slice Python='g ở Đà ' (LỆCH với str Python)
+#
+# == 5) model_version ==
+#   batch statistics: None | model_version=2023-09-01
+#   model_version=latest: OK
+#   batch statistics: None | model_version=None
+#   model_version=1999-01-01: LỖI (InvalidParameterValue) Job task parameter value 1999-01-01 is not supported for model-version parameter for job task type EntityRecognition. Supported values latest,2021-01-15,2021-06-01,2023-09-01.
+# Code: InvalidParameterValue
+# Message: Job task parameter value 1999-01-01 is not supported for model-version parameter for job task type EntityRecognition. Supported values latest,2021-01-15,2021-06-01,2023-09-01.
+#
+# == 6) disable_service_logs ==
+#   batch statistics: None | model_version=2023-09-01
+#   sentiment (không log phía service): neutral
+#
+# ── Đọc output ──
+# - Emoji gia đình = 5 code point, 8 đơn vị UTF-16, 1 ký tự nhìn thấy. Vì vậy cùng 'Đà Nẵng' mà offset là 26, 29 hoặc 22. Chỉ UnicodeCodePoint (26) khớp Python.
+# - show_stats: transaction là đơn vị tính tiền. 1 transaction = tối đa 1000 ký tự của 1 văn bản; câu 30 ký tự vẫn tính 1.
+# - Phần 4-6 vẫn in 'batch statistics: None': SDK giữ lại raw_response_hook cho mọi lần gọi sau. None vì các lần đó không bật show_stats.
+# - Phần 2: văn bản tiếng Việt bị lỗi riêng, văn bản tiếng Anh trong cùng batch vẫn chạy.

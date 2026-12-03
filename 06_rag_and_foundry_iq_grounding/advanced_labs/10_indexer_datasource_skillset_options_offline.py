@@ -200,3 +200,145 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (chạy thật, offline) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/10_indexer_datasource_skillset_options_offline.py
+# parsing_mode=default        -> PDF/Office/HTML: trích text + metadata (mặc định)
+# parsing_mode=text           -> file .txt/.log thuần: bỏ qua bước trích xuất -> nhanh hơn
+# parsing_mode=delimitedText  -> CSV: mỗi DÒNG = 1 document (cần first_line_contains_headers)
+# parsing_mode=json           -> mỗi blob là 1 object JSON = 1 document
+# parsing_mode=jsonArray      -> mỗi blob là MẢNG JSON -> mỗi phần tử 1 document (document_root)
+# parsing_mode=jsonLines      -> JSONL: mỗi dòng 1 JSON = 1 document (log/event export)
+# parsing_mode=markdown       -> Markdown: tách theo heading (markdown_parsing_submode/header_depth)
+#
+# ══ CSV sản phẩm phân cách '|', dòng đầu là header
+# {
+#   "parsingMode": "delimitedText",
+#   "firstLineContainsHeaders": true,
+#   "delimitedTextDelimiter": "|"
+# }
+#
+# ══ JSON array lồng trong {'data': {'items': [...]}}
+# {
+#   "parsingMode": "jsonArray",
+#   "documentRoot": "/data/items"
+# }
+#
+# ══ Markdown: oneToMany theo heading tới h3 (mỗi section 1 document)
+# {
+#   "parsingMode": "markdown",
+#   "markdownParsingSubmode": "oneToMany",
+#   "markdownHeaderDepth": "h3"
+# }
+#
+# ══ PDF scan (giấy tờ chụp): render từng trang + xoay chữ nghiêng
+# {
+#   "dataToExtract": "contentAndMetadata",
+#   "imageAction": "generateNormalizedImagePerPage",
+#   "pdfTextRotationAlgorithm": "detectAngles",
+#   "allowSkillsetToReadFileData": true
+# }
+#
+# ══ Container lẫn lộn file: chỉ lấy Office, bỏ media, không dừng khi gặp file lạ
+# {
+#   "indexedFileNameExtensions": ".docx,.pptx,.pdf",
+#   "excludedFileNameExtensions": ".png,.mp4",
+#   "failOnUnsupportedContentType": false,
+#   "failOnUnprocessableDocument": false,
+#   "indexStorageMetadataOnlyForOversizedDocuments": true,
+#   "executionEnvironment": "private"
+# }
+#
+# ══ Indexer có schedule + chịu lỗi + base64Encode key
+# {
+#   "name": "docs-indexer",
+#   "dataSourceName": "docs-datasource",
+#   "targetIndexName": "docs-index",
+#   "skillsetName": "docs-skillset",
+#   "schedule": {
+#     "interval": "PT02H00M00S"
+#   },
+#   "parameters": {
+#     "batchSize": 10,
+#     "maxFailedItems": 5,
+#     "maxFailedItemsPerBatch": 2,
+#     "configuration": {
+#       "parsingMode": "default"
+#     }
+# ... (còn 18 dòng tương tự: fieldMappings, outputFieldMappings, "disabled": false)
+#
+# Các loại data source: ['azuresql', 'cosmosdb', 'azureblob', 'azuretable', 'mysql', 'adlsgen2', 'onelake', 'sharepoint']
+#
+# ══ Azure SQL: high water mark (cột rowversion) + soft delete column
+# {
+#   "name": "sql-datasource",
+#   "type": "azuresql",
+#   "container": {
+#     "name": "dbo.Products"
+#   },
+#   "dataChangeDetectionPolicy": {
+#     "highWaterMarkColumnName": "RowVersion",
+#     "@odata.type": "#Microsoft.Azure.Search.HighWaterMarkChangeDetectionPolicy"
+#   },
+#   "dataDeletionDetectionPolicy": {
+#     "softDeleteColumnName": "IsDeleted",
+#     "softDeleteMarkerValue": "true",
+#     "@odata.type": "#Microsoft.Azure.Search.SoftDeleteColumnDeletionDetectionPolicy"
+#   },
+#   "credentials": {
+#     "connectionString": "<sql-connection-string>"
+#   }
+# }
+#
+# ══ Blob: phát hiện xoá bằng native blob soft delete (blob tự có high water mark = LastModified)
+# {
+#   "name": "blob-datasource",
+#   "type": "azureblob",
+#   "container": {
+#     "name": "documents",
+#     "query": "contracts/2026"
+#   },
+#   "dataDeletionDetectionPolicy": {
+#     "@odata.type": "#Microsoft.Azure.Search.NativeBlobSoftDeleteDeletionDetectionPolicy"
+#   },
+#   "credentials": {
+#     "connectionString": "<blob-connection-string>"
+#   }
+# }
+#
+# ══ Skillset: OCR tiếng Việt + Merge có tag + Embedding 1024 chiều + AI Services bằng managed identity
+# {
+#   "name": "docs-skillset",
+#   "skills": [
+#     {
+#       "context": "/document/normalized_images/*",
+#       "defaultLanguageCode": "vi",
+#       "detectOrientation": true,
+#       "lineEnding": "lineFeed",
+#       "inputs": [
+#         {
+#           "name": "image",
+#           "source": "/document/normalized_images/*"
+#         }
+#       ],
+# ... (còn 54 dòng tương tự: MergeSkill, AzureOpenAIEmbeddingSkill)
+#   "cognitiveServices": {
+#     "subdomainUrl": "https://<foundry-resource>.services.ai.azure.com",
+#     "@odata.type": "#Microsoft.Azure.Search.AIServicesByIdentity"
+#   }
+# }
+#
+# ══ Phương án KEY cho AI Services (khi chưa cấu hình managed identity)
+# {
+#   "key": "<ai-services-key>",
+#   "subdomainUrl": "https://<foundry-resource>.services.ai.azure.com",
+#   "@odata.type": "#Microsoft.Azure.Search.AIServicesByKey"
+# }
+#
+# IndexProjectionMode: ['skipIndexingParentDocuments', 'includeIndexingParentDocuments'] -> chi tiết ở lab chunking parent-child (17).
+#
+# ── Đọc output ──
+# - JSON dùng tên REST (camelCase): batch_size thành batchSize, is_disabled thành disabled.
+# - interval PT02H00M00S là 2 giờ theo chuẩn ISO 8601; indexer lịch ngắn nhất là 5 phút.
+# - @odata.type cho service biết loại policy/skill. AIServicesByIdentity = keyless, AIServicesByKey = dùng key.
+# - Output giữ đúng dòng máy in ra; chỗ '...' là phần được rút gọn.

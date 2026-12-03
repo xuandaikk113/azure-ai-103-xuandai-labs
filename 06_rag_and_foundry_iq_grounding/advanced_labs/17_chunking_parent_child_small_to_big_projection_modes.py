@@ -224,3 +224,25 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/17_chunking_parent_child_small_to_big_projection_modes.py
+#
+# ══ projection_mode = skipIndexingParentDocuments
+#    doc cha trong index: 0 | chunk con: 5
+#    [SMALL] chunk khớp nhất (259 ký tự): 'We repair first, then replace. Not covered: water damage, drops, cracked screens and software proble'
+#    [BIG] cha KHÔNG có trong index -> tải lại từ blob nguồn
+#    [BIG] văn bản cha (572 ký tự) đưa vào prompt LLM: 'Warranty Policy. All electronics include a twelve month warranty for hardware defects. The warranty '...
+#
+# ══ projection_mode = includeIndexingParentDocuments
+#    doc cha trong index: 2 | chunk con: 5
+#    [SMALL] chunk khớp nhất (259 ký tự): 'We repair first, then replace. Not covered: water damage, drops, cracked screens and software proble'
+#    [BIG] lấy cha bằng get_document(parent_id) ngay trong index
+#    [BIG] văn bản cha (572 ký tự) đưa vào prompt LLM: 'Warranty Policy. All electronics include a twelve month warranty for hardware defects. The warranty '...
+#
+# Đã xoá datasource 'ai103-adv17-a1b2c3d4-datasource' và container 'ai103-adv17-a1b2c3d4'.
+#
+# ── Đọc output ──
+# - skip: 0 doc cha, chỉ có chunk con. include: thêm 2 doc cha (2 file) vào cùng index.
+# - Chunk con nhỏ để tìm chính xác, văn bản cha dài để LLM đủ ngữ cảnh. Cả 2 mode ra cùng văn bản, chỉ khác nơi lấy.
+# - Số chunk và ranh giới là mô phỏng theo 300 ký tự / overlap 30; với INCLUDE văn bản cha có thể lệch vài ký tự xuống dòng ở cuối.

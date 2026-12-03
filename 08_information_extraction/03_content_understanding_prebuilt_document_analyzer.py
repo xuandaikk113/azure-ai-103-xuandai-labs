@@ -76,3 +76,38 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/03_content_understanding_prebuilt_document_analyzer.py
+# Markdown:
+#  # Contoso SmartHub X1 - Technical Overview
+#
+# The Contoso SmartHub X1 is a central smart-home controller connecting lights,
+# sensors and cameras through a single app. It supports Wi-Fi 6, Zigbee 3.0 and Matter.
+# This document is sample data for Azure Document Intelligence layout analysis.
+#
+#
+# ## Specifications
+#
+#
+# <table>
+# <tr>
+# <th>Property</th>
+# <th>Value</th>
+# </tr>
+# <tr>
+# <td>Power</td>
+# <td>5V / 2A USB-C</td>
+# </tr>
+# <tr>
+# <td>Memory</td>
+# <td>2 GB RAM, 16 GB storage</td>
+# </tr>
+# <tr>
+# <td>Weight</td>
+# <td>180 g<
+#
+# ── Đọc output ──
+# - Giả sử CU_DOCUMENT_URL trỏ tới bản sao của assets/sample_document.pdf.
+# - Markdown có # heading và bảng HTML: dùng được ngay cho RAG. Bị cắt ở 500 ký tự do [:500].
+# - prebuilt-documentSearch còn sinh field Summary (cần LLM), nhưng lab này không in.

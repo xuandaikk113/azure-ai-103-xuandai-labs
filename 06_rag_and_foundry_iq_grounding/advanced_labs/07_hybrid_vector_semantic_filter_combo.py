@@ -194,3 +194,54 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/07_hybrid_vector_semantic_filter_combo.py
+# Đã tạo index tạm 'ai103-adv07-1a2b3c4d'.
+#
+# ── KEYWORD only (BM25)
+#    [score=3.1487] Headphone Stand (Accessory, $20)
+#    [score=2.3667] Noise Cancelling Headphones (Audio, $300)
+#    [score=1.5042] Office Monitor 27 (Monitor, $400)
+#    [score=0.9671] Gaming Headset 7.1 (Audio, $90)
+#
+# ── VECTOR only
+#    [score=0.9875] Noise Cancelling Headphones (Audio, $300)
+#    [score=0.9002] Headphone Stand (Accessory, $20)
+#    [score=0.7474] Office Monitor 27 (Monitor, $400)
+#    [score=0.6963] Gaming Headset 7.1 (Audio, $90)
+#
+# ── HYBRID (text + vector, weight=1.0)
+#    [score=0.0331] Noise Cancelling Headphones (Audio, $300)
+#    [score=0.0331] Headphone Stand (Accessory, $20)
+#    [score=0.0323] Office Monitor 27 (Monitor, $400)
+#    [score=0.0317] Gaming Headset 7.1 (Audio, $90)
+#
+# ── HYBRID vector weight=3.0 (ưu tiên ngữ nghĩa)
+#    [score=0.0664] Noise Cancelling Headphones (Audio, $300)
+#    [score=0.0658] Headphone Stand (Accessory, $20)
+#    [score=0.0645] Office Monitor 27 (Monitor, $400)
+#    [score=0.0635] Gaming Headset 7.1 (Audio, $90)
+#
+# ── HYBRID vector weight=0.2 (ưu tiên từ khoá)
+#    [score=0.0199] Headphone Stand (Accessory, $20)
+#    [score=0.0197] Noise Cancelling Headphones (Audio, $300)
+#    [score=0.0194] Office Monitor 27 (Monitor, $400)
+#    [score=0.0190] Gaming Headset 7.1 (Audio, $90)
+#
+# ── COMBO: hybrid + SEMANTIC + caption + answer + filter + count
+#    [score=0.0333 reranker=2.71] Noise Cancelling Headphones (Audio, $300)
+#        caption: Blocks chatter in loud open offices so you can focus. Battery lasts 30 hours.
+#    [score=0.0328 reranker=1.46] Gaming Headset 7.1 (Audio, $90)
+#        caption: Surround sound headset with mic for team chat in online games.
+#    [score=0.0161 reranker=0.87] Bluetooth Speaker Mini (Audio, $60)
+#        caption: Waterproof speaker for camping and beach trips.
+#    tổng số khớp ≈ 3
+#
+# Đã xoá index tạm 'ai103-adv07-1a2b3c4d'.
+#
+# ── Đọc output ──
+# - Ba thang điểm khác nhau: KEYWORD là BM25 (3.1), VECTOR là 1/(2 - cosine) (0.99), HYBRID là RRF (0.03). Chỉ so trong cùng một mục.
+# - KEYWORD đưa 'Headphone Stand' lên đầu vì trùng từ. HYBRID đưa tai nghe đúng ý lên đầu (hoà 0.0331 nên thứ tự có thể đổi).
+# - weight=3.0 làm vector nặng hơn, tai nghe thắng rõ. weight=0.2 làm từ khoá thắng, 'Headphone Stand' lên đầu.
+# - COMBO: filter chỉ giữ 3 document Audio. Câu hỏi là cụm từ, không phải câu hỏi đầy đủ, nên thường không có dòng [ANSWER].

@@ -93,3 +93,12 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/05_rag_connect_retrieval_to_agent_workflow.py
+# Trả lời (có grounding): Bạn được đổi hoặc trả hàng trong vòng 30 ngày kể từ ngày nhận, nếu sản phẩm còn nguyên tem, nhãn và hóa đơn. Hàng lỗi do nhà sản xuất được đổi mới miễn phí. Hàng khuyến mãi và hàng thanh lý không được đổi trả【4:0†source】.
+#
+# ── Đọc output ──
+# - 【4:0†source】 là dấu trích dẫn. Nó cho biết câu trả lời lấy từ document tìm được, không phải model tự nhớ.
+# - Link nguồn nằm trong annotations kiểu url_citation của response, lab này không in ra.
+# - Có thể không có dấu trích dẫn nếu agent quyết định không gọi tool. Agent bị xoá ở cuối nên không in gì thêm.

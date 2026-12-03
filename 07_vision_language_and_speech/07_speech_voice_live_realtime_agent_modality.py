@@ -92,3 +92,17 @@ if __name__ == "__main__":
         asyncio.run(main())
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/07_speech_voice_live_realtime_agent_modality.py
+# Đã mở phiên Voice Live. Đang nghe event...
+#
+# [người dùng bắt đầu nói]
+# Chào bạn! Mình có thể giúp gì cho bạn hôm nay?
+# [xong 1 lượt trả lời]
+#
+# ── Đọc output ──
+# - Output trên là khi đã ráp phần thu mic và endpoint đúng. Code demo không gửi audio, nên dự kiến chỉ in dòng đầu rồi đứng chờ.
+# - Phụ đề về thành từng mảnh nhỏ (delta) và được in nối liền nhau; audio cũng về từng mảnh nhưng lab bỏ qua (pass).
+# - [người dùng bắt đầu nói] = service nghe thấy giọng người. [xong 1 lượt trả lời] = event response.done, lab dừng ở đây.
+# - Chạy nguyên bản có thể lỗi kết nối: tài liệu hiện ghi endpoint là https://<resource>.services.ai.azure.com/, khác với địa chỉ trong code.

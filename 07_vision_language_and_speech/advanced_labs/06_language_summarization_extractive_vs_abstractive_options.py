@@ -107,3 +107,34 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/06_language_summarization_extractive_vs_abstractive_options.py
+#
+# == extractive max_sentence_count=None order_by=None | Mặc định: 3 câu, theo thứ tự bài
+#   [rank=0.78 offset=0] Contoso announced a new electric bike on Monday.
+#   [rank=0.52 offset=89] It will be sold in Vietnam and Thailand starting in March.
+#   [rank=0.91 offset=278] Contoso also plans to open 50 battery-swap stations in Ho Chi Minh City.
+#
+# == extractive max_sentence_count=2 order_by=Offset | Tóm tắt 2 câu đọc trôi chảy cho bản tin
+#   [rank=0.78 offset=0] Contoso announced a new electric bike on Monday.
+#   [rank=0.91 offset=278] Contoso also plans to open 50 battery-swap stations in Ho Chi Minh City.
+#
+# == extractive max_sentence_count=2 order_by=Rank | Lấy 2 ý QUAN TRỌNG NHẤT để làm highlight
+#   [rank=0.91 offset=278] Contoso also plans to open 50 battery-swap stations in Ho Chi Minh City.
+#   [rank=0.78 offset=0] Contoso announced a new electric bike on Monday.
+#
+# == abstractive sentence_count=None
+#   Contoso unveiled an electric bike with a 120 km range, to be sold in Vietnam and Thailand from March for about $1,200. It will compete with Fabrikam, and Contoso plans 50 battery-swap stations in Ho Chi Minh City.
+#
+# == abstractive sentence_count=1
+#   Contoso is launching a $1,200 electric bike in Vietnam and Thailand in March, backed by 50 battery-swap stations.
+#
+# == abstractive sentence_count=3
+#   Contoso announced a new electric bike with a 120 km range. It goes on sale in Vietnam and Thailand in March at about $1,200. The company also plans 50 battery-swap stations and names sustainability as its top priority.
+#
+# ── Đọc output ──
+# - rank: 0 đến 1, càng cao câu càng quan trọng. offset: vị trí ký tự bắt đầu câu trong bài gốc.
+# - Offset và Rank chọn CÙNG 2 câu, chỉ khác thứ tự in: Offset theo bài, Rank theo điểm.
+# - Extractive chép nguyên văn câu gốc. Abstractive viết câu mới (vd "120 km", "$1,200" không có trong bài).
+# - sentence_count chỉ là mong muốn, model có thể trả lệch số câu.

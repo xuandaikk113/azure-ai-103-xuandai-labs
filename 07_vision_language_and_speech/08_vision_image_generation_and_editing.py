@@ -94,3 +94,13 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/08_vision_image_generation_and_editing.py
+# Đã lưu: assets\output\generated.png
+# Đã lưu: assets\output\edited.png
+#
+# ── Đọc output ──
+# - File tạo ra: generated.png 1024x1024, thường 1-2 MB (gpt-image-1 trả b64_json, mặc định PNG).
+# - edited.png là ảnh mẫu thêm mũ đỏ, sửa chủ yếu trong ô 320x320 giữa ảnh (vùng trong suốt của mask). Cần cả 2 file sample_image.png và sample_mask.png; repo đã có sẵn.
+# - Nếu model trả link thay vì base64 thì in 'Ảnh trả về dạng URL (tự tải nếu cần): https://...'.

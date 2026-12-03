@@ -127,3 +127,33 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/advanced_labs/05_di_custom_model_template_vs_neural.py
+# Enum DocumentBuildMode: ['template', 'neural']
+#
+# == build_mode=template -> ai103-adv05-template-3c0842ca (chờ train...) ==
+#   build_mode=DocumentBuildMode.TEMPLATE training_hours=None api_version=2024-11-30 expires=2028-12-03 02:00:00+00:00
+#   docType=ai103-adv05-template-3c0842ca fields=['InvoiceNumber', 'VendorName', 'Total']
+#   field_confidence={'InvoiceNumber': 0.995, 'VendorName': 0.8, 'Total': 0.9}
+#   analyze: docType=ai103-adv05-template-3c0842ca confidence=0.981
+#     [ok] InvoiceNumber: 'INV-2026-0042' (0.97)
+#     [REVIEW] VendorName: 'Contoso Ltd.' (0.62)
+#     [REVIEW] Total: '5,637,600' (0.74)
+#
+# == build_mode=neural -> ai103-adv05-neural-58eac082 (chờ train...) ==
+#   build_mode=DocumentBuildMode.NEURAL training_hours=0.23 api_version=2024-11-30 expires=2028-12-03 02:00:00+00:00
+#   docType=ai103-adv05-neural-58eac082 fields=['InvoiceNumber', 'VendorName', 'Total']
+#   field_confidence={'InvoiceNumber': 0.995, 'VendorName': 0.96, 'Total': 0.97}
+#   analyze: docType=ai103-adv05-neural-58eac082 confidence=0.996
+#     [ok] InvoiceNumber: 'INV-2026-0042' (0.97)
+#     [ok] VendorName: 'Contoso Ltd.' (0.95)
+#     [ok] Total: '5,637,600' (0.89)
+# Đã xoá model tạm: ai103-adv05-template-3c0842ca
+# Đã xoá model tạm: ai103-adv05-neural-58eac082
+#
+# ── Đọc output ──
+# - Giả sử dữ liệu train có 3 nhãn: InvoiceNumber, VendorName, Total. Bạn gán nhãn gì thì thấy field đó.
+# - training_hours chỉ có số ở neural; template là None.
+# - field_confidence là ước lượng của model sau khi train; số cuối mỗi field là điểm của file vừa phân tích. Dưới 0.8 thì lab ghi REVIEW.
+# - expires: model custom có hạn dùng, hết hạn phải train lại.

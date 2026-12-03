@@ -127,3 +127,18 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/05_content_understanding_custom_schema_analyzer.py
+# Đã tạo analyzer: ai103-contract-analyzer
+#   PartyName: Contoso Ltd., Fabrikam Inc.
+#   EffectiveDate: 2026-01-01
+#   Summary: Hợp đồng dịch vụ giữa Contoso Ltd. và Fabrikam Inc. Contoso cung cấp và bảo trì hệ thống SmartHub trong 12 tháng.
+#   RiskLevel: low
+# Đã xoá analyzer test.
+#
+# ── Đọc output ──
+# - Giả sử CU_DOCUMENT_URL là một hợp đồng mẫu Contoso - Fabrikam, và service chấp nhận ID analyzer trong code.
+# - extract (PartyName, EffectiveDate) lấy từ tài liệu; generate (Summary) tự viết; classify (RiskLevel) chỉ chọn low/medium/high.
+# - EffectiveDate được SDK đổi thành datetime.date, in ra dạng YYYY-MM-DD.
+# - LƯU Ý: Learn chỉ cho dùng chữ, số, dấu chấm, gạch dưới trong analyzerId. ID 'ai103-contract-analyzer' có gạch ngang nên có thể bị từ chối.

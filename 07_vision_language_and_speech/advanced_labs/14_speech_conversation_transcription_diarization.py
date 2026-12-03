@@ -132,3 +132,29 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/14_speech_conversation_transcription_diarization.py
+# == DiarizeIntermediateResults = false (chỉ kết quả cuối có speaker) ==
+#   Guest-1  [  0.1s] Thank you for calling Contoso support. How can I help you today?
+#   Guest-2  [  5.2s] Hi, my laptop will not turn on after the latest update.
+#   Guest-1  [  9.6s] I am sorry to hear that. Could you tell me the serial number?
+#   Guest-2  [ 14.5s] Sure, it is CX4421.
+#
+# == DiarizeIntermediateResults = true (cả kết quả tạm) ==
+#     (tạm) Unknown: thank you for
+#     (tạm) Guest-1: thank you for calling contoso support how can I
+#   Guest-1  [  0.1s] Thank you for calling Contoso support. How can I help you today?
+#     (tạm) Guest-2: hi my laptop will not
+#   Guest-2  [  5.2s] Hi, my laptop will not turn on after the latest update.
+#     (tạm) Guest-1: i am sorry to hear that could you
+#   Guest-1  [  9.6s] I am sorry to hear that. Could you tell me the serial number?
+#     (tạm) Guest-2: sure it is
+#   Guest-2  [ 14.5s] Sure, it is CX4421.
+# ... (còn nhiều dòng (tạm) tương tự, mỗi câu khoảng 5-15 dòng)
+#
+# ── Đọc output ──
+# - Guest-1, Guest-2 là nhãn ẩn danh, không phải tên. Số thứ tự theo ai nói trước.
+# - [giây] = lúc câu bắt đầu trong file. Dòng (tạm) không có dấu câu và có thể bị sửa; dòng cuối mới chắc.
+# - Unknown = chưa đủ tiếng để biết ai nói.
+# - Tạo file WAV 16kHz mono assets/output/advanced_dialog_two_speakers.wav, khoảng 17s (~540 KB).

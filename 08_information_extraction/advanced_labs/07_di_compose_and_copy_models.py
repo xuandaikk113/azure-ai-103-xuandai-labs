@@ -173,3 +173,24 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/advanced_labs/07_di_compose_and_copy_models.py
+# Build template model ai103-adv07-extract-458af64a ...
+# Build classifier ai103-adv07-classifier-458af64a ...
+# Compose ai103-adv07-composed-458af64a: 'invoice' -> ai103-adv07-extract-458af64a
+#   docType=invoice confidence=0.94 fields=['InvoiceNumber', 'VendorName', 'Total']
+#
+# Copy ai103-adv07-extract-458af64a -> ai103-adv07-copied-458af64a
+#   target_resource_region=swedencentral expires=2026-12-04 02:10:00+00:00
+#   copied model_id=ai103-adv07-copied-458af64a
+# Đã xoá model: ai103-adv07-composed-458af64a
+# Đã xoá model: ai103-adv07-extract-458af64a
+# Đã xoá model ở resource đích: ai103-adv07-copied-458af64a
+# Đã xoá classifier: ai103-adv07-classifier-458af64a
+#
+# ── Đọc output ──
+# - Giả sử DOC_TYPES=invoice,receipt. Chỉ 'invoice' được map sang model; 'receipt' sẽ bị bỏ qua.
+# - Composed model trả docType (đã route vào đâu) kèm field của model con.
+# - Copy: resource ĐÍCH cấp authorization trước (có region và hạn dùng), rồi NGUỒN mới copy.
+# - Vùng swedencentral và ngày giờ là ví dụ. Cuối lab xóa hết tài nguyên tạm.

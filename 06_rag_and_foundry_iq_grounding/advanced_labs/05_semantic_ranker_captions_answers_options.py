@@ -202,3 +202,93 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/05_semantic_ranker_captions_answers_options.py
+# Đã tạo index tạm 'ai103-adv05-1a2b3c4d'.
+#
+# ── query_caption=NONE (chỉ rerank, không caption — rẻ & nhanh nhất)
+#    search_text='how many days do I have to send back a laptop?' {'query_caption': <QueryCaptionType.NONE: 'none'>}
+#    [reranker=2.6224489212036133] Return and Refund Policy
+#    [reranker=1.3877551555633545] Warranty Policy
+#    [reranker=1.1836734771728517] Shipping Information
+#
+# ── query_caption=EXTRACTIVE (đoạn trích cho UI / grounding)
+#    search_text='how many days do I have to send back a laptop?' {'query_caption': <QueryCaptionType.EXTRACTIVE: 'extractive'>}
+#    [reranker=2.6224489212036133] Return and Refund Policy
+#        caption.text      : Customers can return any product within 30 days of delivery for a full refund. Laptops must be returned unopened. Refunds are processed within 5 business days.
+#        caption.highlights: Customers can return any product <em>within 30 days</em> of delivery for a full refund. Laptops must be returned unopened. Refunds are processed within 5 business days.
+#    [reranker=1.3877551555633545] Warranty Policy
+#        caption.text      : All electronics include a 12 month warranty covering hardware defects. Accidental damage such as water or drops is not covered.
+#        caption.highlights:
+#    [reranker=1.1836734771728517] Shipping Information
+#        caption.text      : Standard delivery takes 3 to 5 days. Express delivery arrives next day in Hanoi and HCMC.
+#        caption.highlights:
+#
+# ── caption EXTRACTIVE + highlight tắt (cho prompt LLM)
+#    search_text='how many days do I have to send back a laptop?' {'query_caption': <QueryCaptionType.EXTRACTIVE: 'extractive'>, 'query_caption_highlight_enabled': False}
+#    [reranker=2.6224489212036133] Return and Refund Policy
+#        caption.text      : Customers can return any product within 30 days of delivery for a full refund. Laptops must be returned unopened. Refunds are processed within 5 business days.
+#        caption.highlights: None
+# ... (còn 6 dòng tương tự)
+#
+# ── query_answer=EXTRACTIVE (mặc định count=1, threshold=0.7)
+#    search_text='how many days do I have to send back a laptop?' {'query_answer': <QueryAnswerType.EXTRACTIVE: 'extractive'>}
+#    [ANSWER score=0.84 key=1] Customers can return any product within 30 days of delivery for a full refund. Laptops must be returned unopened. Refunds are processed within 5 business days.
+#    [reranker=2.6224489212036133] Return and Refund Policy
+# ... (còn 2 dòng tương tự)
+#
+# ── answer count=3, threshold=0.9 (khắt khe — có thể KHÔNG có answer)
+#    search_text='how many days do I have to send back a laptop?' {'query_answer': <QueryAnswerType.EXTRACTIVE: 'extractive'>, 'query_answer_count': 3, 'query_answer_threshold': 0.9}
+#    [reranker=2.6224489212036133] Return and Refund Policy
+# ... (còn 2 dòng tương tự)
+#
+# ── answer threshold=0.3 (dễ dãi — luôn muốn có gợi ý)
+#    search_text='how many days do I have to send back a laptop?' {'query_answer': <QueryAnswerType.EXTRACTIVE: 'extractive'>, 'query_answer_threshold': 0.3}
+#    [ANSWER score=0.84 key=1] Customers can return any product within 30 days of delivery for a full refund. Laptops must be returned unopened. Refunds are processed within 5 business days.
+#    [reranker=2.6224489212036133] Return and Refund Policy
+# ... (còn 2 dòng tương tự)
+#
+# ── Dùng default_configuration_name (không truyền tên)
+#    search_text='how many days do I have to send back a laptop?' {'query_caption': <QueryCaptionType.EXTRACTIVE: 'extractive'>}
+#    [reranker=2.6224489212036133] Return and Refund Policy
+#        caption.text      : Customers can return any product within 30 days of delivery for a full refund. Laptops must be returned unopened. Refunds are processed within 5 business days.
+#        caption.highlights: Customers can return any product <em>within 30 days</em> of delivery for a full refund. Laptops must be returned unopened. Refunds are processed within 5 business days.
+# ... (còn 6 dòng tương tự)
+#
+# ── semantic_configuration_name='title-only' (reranker chỉ đọc title)
+#    search_text='how many days do I have to send back a laptop?' {'semantic_configuration_name': 'title-only', 'query_caption': <QueryCaptionType.EXTRACTIVE: 'extractive'>}
+#    [reranker=1.8163265228271484] Return and Refund Policy
+#        caption.text      : Return and Refund Policy
+#        caption.highlights:
+# ... (còn 6 dòng tương tự)
+#
+# ── semantic_query tách khỏi search_text
+#    search_text='laptop return' {'semantic_query': 'how many days do I have to send back a laptop?', 'query_answer': <QueryAnswerType.EXTRACTIVE: 'extractive'>}
+#    [ANSWER score=0.84 key=1] Customers can return any product within 30 days of delivery for a full refund. Laptops must be returned unopened. Refunds are processed within 5 business days.
+#    [reranker=2.6224489212036133] Return and Refund Policy
+#
+# ── error_mode=PARTIAL + max_wait=700ms (quá giờ -> trả kết quả L1)
+#    search_text='how many days do I have to send back a laptop?' {'semantic_error_mode': <SemanticErrorMode.PARTIAL: 'partial'>, 'semantic_max_wait_in_milliseconds': 700}
+#    [reranker=2.6224489212036133] Return and Refund Policy
+#    [reranker=1.3877551555633545] Warranty Policy
+#    [reranker=1.1836734771728517] Shipping Information
+#
+# ── error_mode=FAIL (mặc định: L2 lỗi -> cả request lỗi)
+#    search_text='how many days do I have to send back a laptop?' {'semantic_error_mode': <SemanticErrorMode.FAIL: 'fail'>}
+#    [reranker=2.6224489212036133] Return and Refund Policy
+# ... (còn 2 dòng tương tự)
+#
+# ── debug=QueryDebugMode.SEMANTIC
+#    search_text='how many days do I have to send back a laptop?' {'debug': <QueryDebugMode.SEMANTIC: 'semantic'>}
+#    [reranker=2.6224489212036133] Return and Refund Policy
+#        debug: {'semantic': {'titleField': {'name': 'title', 'state': 'used'}, 'contentFields': [{'name': 'content', 'state': 'used'}], 'keywordFields': [{'name': 'keywords', 'state': 'used'}], 'rerankerInput': {'ti
+# ... (còn 4 dòng tương tự)
+#
+# Đã xoá index tạm 'ai103-adv05-1a2b3c4d'.
+#
+# ── Đọc output ──
+# - reranker thang 0-4. score của ANSWER thang 0-1; threshold lọc theo điểm này. 0.84 qua mốc 0.7 nhưng trượt mốc 0.9.
+# - caption.text là chữ thuần. highlights có thẻ <em>; rỗng khi không có gì để nhấn, mẫu này là None khi tắt highlight.
+# - Config 'title-only' làm điểm thấp hơn và caption nghèo hơn, vì reranker không đọc content.
+# - Chỉ có 3 document vì L1 không tìm thấy tai nghe. 'laptop return' chỉ còn 1. PARTIAL mà quá giờ thì reranker=None. Chỗ in debug bị cắt ở 200 ký tự.

@@ -160,3 +160,72 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/03_full_lucene_fuzzy_proximity_boost_regex_highlight.py
+# Đã tạo index tạm 'ai103-adv03-1a2b3c4d'.
+#
+# ── Fielded search
+#    'title:laptop'
+#    [score=1.386] lap-x15-2026 · Gaming Laptop X15
+#
+# ── Fuzzy ~1 (lệch 1 ký tự)
+#    'keybord~1 OR hedphones~1'
+#    [score=2.369] aud-nc700 · Wireless Noise Cancelling Headphones
+#    [score=2.330] key-mech-01 · Mechanical Keyboard Pro
+#
+# ── Phrase cứng (phải liền kề)
+#    '"laptop battery"'
+#
+# ── Proximity ~5 (cách ≤ 5 từ)
+#    '"laptop battery"~5'
+#    [score=0.633] lap-air-2025 · Business Ultrabook Air
+#    [score=0.215] pol-ret-30 · Return Policy
+#
+# ── Không boost
+#    'gaming laptop'
+#    [score=3.936] lap-x15-2026 · Gaming Laptop X15
+#    [score=1.117] key-mech-01 · Mechanical Keyboard Pro
+#    [score=0.313] lap-air-2025 · Business Ultrabook Air
+#    [score=0.266] pol-ret-30 · Return Policy
+#
+# ── Boost gaming^5
+#    'gaming^5 laptop'
+#    [score=12.983] lap-x15-2026 · Gaming Laptop X15
+#    [score=4.482] key-mech-01 · Mechanical Keyboard Pro
+#    [score=0.313] lap-air-2025 · Business Ultrabook Air
+#    [score=0.266] pol-ret-30 · Return Policy
+#
+# ── Regex trên field sku
+#    'sku:/lap-.*-2026/'
+#    [score=1.000] lap-x15-2026 · Gaming Laptop X15
+#
+# ── Wildcard * và ?
+#    'head* OR lapt?p'
+#    [score=2.000] lap-x15-2026 · Gaming Laptop X15
+#    [score=2.000] aud-nc700 · Wireless Noise Cancelling Headphones
+#    [score=1.000] lap-air-2025 · Business Ultrabook Air
+#    [score=1.000] key-mech-01 · Mechanical Keyboard Pro
+#    [score=1.000] pol-ret-30 · Return Policy
+#
+# ── Boolean AND NOT
+#    'laptop AND NOT gaming'
+#    [score=0.313] lap-air-2025 · Business Ultrabook Air
+#    [score=0.266] pol-ret-30 · Return Policy
+#
+# ── COMBO: search_fields + fielded + fuzzy + boost + highlight
+#    'title:laptop^3 OR batery~1'
+#    [score=4.159] lap-x15-2026 · Gaming Laptop X15
+#        highlight[title]: Gaming <mark>Laptop</mark> X15
+#    [score=0.795] lap-air-2025 · Business Ultrabook Air
+#        highlight[content]: Lightweight business laptop, long <mark>battery</mark> life, travel friendly.
+#    [score=0.674] pol-ret-30 · Return Policy
+#        highlight[content]: Return the laptop within 30 days. The <mark>battery</mark> must not be damaged.
+#
+# Đã xoá index tạm 'ai103-adv03-1a2b3c4d'.
+#
+# ── Đọc output ──
+# - Cụm từ cứng không in dòng nào vì 'laptop' và 'battery' không đứng liền nhau. Thêm ~5 thì ra 2 document.
+# - gaming^5 làm điểm của document có 'gaming' tăng mạnh. Document chỉ có 'laptop' giữ nguyên điểm.
+# - Regex và wildcard cho điểm cố định (bội của 1.000), không tính BM25.
+# - highlight chỉ hiện ở field có từ khớp, bọc bằng thẻ <mark> do lab chọn.

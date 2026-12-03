@@ -151,3 +151,62 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/15_chunking_semantic_embedding_breakpoints.py
+# Cosine giữa câu i và i+1:
+#   [0->1] 0.512  | Gaming laptops drove most of the growth.
+#   [1->2] 0.447  | Business ultrabooks were flat because corporate budgets were
+#   [2->3] 0.183  | Next, the warehouse team reported a problem.
+#   [3->4] 0.391  | The Hanoi warehouse ran out of shelf space in August.
+#   [4->5] 0.468  | We will rent a second warehouse near Noi Bai airport from Oc
+#   [5->6] 0.162  | Finally, HR announced the new leave policy.
+#   [6->7] 0.534  | Employees now get 15 days of annual leave.
+#   [7->8] 0.421  | Unused leave expires at the end of March and cannot be cashe
+#
+# ══ percentile=10 -> 2 chunk
+#    • (334 ký tự) The Q3 laptop sales grew 18 percent compared to last year. Gaming laptops drove most of the growth. Business u
+#    • (153 ký tự) Finally, HR announced the new leave policy. Employees now get 15 days of annual leave. Unused leave expires at
+#
+# ══ percentile=25 -> 3 chunk
+#    • (168 ký tự) The Q3 laptop sales grew 18 percent compared to last year. Gaming laptops drove most of the growth. Business u
+#    • (165 ký tự) Next, the warehouse team reported a problem. The Hanoi warehouse ran out of shelf space in August. We will ren
+#    • (153 ký tự) Finally, HR announced the new leave policy. Employees now get 15 days of annual leave. Unused leave expires at
+#
+# ══ percentile=50 -> 5 chunk
+#    • (168 ký tự) The Q3 laptop sales grew 18 percent compared to last year. Gaming laptops drove most of the growth. Business u
+#    • (44 ký tự) Next, the warehouse team reported a problem.
+#    • (120 ký tự) The Hanoi warehouse ran out of shelf space in August. We will rent a second warehouse near Noi Bai airport fro
+#    • (86 ký tự) Finally, HR announced the new leave policy. Employees now get 15 days of annual leave.
+#    • (66 ký tự) Unused leave expires at the end of March and cannot be cashed out.
+#
+# ══ Native: ContentUnderstandingSkill semantic chunking (cần allow_skillset_to_read_file_data=True + Foundry resource gắn vào skillset):
+# {
+#   "context": "/document",
+#   "extractionOptions": [
+#     "locationMetadata"
+#   ],
+#   "chunkingProperties": {
+#     "method": "semantic",
+#     "unit": "tokens",
+#     "maximumLength": 500
+#   },
+#   "inputs": [
+#     {
+#       "name": "file_data",
+#       "source": "/document/file_data"
+#     }
+#   ],
+#   "outputs": [
+#     {
+#       "name": "text_sections",
+#       "targetName": "text_sections"
+#     }
+#   ],
+#   "@odata.type": "#Microsoft.Skills.Util.ContentUnderstandingSkill"
+# }
+#
+# ── Đọc output ──
+# - Cosine thấp nhất ở [5->6] và [2->3]: đúng chỗ đổi chủ đề (laptop -> kho -> nghỉ phép). Số cosine là minh họa.
+# - percentile cao hơn cắt nhiều hơn: 10 ra 2 chunk, 25 ra 3 (khớp 3 chủ đề), 50 ra 5 (vụn). Chữ in ra bị cắt ở 110 ký tự.
+# - Phần JSON Native ở cuối là output thật (offline): method=semantic phải đi với unit=tokens.

@@ -131,3 +131,39 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/advanced_labs/02_di_analysis_features_add_ons.py
+# Enum DocumentAnalysisFeature: ['ocrHighResolution', 'languages', 'barcodes', 'formulas', 'keyValuePairs', 'styleFont', 'queryFields']
+#
+# == features=[ocrHighResolution] · Add-on (tốn thêm) · Bản vẽ kỹ thuật/bản đồ khổ lớn, chữ rất nhỏ
+#     words=65 average_confidence=0.995
+#
+# == features=[languages] · Miễn phí · Hồ sơ đa ngôn ngữ, cần biết đoạn nào tiếng gì để route dịch
+#     locale=en confidence=0.99
+#
+# == features=[barcodes] · Miễn phí · Nhãn vận chuyển, phiếu kho có QR/Code128
+#
+# == features=[formulas] · Add-on (tốn thêm) · Bài báo khoa học, đề thi toán -> LaTeX
+#
+# == features=[keyValuePairs] · Miễn phí · Form chung chưa có prebuilt (thay prebuilt-document cũ)
+#     'Power' -> '5V / 2A USB-C' (conf=0.878)
+#     'Memory' -> '2 GB RAM, 16 GB storage' (conf=0.864)
+#     'Weight' -> '180 g' (conf=0.871)
+#     'Operating temp' -> '0-40 C' (conf=0.812)
+#
+# == features=[styleFont] · Add-on (tốn thêm) · Phát hiện chữ in đậm/nghiêng/màu, chữ viết tay vs in
+#     handwritten=None font=Arial, sans-serif style=None weight=None color=None
+#     handwritten=None font=None style=None weight=DocumentFontWeight.BOLD color=None
+#     handwritten=None font=None style=None weight=DocumentFontWeight.NORMAL color=None
+#     handwritten=None font=None style=None weight=None color=#000000
+#
+# == features=[queryFields] · Add-on (giá riêng) · Thêm vài field lẻ mà KHÔNG cần train custom model
+#     ProductName = 'Contoso SmartHub X1'
+#     PowerRating = '5V / 2A USB-C'
+#
+# ── Đọc output ──
+# - Mỗi feature ghi kết quả vào một chỗ khác nhau. barcodes và formulas trống vì PDF mẫu không có mã vạch hay công thức.
+# - queryFields trả về documents[0].fields; keyValuePairs trả về result.key_value_pairs.
+# - styleFont: mỗi style thường chỉ mang MỘT thuộc tính, nên các cột khác là None.
+# - average_confidence là trung bình độ tin cậy từng từ (0-1).

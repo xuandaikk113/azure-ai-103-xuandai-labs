@@ -165,3 +165,28 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/15_speech_tts_output_formats_voices_ssml_elements.py
+# == 1) SpeechSynthesisOutputFormat ==
+#   Riff24Khz16BitMonoPcm             110446 bytes | MẶC ĐỊNH-ish: WAV chất lượng tốt, phát loa/app desktop, xử lý tiếp
+#   Audio24Khz48KBitRateMonoMp3        13824 bytes | Podcast/web: file nhỏ, mọi trình duyệt phát được
+#   Ogg24Khz16BitMonoOpus               9216 bytes | Streaming qua mạng yếu/mobile: Opus nén tốt, độ trễ thấp
+#   Riff8Khz8BitMonoMULaw              18446 bytes | IVR/tổng đài điện thoại PSTN (G.711 μ-law 8kHz) — Bắc Mỹ/Nhật
+#   Riff8Khz8BitMonoALaw               18446 bytes | Tổng đài châu Âu/VN (G.711 A-law 8kHz)
+#   Raw16Khz16BitMonoPcm               73600 bytes | RAW không header: đẩy thẳng vào pipeline realtime/Teams bot
+#
+# == 2) Liệt kê voice vi-VN (get_voices_async) ==
+#   vi-VN-HoaiMyNeural           Female  type=OnlineNeural styles=['']
+#   vi-VN-NamMinhNeural          Male    type=OnlineNeural styles=['']
+#
+# == 3) SSML + word boundary + bookmark ==
+#   [bookmark 'after_welcome' tại 1250ms]
+#   Đã lưu assets\output\advanced_tts_ssml_all_elements.mp3 (27.6s)
+#   10 word boundary đầu: ['Welcome@50ms(Word)', 'to@510ms(Word)', 'Contoso@620ms(Word)', '!@1250ms(Punctuation)', 'Your@1860ms(Word)', 'order@2010ms(Word)', 'number@2980ms(Word)', 'A12@3420ms(Word)', 'will@4700ms(Word)', 'arrive@4860ms(Word)']
+#
+# ── Đọc output ──
+# - Mục 1: cùng câu khoảng 2,3 giây. PCM 24kHz to nhất (48.000 byte/giây); G.711 8kHz chỉ 8.000 byte/giây; MP3 48kbps là 6.000 byte/giây. Cỡ header WAV có thể lệch vài chục byte.
+# - Riff có header WAV; Raw không có header, phải tự biết 16kHz/16-bit/mono mới phát được.
+# - styles=[''] = giọng không có style cảm xúc (SDK tách chuỗi rỗng thành list 1 phần tử rỗng). Danh sách giọng có thể dài hơn.
+# - Các mốc ms dùng để tô sáng chữ; bookmark là mốc bạn tự đặt. Tạo 6 file advanced_tts_* (nhỏ) và 1 MP3 khoảng 28s (~165 KB) trong assets/output.

@@ -174,3 +174,15 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/01b_rag_create_index_and_embed_local_files.py
+# Đã đọc 2 file từ 'assets/rag_docs'.
+# Đã tạo embedding 1536 chiều cho 2 document.
+# Index 'ai103-index' (có vector field) sẵn sàng.
+# Đã upload 2/2 document. Giờ chạy 06/01 để truy vấn vector/hybrid.
+#
+# ── Đọc output ──
+# - 1536 là số chiều của text-embedding-3-small. Dùng 3-large thì thành 3072.
+# - 2/2 = số document lưu thành công / số document gửi. Nếu số đầu nhỏ hơn thì có document bị lỗi.
+# - Dòng 'Đã đọc 2 file' không cần Azure: assets/rag_docs có đúng 2 file .md. Tên index lấy từ AZURE_SEARCH_INDEX.

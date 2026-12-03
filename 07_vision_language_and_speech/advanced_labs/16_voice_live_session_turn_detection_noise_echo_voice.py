@@ -203,3 +203,31 @@ if __name__ == "__main__":
         asyncio.run(main())
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/16_voice_live_session_turn_detection_noise_echo_voice.py
+#
+# == Kiosk ồn ở sảnh, khách đứng XA micro, loa ngoài
+#    turn_detection = {'threshold': 0.7, 'silence_duration_ms': 600, 'prefix_padding_ms': 400, 'type': 'server_vad'}
+#    noise_reduction = {'type': 'azure_deep_noise_suppression'} | echo = {'type': 'server_echo_cancellation'}
+#    voice = {'name': 'alloy', 'type': 'openai'}
+#
+# == Tổng đài CSKH tiếng Việt: khách hay ngập ngừng 'ờ... à...', không muốn bot chen ngang
+#    turn_detection = {'languages': ['vi', 'en'], 'remove_filler_words': True, 'silence_duration_ms': 800, 'interrupt_response': True, 'end_of_utterance_detection': {'threshold_level': 'low', 'timeout_ms': 1500, 'model': 'semantic_detection_v1'}, 'type': 'azure_semantic_vad_multilingual'}
+#    noise_reduction = {'type': 'azure_deep_noise_suppression'} | echo = {'type': 'server_echo_cancellation'}
+#    voice = {'name': 'vi-VN-HoaiMyNeural', 'rate': '1.1', 'type': 'azure-standard'}
+#
+# == Trợ lý tiếng Anh trên headset (không echo), cần phản hồi nhanh, giọng OpenAI
+#    turn_detection = {'silence_duration_ms': 400, 'remove_filler_words': True, 'type': 'azure_semantic_vad'}
+#    noise_reduction = {'type': 'azure_deep_noise_suppression'} | echo = {'type': 'server_echo_cancellation'}
+#    voice = {'name': 'alloy', 'type': 'openai'}
+#
+# == Trả lời của model:
+# Voice Live là dịch vụ của Azure giúp tạo trợ lý giọng nói trò chuyện theo thời gian thực.
+# [xong]
+#
+# ── Đọc output ──
+# - Service thật thường in thêm các field mặc định (vd create_response) và thứ tự field có thể khác.
+# - So 'type' của turn_detection: server_vad nghe âm lượng; azure_semantic_vad hiểu nghĩa câu; bản multilingual cho nhiều ngôn ngữ.
+# - session.update chỉ đổi field được gửi: noise/echo của tình huống 1 vẫn còn ở tình huống 2 và 3 (dự kiến). Giọng ở tình huống 1 là mặc định, có thể khác.
+# - threshold 0.7 (cao) = khó bị tiếng ồn kích hoạt. silence_duration_ms = im lặng bao lâu thì coi là nói xong. Lab chỉ nhận text, không tạo file.

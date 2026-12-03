@@ -137,3 +137,33 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/07_combo_language_analyze_actions_pii_sentiment_key_phrases.py
+# Job id=00000000-0000-0000-0000-000000000000 đang chạy... (poller.details: id, display_name, created_on, ...)
+#
+# ========== Ticket 1 ==========
+# [PII] Hi, I'm **********. My order #5521 arrived late and the box was damaged. The delivery driver was polite, but customer support never answered my email *****************. Please call me back at ************.
+# [Sentiment] negative
+#     - order: negative (late)
+#     - box: negative (damaged)
+#     - delivery driver: positive (polite)
+# [Key phrases] ['Linda Chen', 'delivery driver', 'customer support', 'order', 'box', 'email']
+# [Entities] [('Linda Chen', 'Person'), ('5521', 'Quantity'), ('delivery driver', 'PersonType'), ('linda@contoso.com', 'Email'), ('206-555-0147', 'PhoneNumber')]
+# [Summary] The delivery driver was polite, but customer support never answered my email linda@contoso.com.
+#
+# ========== Ticket 2 ==========
+# [PII] The new app update is fantastic. Checkout is much faster now, but the search is still slow.
+# [Sentiment] mixed
+#     - app update: positive (fantastic)
+#     - Checkout: positive (faster)
+#     - search: negative (slow)
+# [Key phrases] ['new app update', 'Checkout', 'search']
+# [Entities] [('now', 'DateTime')]
+# [Summary] Checkout is much faster now, but the search is still slow.
+#
+# ── Đọc output ──
+# - PII che mỗi ký tự bằng 1 dấu *, số sao = độ dài chữ gốc. "5521" còn nguyên vì không nằm trong categories_filter.
+# - Summary VẪN lộ email: các action chạy song song trên text GỐC, không dùng text đã che.
+# - Sentiment của cả ticket là negative, nhưng từng khía cạnh (target) có thể khác: tài xế được khen.
+# - mixed = ticket có cả câu khen lẫn câu chê.

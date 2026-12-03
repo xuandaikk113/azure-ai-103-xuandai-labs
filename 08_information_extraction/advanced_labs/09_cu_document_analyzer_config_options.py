@@ -139,3 +139,61 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/advanced_labs/09_cu_document_analyzer_config_options.py
+# Enum TableFormat: ['html', 'markdown'] | ChartFormat: ['chartJs', 'markdown'] | AnnotationFormat: ['none', 'markdown']
+# Config mặc định của prebuilt-document: {'returnDetails': True, 'enableOcr': True, 'enableLayout': True, 'enableFormula': True, 'enableBarcode': True, 'tableFormat': 'html', 'chartFormat': 'chartJs', 'enableFigureDescription': False, 'enableFigureAnalysis': False, 'annotationFormat': 'markdown', 'estimateFieldSourceAndConfidence': False}
+#
+# == text_only · Chỉ cần chữ để full-text search, rẻ & nhanh nhất
+#   paragraphs=0 tables=0 figures=0 sections=0
+#   markdown: Contoso SmartHub X1 - Technical Overview ⏎  ⏎ The Contoso SmartHub X1 is a central smart-home controller connecting lights, ⏎  ⏎ sensors and cameras through a single app. It supports Wi-Fi 6, Zigbee 3.0 and M
+#
+# == layout_html_tables · Bảng phức tạp (merge cell) cần giữ nguyên cấu trúc để render web
+#   paragraphs=13 tables=1 figures=0 sections=2
+#   markdown: # Contoso SmartHub X1 - Technical Overview ⏎  ⏎ The Contoso SmartHub X1 is a central smart-home controller connecting lights, ⏎ sensors and cameras through a single app. It supports Wi-Fi 6, Zigbee 3.0 and
+#
+# == layout_markdown_tables · Bảng đơn giản đưa vào LLM/RAG, tiết kiệm token
+#   paragraphs=13 tables=1 figures=0 sections=2
+#   markdown: # Contoso SmartHub X1 - Technical Overview ⏎  ⏎ ... (200 ký tự đầu như layout_html_tables)
+#
+# == formula · Tài liệu khoa học/kỹ thuật: công thức -> LaTeX
+#   paragraphs=13 tables=1 figures=0 sections=2
+#   markdown: # Contoso SmartHub X1 - Technical Overview ⏎  ⏎ ... (200 ký tự đầu như layout_html_tables)
+#
+# == figures_chartjs · Báo cáo tài chính có biểu đồ: mô tả hình + dữ liệu biểu đồ dạng Chart.js
+#   paragraphs=13 tables=1 figures=0 sections=2
+#   markdown: # Contoso SmartHub X1 - Technical Overview ⏎  ⏎ ... (200 ký tự đầu như layout_html_tables)
+#
+# == figures_markdown · Như trên nhưng biểu đồ thành bảng markdown (LLM đọc dễ hơn)
+#   paragraphs=13 tables=1 figures=0 sections=2
+#   markdown: # Contoso SmartHub X1 - Technical Overview ⏎  ⏎ ... (200 ký tự đầu như layout_html_tables)
+#
+# == annotations_none · Bỏ highlight/ghi chú của người review khỏi markdown (bản sạch)
+#   paragraphs=13 tables=1 figures=0 sections=2
+#   markdown: # Contoso SmartHub X1 - Technical Overview ⏎  ⏎ ... (200 ký tự đầu như layout_html_tables)
+#
+# == annotations_markdown · Giữ highlight/gạch xoá/comment trong PDF (rà soát hợp đồng đã redline)
+#   paragraphs=13 tables=1 figures=0 sections=2
+#   markdown: # Contoso SmartHub X1 - Technical Overview ⏎  ⏎ ... (200 ký tự đầu như layout_html_tables)
+#
+# ── Dữ liệu thô (rút gọn) ──
+# # tableFormat=html:
+# <table>
+# <tr>
+# <th>Property</th>
+# <th>Value</th>
+# </tr>
+# ...
+# </table>
+# # tableFormat=markdown:
+# | Property | Value |
+# | - | - |
+# | Power | 5V / 2A USB-C |
+# ...
+#
+# ── Đọc output ──
+# - text_only: enableLayout=False và returnDetails=False nên không có paragraphs/tables/sections.
+# - html và markdown trông giống nhau vì lab chỉ in 200 ký tự đầu, chưa tới bảng. Khác biệt thật nằm ở phần bảng (xem Dữ liệu thô ở trên).
+# - PDF mẫu không có hình, biểu đồ, công thức hay ghi chú nên các biến thể sau không khác nhau. Dùng PDF có các thứ đó mới thấy tác dụng.
+# - Config mặc định lấy từ service; mỗi phiên bản có thể khác.

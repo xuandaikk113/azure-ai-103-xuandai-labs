@@ -92,3 +92,24 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/03_language_ner_pii_redaction_sentiment.py
+# == NER ==
+#   - Nam (Person)
+#   - 0901234567 (PhoneNumber)
+#   - nam@example.com (Email)
+#
+# == PII redaction ==
+#   Redacted: Ông *** gọi số **********, email ***************, dịch vụ rất tuyệt vời.
+#
+# == Sentiment ==
+#   Tổng thể: positive
+#     câu: positive (Ông Nam gọi số 0901234567, email nam@example.com, dịch vụ rất tuyệt vời.)
+#       • khía cạnh 'dịch vụ' -> positive
+#           đánh giá: 'tuyệt vời' (positive)
+#
+# ── Đọc output ──
+# - NER chỉ gọi tên loại (Person, Email...). PII thì che: mỗi ký tự thành một dấu '*', nên độ dài câu không đổi.
+# - sentiment của câu là positive / neutral / negative; cả văn bản có thêm 'mixed'.
+# - Opinion mining cho biết khen/chê cái gì: 'dịch vụ' là khía cạnh (target), 'tuyệt vời' là lời đánh giá (assessment).

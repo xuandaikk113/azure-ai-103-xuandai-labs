@@ -150,3 +150,71 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/02_search_mode_any_all_simple_syntax.py
+# Đã tạo index tạm 'ai103-adv02-1a2b3c4d'.
+#
+# ── ANY (mặc định): wireless headphones
+#    'wireless headphones' {'search_mode': <SearchMode.ANY: 'any'>} -> 4 kết quả
+#      • Wireless Noise Cancelling Headphones
+#      • Wired Studio Headphones
+#      • Wireless Gaming Mouse
+#      • Bluetooth Speaker Mini
+#
+# ── ALL: wireless headphones
+#    'wireless headphones' {'search_mode': <SearchMode.ALL: 'all'>} -> 1 kết quả
+#      • Wireless Noise Cancelling Headphones
+#
+# ── ANY + loại trừ (BẪY: ra gần hết)
+#    'wireless -bluetooth' {'search_mode': <SearchMode.ANY: 'any'>} -> 6 kết quả
+#      • Wireless Gaming Mouse
+#      • Wireless Noise Cancelling Headphones
+#      • Wired Studio Headphones
+#      • Mechanical Keyboard Pro
+#      • USB-C Charger 65W
+#      • Bluetooth Speaker Mini
+#
+# ── ALL + loại trừ (đúng ý)
+#    'wireless -bluetooth' {'search_mode': <SearchMode.ALL: 'all'>} -> 2 kết quả
+#      • Wireless Gaming Mouse
+#      • Wireless Noise Cancelling Headphones
+#
+# ── ANY + '+wireless -bluetooth'
+#    '+wireless -bluetooth' {'search_mode': <SearchMode.ANY: 'any'>} -> 2 kết quả
+#      • Wireless Gaming Mouse
+#      • Wireless Noise Cancelling Headphones
+#
+# ── '|' = OR tường minh
+#    'mouse | keyboard' {'query_type': <QueryType.SIMPLE: 'simple'>} -> 2 kết quả
+#      • Wireless Gaming Mouse
+#      • Mechanical Keyboard Pro
+#
+# ── '*' = tiền tố (autocomplete kiểu thô)
+#    'head*' {'query_type': <QueryType.SIMPLE: 'simple'>} -> 2 kết quả
+#      • Wireless Noise Cancelling Headphones
+#      • Wired Studio Headphones
+#
+# ── '"..."' = cụm từ chính xác
+#    '"noise cancelling"' {'query_type': <QueryType.SIMPLE: 'simple'>} -> 1 kết quả
+#      • Wireless Noise Cancelling Headphones
+#
+# ── '( )' = nhóm điều kiện
+#    'wireless + (mouse | speaker)' {'query_type': <QueryType.SIMPLE: 'simple'>, 'search_mode': <SearchMode.ALL: 'all'>} -> 2 kết quả
+#      • Wireless Gaming Mouse
+#      • Bluetooth Speaker Mini
+#
+# ── Mọi field searchable
+#    'laptop' {} -> 1 kết quả
+#      • Mechanical Keyboard Pro
+#
+# ── search_fields=['title']
+#    'laptop' {'search_fields': ['title']} -> 0 kết quả
+#
+# Đã xoá index tạm 'ai103-adv02-1a2b3c4d'.
+#
+# ── Đọc output ──
+# - Con số sau '->' là số document khớp. Thứ tự các dòng xếp theo điểm BM25, có thể khác khi chạy thật.
+# - ANY ra 4, ALL ra 1 với cùng câu 'wireless headphones'.
+# - 'wireless -bluetooth': ANY ra cả 6 document, ALL chỉ còn 2. Đây là bẫy hay gặp.
+# - 'laptop' không khớp 'laptops', vì analyzer mặc định không đưa từ về dạng gốc. Tìm riêng ở title thì ra 0.

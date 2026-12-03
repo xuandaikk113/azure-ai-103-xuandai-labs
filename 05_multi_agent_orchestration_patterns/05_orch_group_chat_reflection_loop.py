@@ -149,3 +149,14 @@ if __name__ == "__main__":
         asyncio.run(main())
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 05_multi_agent_orchestration_patterns/05_orch_group_chat_reflection_loop.py
+# == Transcript group chat ==
+# The group chat has reached its termination condition.
+#
+# ── Đọc output ──
+# - Đây là output sau khi THÊM selection_func (hoặc orchestrator_agent) vào GroupChatBuilder. Với agent-framework-orchestrations 1.4, code trên dừng ở build():
+#   "[LỖI] ValueError: No orchestrator has been configured. Pass orchestrator_agent, orchestrator, or selection_func to the constructor."
+# - Dù tên mục là "Transcript", mặc định chỉ in 1 câu báo lý do dừng. Muốn thấy từng lượt nói: thêm output_from="all".
+# - Câu này nghĩa là critic đã trả PASS. Nếu hết 6 lượt mà chưa PASS: "The group chat has reached the maximum number of rounds."

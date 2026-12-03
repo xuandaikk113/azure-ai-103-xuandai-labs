@@ -96,3 +96,24 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/04_rag_foundry_iq_agentic_retrieval.py
+# == Trả lời (grounded) ==
+# Thời gian bảo hành tiêu chuẩn là 12 tháng kể từ ngày mua, áp dụng cho lỗi kỹ thuật từ nhà sản xuất [ref_id:0]. Bảo hành không áp dụng cho hư hỏng do rơi vỡ, vào nước hoặc tự ý sửa chữa [ref_id:0].
+#
+# == Nguồn trích dẫn (1) ==
+# {'type': 'searchIndex', 'id': '0', 'activitySource': 1, 'docKey': 'chinh_sach_bao_hanh-0', 'rerankerScore': 2.91, 'sourceData': None}
+#
+# ── Dữ liệu thô (rút gọn) ──
+# result.activity (code có xin nhưng không in):
+# [{"type": "modelQueryPlanning", "id": 0, "inputTokens": 1350, "outputTokens": 90, "elapsedMs": 1100},
+#  {"type": "searchIndex", "id": 1, "knowledgeSourceName": "contoso-policy-source", "count": 1, "elapsedMs": 420,
+#   "searchIndexArguments": {"search": "chính sách bảo hành sản phẩm"}},
+#  {"type": "agenticReasoning", "id": 2, "reasoningTokens": 2100}]
+#
+# ── Đọc output ──
+# - Giả định: KB có 1 knowledge source là index của 06/01b, và KB đặt output mode là answerSynthesis.
+# - Nếu KB để extractiveData, phần trả lời sẽ là các đoạn trích (chuỗi JSON), không phải câu văn do LLM viết.
+# - [ref_id:0] khớp với id='0' ở phần nguồn. activitySource=1 chỉ bước tìm kiếm có id 1 trong activity.
+# - print(reference) in ra dict thô với tên khoá kiểu camelCase của REST. rerankerScore có thang 0-4.

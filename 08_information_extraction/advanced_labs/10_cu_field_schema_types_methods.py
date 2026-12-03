@@ -147,3 +147,28 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/advanced_labs/10_cu_field_schema_types_methods.py
+# Enum ContentFieldType: ['string', 'date', 'time', 'number', 'integer', 'boolean', 'array', 'object', 'json']
+# Enum GenerationMethod: ['generate', 'extract', 'classify']
+# prebuilt-invoice definitions: []
+# Đã tạo analyzer ai103_adv10_invoice_7c4f26
+#   VendorName         [string] = 'Contoso Ltd.'  conf=0.947 source=D(1,0.984,1.575,2.084,1.575,2.084,1.732,
+#   InvoiceDate        [date] = datetime.date(2026, 11, 20)  conf=0.962 source=D(1,6.2,1.575,7.300,1.575,7.300,1.732,6.
+#   IssueTime          [time] = None  conf=None source=None
+#   TotalAmount        [number] = 5637600.0  conf=0.931 source=D(1,6.4,1.575,7.500,1.575,7.500,1.732,6.
+#   LineItemCount      [integer] = 3  conf=0.88 source=D(1,0.984,1.575,2.084,1.575,2.084,1.732,
+#   IsOverOneThousand  [boolean] = True  conf=0.9 source=D(1,6.4,1.575,7.500,1.575,7.500,1.732,6.
+#   Summary            [string] = 'Hoá đơn INV-2026-0042 của Contoso Ltd. cho Fabrikam Inc., tổng 5.637.600 VND.'  conf=0.76 source=D(1,0.984,1.575,2.084,1.575,2.084,1.732,
+#   ExpenseCategory    [string] = 'hardware'  conf=0.92 source=D(1,0.984,1.575,2.084,1.575,2.084,1.732,
+#   LineItems          [array] = [{'type': 'object', 'valueObject': {'Description': {'type': 'string', 'valueString': 'SmartHub X1'}, 'Quantity': {'type': 'number', 'valueNumber': 2}, 'Amount': {'type': 'number', 'valueNumber': 3980000}}}, ... (còn 2 dòng hàng tương tự)]  conf=None source=None
+#   SellerAddress      [object] = {'Street': {'type': 'string', 'valueString': '123 Le Loi, District 1'}, 'City': {'type': 'string', 'valueString': 'Ho Chi Minh City'}}  conf=None source=None
+#   ExtraMetadata      [json] = {'email': 'support@contoso.vn', 'dueDate': '2026-12-20'}  conf=None source=None
+# Đã xoá analyzer tạm.
+#
+# ── Đọc output ──
+# - type quyết định kiểu Python: date -> datetime.date, number -> float, boolean -> True/False.
+# - source 'D(1,x1,y1,...)' = trang 1 + các góc của khung chữ. Lab cắt còn 40 ký tự.
+# - array và object in ra nguyên model lồng nhau; confidence/source nằm ở từng field con (ở đây đã bỏ cho gọn).
+# - IssueTime=None vì hóa đơn không ghi giờ. prebuilt-invoice definitions lấy từ service, có thể không rỗng.

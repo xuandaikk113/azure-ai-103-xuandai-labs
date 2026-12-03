@@ -145,3 +145,30 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/advanced_labs/08_cu_analyze_inputs_location_deployments.py
+# Default model deployments: {'gpt-4.1': 'gpt-4.1', 'text-embedding-3-large': 'text-embedding-3-large'}
+# list_analyzers(): 82 analyzer, vd: ['prebuilt-audio', 'prebuilt-audioSearch', 'prebuilt-bankStatement.us', 'prebuilt-callCenter', 'prebuilt-check.us', 'prebuilt-contract', 'prebuilt-creditCard', 'prebuilt-creditMemo', 'prebuilt-document', 'prebuilt-documentFieldSchema', 'prebuilt-documentFields', 'prebuilt-documentSearch']
+#
+# == begin_analyze_binary ==
+#   operation_id=00000000-0000-0000-0000-000000000000 kind=document markdown[:120]='# Contoso SmartHub X1 - Technical Overview\n\nThe Contoso SmartHub X1 is a central smart-home controller connecting lights'
+#   usage={'documentPagesStandard': 1}
+#
+# == begin_analyze(inputs=[AnalysisInput(data=...)]) ==
+#   pages=1-1
+#
+# == url input == markdown[:80]='# Contoso SmartHub X1 - Technical Overview\n\nThe Contoso SmartHub X1 is a central'
+#
+# Enum ProcessingLocation: ['geography', 'dataZone', 'global']
+#   geography OK · Dữ liệu KHÔNG được rời geography của resource (vd ngân hàng EU, GDPR chặt).
+#   dataZone  OK · Được xử lý trong data zone (vd EU hoặc US) — cân bằng compliance & capacity.
+#   global    OK · MẶC ĐỊNH — xử lý ở bất kỳ đâu, capacity/độ trễ tốt nhất, không ràng buộc residency.
+#
+# == model_deployments override == summary field: ['Summary'] usage.tokens={'gpt-4.1-input': 1840, 'gpt-4.1-output': 62}
+#
+# ── Đọc output ──
+# - Giả sử CU_DOCUMENT_URL là cùng PDF mẫu. Số analyzer (82) và số token là ví dụ.
+# - Default deployments: khóa = TÊN model, giá trị = TÊN deployment của bạn.
+# - usage của prebuilt-layout chỉ có số trang (không dùng LLM); documentSearch có thêm tokens.
+# - content_range='1' là trang 1. geography/dataZone/global là nơi xử lý dữ liệu; vùng không hỗ trợ sẽ in 'lỗi:'.

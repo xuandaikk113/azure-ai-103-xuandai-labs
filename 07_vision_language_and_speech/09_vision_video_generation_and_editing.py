@@ -76,3 +76,14 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/09_vision_video_generation_and_editing.py
+# Video job video_00000000: status=completed
+# Đã tải video: assets\output\video_00000000.mp4
+#
+# ── Đọc output ──
+# - Output trên là kết quả mong muốn khi seconds hợp lệ. Code đang để '5', nhưng SDK chỉ liệt kê '4', '8', '12' nên có thể lỗi 400.
+# - status: queued -> in_progress -> completed hoặc failed. create_and_poll tự chờ đến completed/failed.
+# - File tạo ra: <id>.mp4, 1280x720, dài bằng seconds, vài MB. id thật là chuỗi dài hơn.
+# - Khi chạy còn có DeprecationWarning trên stderr: SDK OpenAI báo Sora API ngừng ngày 24/09/2026.

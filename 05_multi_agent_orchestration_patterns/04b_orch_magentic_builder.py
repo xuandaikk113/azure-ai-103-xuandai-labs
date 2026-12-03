@@ -114,3 +114,14 @@ if __name__ == "__main__":
         asyncio.run(main())
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 05_multi_agent_orchestration_patterns/04b_orch_magentic_builder.py
+# Magentic output: **Bản dịch:** Artificial intelligence is changing the way people work every day.
+# **Tóm tắt:** AI đang thay đổi cách con người làm việc hằng ngày.
+#
+# ── Đọc output ──
+# - Chỉ có MỘT output: câu trả lời cuối do manager viết. Các vòng ở giữa không in ra.
+# - Luồng thường gặp: manager lập kế hoạch -> translator -> summarizer -> manager thấy đủ thì chốt.
+# - Chỉ 2 lượt agent nhưng manager gọi model 6 lần (2 lần lập kế hoạch, 3 lần kiểm tra tiến độ, 1 lần chốt) -> tốn token hơn as_tool.
+# - max_round_count=5 là chặn trên; hết vòng thì workflow dừng dù chưa xong.

@@ -129,3 +129,26 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/advanced_labs/06_di_custom_classifier_split_modes.py
+# Build classifier ai103-adv06-classifier-5723945b với docTypes=['invoice', 'receipt'] (chờ train...)
+#   api_version=2024-11-30 expires=2028-12-03 02:00:00+00:00
+#
+# Enum SplitMode: ['auto', 'none', 'perPage']
+#
+# == split=none · Cả file = 1 tài liệu (mỗi email đính kèm đúng 1 hồ sơ) -> 1 docType cho cả file.
+#   docType=invoice confidence=0.962 pages=[1]
+#
+# == split=perPage · Mỗi trang = 1 tài liệu (scan hàng loạt biên lai 1 trang/biên lai).
+#   docType=invoice confidence=0.957 pages=[1]
+#
+# == split=auto · Service TỰ tìm ranh giới (PDF scan gộp: hoá đơn 2 trang + biên lai 1 trang + ...).
+#   docType=invoice confidence=0.957 pages=[1]
+#
+# Đã xoá classifier tạm: ai103-adv06-classifier-5723945b
+#
+# ── Đọc output ──
+# - Giả sử DOC_TYPES=invoice,receipt. File test có 1 trang nên 3 kiểu split ra gần như giống nhau.
+# - Với file nhiều trang: none = 1 dòng cho cả file; perPage = mỗi trang 1 dòng; auto = service tự gộp trang.
+# - confidence 0-1 là độ chắc về loại tài liệu. Classifier KHÔNG trích xuất field.

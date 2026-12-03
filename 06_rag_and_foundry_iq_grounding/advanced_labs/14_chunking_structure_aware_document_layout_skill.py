@@ -259,3 +259,33 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/14_chunking_structure_aware_document_layout_skill.py
+#
+# ══ MARKDOWN, markdown_header_depth=h3 (mỗi mục heading = 1 chunk, giữ header_1/2/3)
+#    -> 6 chunk
+#    [Employee Handbook] 'This handbook explains the rules that apply to every employee of Contoso Vietnam'
+#    [Employee Handbook > Chapter 1 - Working Hours] 'Office hours are 8:30 to 17:30 from Monday to Friday. Lunch break is one hour.'
+#    [Employee Handbook > Chapter 1 - Working Hours > Remote work] 'Employees may work remotely two days per week after approval from their manager.'
+#    [Employee Handbook > Chapter 2 - Leave > Annual leave] 'Every employee receives 15 days of paid annual leave. Unused days expire on Marc'
+#    [Employee Handbook > Chapter 2 - Leave > Sick leave] 'Sick leave up to 30 days per year is paid when a medical certificate is provided'
+#    [Employee Handbook > Chapter 3 - Equipment] '<table>\n<tr>\n<th>Role</th>\n<th>Laptop</th>\n<th>Monitor</th>\n</tr>\n<tr>\n<td>Engin'
+#
+# ══ MARKDOWN, markdown_header_depth=h1 (mỗi mục heading = 1 chunk, giữ header_1/2/3)
+#    -> 1 chunk
+#    [Employee Handbook] 'This handbook explains the rules that apply to every employee of Contoso Vietnam'
+#
+# ══ TEXT + chunking_properties(characters, 300, overlap 30) + locationMetadata
+#    -> 3 chunk
+#    [-] 'Employee Handbook\nThis handbook explains the rules that apply to every employee '
+#    [-] 'r approval from their manager.\nChapter 2 - Leave\nAnnual leave\nEvery employee rec'
+#    [-] 'dical certificate is provided.\nLong illness\nIllness longer than 30 days follows '
+#
+# Đã xoá datasource 'ai103-adv14-a1b2c3d4-datasource' và container 'ai103-adv14-a1b2c3d4'.
+#
+# ── Đọc output ──
+# - Phần trong [ ] là đường dẫn heading, dùng làm citation. TEXT không có heading nên in [-].
+# - h3: 6 chunk; 'Long illness' (h4) bị gộp vào mục 'Sick leave'. h1: chỉ 1 chunk, các ## nằm trong nội dung.
+# - TEXT cắt theo 300 ký tự, overlap 30, có thể cắt giữa từ; bảng thành chữ thường.
+# - Tên mục không nằm trong chunk ở MARKDOWN; cách xử lý mục chỉ có heading (Chapter 2) và xuống dòng có thể khác khi chạy thật.

@@ -164,3 +164,17 @@ if __name__ == "__main__":
         asyncio.run(main())
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 05_multi_agent_orchestration_patterns/06_orch_workflow_builder_graph.py
+# == DEMO 1 · WorkflowBuilder graph (reflection loop) ==
+# "Lật trang sách, nhấp ngụm yên."
+#
+# == DEMO 2 · GroupChat + TerminationCondition('PASS') ==
+# The group chat has reached its termination condition.
+#
+# ── Đọc output ──
+# - DEMO 1 in bản nháp được critic duyệt, vì chính code gọi yield_output(draft). Các bản bị REVISE không in.
+# - DEMO 2 chỉ in lý do dừng, không in slogan (muốn thấy thì thêm output_from="all").
+# - DEMO 2 ở trên là output sau khi THÊM selection_func (hoặc orchestrator_agent). Hiện code chạy xong DEMO 1 rồi dừng với
+#   "[LỖI] ValueError: No orchestrator has been configured. Pass orchestrator_agent, orchestrator, or selection_func to the constructor."

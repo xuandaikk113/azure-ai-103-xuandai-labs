@@ -203,3 +203,55 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/12_chunking_fixed_size_characters_split_skill.py
+# Văn bản gốc: 1123 ký tự.
+#
+# ══ PAGES 300, overlap 0   — chunk nhỏ, chính xác nhưng dễ mất ngữ cảnh ranh giới
+#    SplitSkill{'text_split_mode': 'TextSplitMode.PAGES', 'maximum_page_length': '300', 'page_overlap_length': '0'}
+#    -> 5 chunk, độ dài: [258, 268, 192, 235, 166]
+#    [0] 'Warranty Policy. All electronics sold by our shop include a twelve mon' ... 'y purchases without it.\nWhat is covered.'
+#    [1] 'Faulty batteries, dead pixels above the manufacturer threshold, broken' ... ' or a better model.\nWhat is not covered.'
+#    [2] 'Water damage, drops, cracked screens, software problems, viruses and c' ... ' the warranty immediately.\nHow to claim.'
+#    [3] 'Open a ticket on our website, attach photos and the invoice, then ship' ... ' seven business days.\nExtended warranty.'
+#    [4] 'You can buy an extra twelve or twenty four months within thirty days o' ... ' can be transferred once to a new owner.'
+#
+# ══ PAGES 300, overlap 45  — ~15% overlap: giữ câu nối giữa 2 chunk (khuyến nghị RAG)
+#    SplitSkill{'text_split_mode': 'TextSplitMode.PAGES', 'maximum_page_length': '300', 'page_overlap_length': '45'}
+#    -> 5 chunk, độ dài: [258, 293, 259, 281, 212]
+#    [0] 'Warranty Policy. All electronics sold by our shop include a twelve mon' ... 'y purchases without it.\nWhat is covered.'
+#    [1] 'verify purchases without it.\nWhat is covered. Faulty batteries, dead p' ... 'lace it with the same or a better model.'
+#    [2] 'e replace it with the same or a better model.\nWhat is not covered. Wat' ... ' the warranty immediately.\nHow to claim.'
+#    [3] ' lose the warranty immediately.\nHow to claim. Open a ticket on our web' ... ' seven business days.\nExtended warranty.'
+#    [4] 'nd is seven business days.\nExtended warranty. You can buy an extra twe' ... ' can be transferred once to a new owner.'
+#
+# ══ PAGES 1000, overlap 100 — chunk lớn: ít chunk, nhiều ngữ cảnh, tốn token prompt
+#    SplitSkill{'text_split_mode': 'TextSplitMode.PAGES', 'maximum_page_length': '1000', 'page_overlap_length': '100'}
+#    -> 2 chunk, độ dài: [956, 267]
+#    [0] 'Warranty Policy. All electronics sold by our shop include a twelve mon' ... ' seven business days.\nExtended warranty.'
+#    [1] 'y the customer; shipping back is free. Typical turnaround is seven bus' ... ' can be transferred once to a new owner.'
+#
+# ══ PAGES 300, maximum_pages_to_take=2 — chỉ cần phần mở đầu (tóm tắt/preview)
+#    SplitSkill{'text_split_mode': 'TextSplitMode.PAGES', 'maximum_page_length': '300', 'maximum_pages_to_take': '2'}
+#    -> 2 chunk, độ dài: [258, 268]
+#    [0] 'Warranty Policy. All electronics sold by our shop include a twelve mon' ... 'y purchases without it.\nWhat is covered.'
+#    [1] 'Faulty batteries, dead pixels above the manufacturer threshold, broken' ... ' or a better model.\nWhat is not covered.'
+#
+# ══ SENTENCES — mỗi câu 1 chunk (FAQ ngắn, trích dẫn chính xác; overlap/length bị bỏ qua)
+#    SplitSkill{'text_split_mode': 'TextSplitMode.SENTENCES'}
+#    -> 17 chunk, độ dài: [16, 94, 64, 64, 16, 146, 100, 20, 104, 73, 13, 110, 62, 42, 18, 81, 84]
+#    [0] 'Warranty Policy.' ... 'Warranty Policy.'
+#    [1] 'All electronics sold by our shop include a twelve month warranty that ' ... 'h warranty that covers hardware defects.'
+#    [2] 'The warranty starts on the delivery date printed on the invoice.' ... 'he delivery date printed on the invoice.'
+#    [3] 'Keep the invoice, because we cannot verify purchases without it.' ... 'e we cannot verify purchases without it.'
+#    [4] 'What is covered.' ... 'What is covered.'
+#    [5] 'Faulty batteries, dead pixels above the manufacturer threshold, broken' ... 's, and motherboard failures are covered.'
+#
+# Đã xoá datasource 'ai103-adv12-a1b2c3d4-datasource' và container 'ai103-adv12-a1b2c3d4'.
+#
+# ── Đọc output ──
+# - Độ dài tính bằng ký tự và <= maximum_page_length; chunk hay ngắn hơn vì skill cố dừng ở cuối câu.
+# - overlap 45: đầu chunk sau lặp lại 45 ký tự cuối chunk trước, có thể bắt đầu giữa từ hoặc câu.
+# - maximum_pages_to_take=2 bỏ hết phần sau; SENTENCES tạo 17 chunk nhưng chỉ in 6 (code giới hạn [:6]).
+# - Ranh giới chunk được mô phỏng bằng Python; SplitSkill thật có thể cắt lệch một chút.

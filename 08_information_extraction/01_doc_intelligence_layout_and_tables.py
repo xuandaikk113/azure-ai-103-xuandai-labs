@@ -92,3 +92,50 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/01_doc_intelligence_layout_and_tables.py
+# Số trang: 1
+#
+# Content (markdown, 400 ký tự đầu):
+#  # Contoso SmartHub X1 - Technical Overview
+#
+# The Contoso SmartHub X1 is a central smart-home controller connecting lights,
+# sensors and cameras through a single app. It supports Wi-Fi 6, Zigbee 3.0 and Matter.
+# This document is sample data for Azure Document Intelligence layout analysis.
+#
+#
+# ## Specifications
+#
+#
+# <table>
+# <tr>
+# <th>Property</th>
+# <th>Value</th>
+# </tr>
+# <tr>
+# <td>Power</td>
+# <td>5V / 2A USB-C</t
+#
+# Số đoạn: 13 (3 đoạn đầu):
+#   [ParagraphRole.TITLE] Contoso SmartHub X1 - Technical Overview
+#   [text] The Contoso SmartHub X1 is a central smart-home controller connecting lights, se
+#   [ParagraphRole.SECTION_HEADING] Specifications
+#
+# Bảng 0: 5 dòng x 2 cột
+#   [0][0] = 'Property'
+#   [0][1] = 'Value'
+#   [1][0] = 'Power'
+#   [1][1] = '5V / 2A USB-C'
+#   [2][0] = 'Memory'
+#   [2][1] = '2 GB RAM, 16 GB storage'
+#   [3][0] = 'Weight'
+#   [3][1] = '180 g'
+#   [4][0] = 'Operating temp'
+#   [4][1] = '0-40 C'
+#
+# ── Đọc output ──
+# - Markdown của DI ghi bảng bằng thẻ HTML <table>. Tiêu đề thành # và ##.
+# - Bảng đánh số dòng/cột từ 0: ô [1][1] là dòng 2, cột 2. Dòng 0 là header.
+# - Vai trò in ra là tên enum (ParagraphRole.TITLE); giá trị trong JSON là 'title'. Đoạn không có vai trò thì code in 'text'.
+# - Nội dung 400 ký tự bị cắt giữa bảng vì lab chỉ in [:400].

@@ -174,3 +174,13 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/03_rag_indexer_skillset_enrichment_ocr.py
+# Index 'ai103-index' (chunk-level) sẵn sàng.
+# Đã tạo indexer. Search tự chạy: OCR+merge+split -> mỗi chunk là 1 document trong index.
+#
+# ── Đọc output ──
+# - Output chỉ báo đã tạo xong. Indexer chạy ngầm, chưa chắc đã nạp xong dữ liệu.
+# - Muốn biết kết quả nạp, xem trạng thái indexer 'ai103-indexer' (success / transientFailure) trên portal.
+# - Index ở đây có key là chunk_id. Nếu tên index đã dùng cho 06/01b (key là id), lệnh tạo sẽ lỗi; hãy dùng tên khác.

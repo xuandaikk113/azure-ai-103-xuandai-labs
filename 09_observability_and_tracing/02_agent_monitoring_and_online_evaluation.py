@@ -75,3 +75,16 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 09_observability_and_tracing/02_agent_monitoring_and_online_evaluation.py
+# == Online evaluation + error analysis ==
+# [0] relevance={'relevance': 4.0, 'relevance_score': 4.0, 'relevance_passed': True, 'relevance_result': 'pass', 'relevance_reason': 'Câu trả lời nêu đúng Hà Nội, đúng trọng tâm câu hỏi.', 'relevance_status': 'completed', 'relevance_threshold': 3, 'relevance_properties': {'prompt_tokens': 2078, 'completion_tokens': 26, 'total_tokens': 2104, 'finish_reason': 'stop', 'model': 'gpt-4.1-mini-2025-04-14', 'sample_input': '...', 'sample_output': '...'}}, groundedness={'groundedness': 5.0, 'groundedness_score': 5.0, 'groundedness_passed': True, 'groundedness_result': 'pass', 'groundedness_reason': "Let's think step by step: Câu trả lời khớp hoàn toàn với ngữ cảnh.", 'groundedness_status': 'completed', 'groundedness_threshold': 3, 'groundedness_properties': {'prompt_tokens': 1589, 'completion_tokens': 22, 'total_tokens': 1611, 'finish_reason': 'stop', 'model': 'gpt-4.1-mini-2025-04-14', 'sample_input': '...', 'sample_output': '...'}}
+# [1] relevance={'relevance': 4.0, 'relevance_score': 4.0, 'relevance_passed': True, 'relevance_result': 'pass', 'relevance_reason': 'Câu trả lời nêu giá của sản phẩm X, đúng điều được hỏi.', 'relevance_status': 'completed', 'relevance_threshold': 3, 'relevance_properties': {'prompt_tokens': 2081, 'completion_tokens': 27, 'total_tokens': 2108, 'finish_reason': 'stop', 'model': 'gpt-4.1-mini-2025-04-14', 'sample_input': '...', 'sample_output': '...'}}, groundedness={'groundedness': 2.0, 'groundedness_score': 2.0, 'groundedness_passed': False, 'groundedness_result': 'fail', 'groundedness_reason': "Let's think step by step: Ngữ cảnh ghi 100k nhưng câu trả lời ghi 999k.", 'groundedness_status': 'completed', 'groundedness_threshold': 3, 'groundedness_properties': {'prompt_tokens': 1591, 'completion_tokens': 23, 'total_tokens': 1614, 'finish_reason': 'stop', 'model': 'gpt-4.1-mini-2025-04-14', 'sample_input': '...', 'sample_output': '...'}}
+#     ⚠ CẢNH BÁO: groundedness thấp -> cần điều tra (có thể 'bịa').
+#
+# ── Đọc output ──
+# - sample_input/sample_output đã rút gọn thành '...'; khi chạy thật là chuỗi JSON dài. Mỗi mẫu in trên MỘT dòng.
+# - Điểm từ 1 đến 5, càng cao càng tốt. Điểm >= threshold (3) thì result = 'pass'.
+# - Mẫu [1]: relevance cao (trả lời đúng câu hỏi về giá) nhưng groundedness thấp (999k trái với ngữ cảnh 100k). Đúng chủ đề chưa chắc đúng sự thật.
+# - Dòng ⚠ chỉ hiện khi groundedness < 3.

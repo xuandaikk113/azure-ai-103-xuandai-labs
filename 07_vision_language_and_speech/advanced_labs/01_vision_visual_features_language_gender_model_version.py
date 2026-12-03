@@ -175,3 +175,47 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/01_vision_visual_features_language_gender_model_version.py
+# == PHẦN 1: 7 VisualFeatures, gọi riêng từng cái ==
+# - caption         [KHÔNG toạ độ] -> 'a cartoon house with a tree and a sun' (conf=0.78)
+#     tình huống: Alt-text 1 câu cho ảnh sản phẩm (accessibility)
+# - denseCaptions   [CÓ bounding_box] -> 5 vùng, vd 'a cartoon house with a tree and a sun'
+#     tình huống: Mô tả TỪNG vùng ảnh cho người khiếm thị (tối đa ~10 vùng)
+# - tags            [KHÔNG toạ độ] -> cartoon, house, text, sky, illustration, grass
+#     tình huống: Gắn nhãn để tìm kiếm/lọc thư viện ảnh
+# - objects         [CÓ bounding_box] -> house
+#     tình huống: Đếm sản phẩm trên kệ, biết vị trí từng vật
+# - read            [CÓ bounding_polygon (line + word)] -> XuanDai Labs - AI-103 Demo | Hello Azure Vision
+#     tình huống: OCR biển số/nhãn chai/biển hiệu (đồng bộ, 1 call)
+# - smartCrops      [CÓ bounding_box (vùng cắt)] -> tỉ lệ tự chọn=1.33, box={'x': 0, 'y': 0, 'w': 1021, 'h': 768}
+#     tình huống: Tạo thumbnail giữ chủ thể (xem lab ADV-02)
+# - people          [CÓ bounding_box] -> 0 người (conf>0.5) / 2 ứng viên
+#     tình huống: Đếm người ra vào (KHÔNG nhận diện danh tính/tuổi/giới)
+#
+# == PHẦN 2: gender_neutral_caption ==
+#   gender_neutral_caption=False -> a cartoon house with a tree and a sun
+#   gender_neutral_caption=True  -> a cartoon house with a tree and a sun
+#
+# == PHẦN 3: language ==
+#   language=en features=['tags', 'caption'] -> tags: cartoon, house, text, sky, illustration | caption: a cartoon house with a tree and a sun
+#   language=es features=['tags'] -> tags: dibujos animados, casa, texto, cielo, ilustración | caption: -
+#   language=es features=['caption'] -> LỖI (đúng kỳ vọng nếu feature không hỗ trợ): (InvalidRequest) The input language is not supported for the requested feature.
+# Code: InvalidRequest
+# Message: The input language is not supported for the requested feature.
+#
+# == PHẦN 4: model_version ==
+#   model_version=latest      -> service dùng model 2023-10-01
+#   model_version=2023-10-01  -> service dùng model 2023-10-01
+#   model_version=1999-01-01  -> LỖI: (InvalidRequest) Model version '1999-01-01' is not supported.
+# Code: InvalidRequest
+# Message: Model version '1999-01-01' is not supported.
+#
+# (analyze_from_url: dùng khi ảnh có URL public/SAS — cùng tham số với analyze)
+#
+# ── Đọc output ──
+# - Nhìn phần trong [...]: caption và tags KHÔNG có tọa độ, 5 feature còn lại CÓ.
+# - gender_neutral_caption ở đây cho kết quả giống nhau vì ảnh mẫu không có người. Ảnh có người: 'a man ...' đổi thành 'a person ...'.
+# - language=es: tags chạy được, caption thì lỗi. Câu chữ lỗi thật có thể khác; error.message in kèm 2 dòng Code/Message.
+# - people: có 2 ứng viên điểm rất thấp nhưng 0 người đạt > 0.5. Luôn lọc theo confidence.

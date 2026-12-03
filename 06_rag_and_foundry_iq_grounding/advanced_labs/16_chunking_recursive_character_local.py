@@ -107,3 +107,32 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (chạy thật, offline) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/16_chunking_recursive_character_local.py
+# Văn bản gốc 533 ký tự.
+#
+# ══ RECURSIVE chunk_size=400 -> 2 chunk
+#    (301) '# Return Policy\n\nYou can return any product within 30 days of delivery. The product must b'
+#    (230) '## Refunds\nRefunds go back to the original payment method within 5 business days. Bank tra'
+#
+# ══ RECURSIVE chunk_size=150 -> 6 chunk
+#    (112) '# Return Policy\n\nYou can return any product within 30 days of delivery. The product must b'
+#    ( 10) '## Laptops'
+#    (102) 'Laptops must be returned unopened. Opened laptops are only accepted when they are defectiv'
+#    ( 72) 'A technician checks every returned laptop before the refund is approved.'
+#    (142) '## Refunds\nRefunds go back to the original payment method within 5 business days. Bank tra'
+#    ( 86) '## Exceptions\nSoftware licenses, gift cards and personalized items cannot be returned.'
+#
+# ══ SLIDING WINDOW 150 / overlap 30 -> 5 chunk (chú ý: cắt giữa từ/câu)
+#    (150) '# Return Policy\n\nYou can return any product within 30 days of delivery. The product must b'
+#    (150) 'tops\nLaptops must be returned unopened. Opened laptops are only accepted when they are def'
+#    (150) 'n checks every returned laptop before the refund is approved.\n\n## Refunds\nRefunds go back '
+#    (150) ' within 5 business days. Bank transfers can take up to 10 days depending on the bank.\n\n## '
+#    ( 53) 'gift cards and personalized items cannot be returned.'
+#
+# ── Đọc output ──
+# - Số trong ngoặc là độ dài chunk (ký tự); luôn <= chunk_size.
+# - RECURSIVE giữ trọn đoạn/câu nên chunk dài ngắn khác nhau; chunk quá dài mới bị cắt sâu hơn.
+# - SLIDING WINDOW bước 120 (150 - 30), cắt giữa từ: 'tops' là đuôi của 'Laptops'.
+# - Chữ in ra bị cắt ở 90 ký tự, chunk thật dài hơn.

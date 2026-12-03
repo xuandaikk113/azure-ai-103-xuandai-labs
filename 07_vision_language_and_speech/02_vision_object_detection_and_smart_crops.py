@@ -104,3 +104,19 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/02_vision_object_detection_and_smart_crops.py
+# Objects:
+#   - house tại (x=340, y=250, w=301, h=311)
+# Số người phát hiện: 2
+# Smart crop tỉ lệ 1.0: {'x': 110, 'y': 0, 'w': 768, 'h': 768}
+#     -> đã lưu assets\sample_image_crop_1.0.jpg
+# Smart crop tỉ lệ 1.78: {'x': 0, 'y': 193, 'w': 1024, 'h': 575}
+#     -> đã lưu assets\sample_image_crop_1.78.jpg
+#
+# ── Đọc output ──
+# - Ảnh mẫu không có người nhưng vẫn có thể in số > 0: list gồm cả ứng viên có confidence rất thấp. Muốn đếm đúng phải lọc, vd confidence > 0.5.
+# - Hộp smart crop in dạng dict: khóa là 'w', 'h' (trong code thì gọi .width, .height).
+# - Tạo 2 file JPG trong assets: 768x768 và 1024x575, mỗi file vài chục KB. Service chỉ trả tọa độ; Pillow mới là thứ cắt ảnh.
+# - Hộp thật có thể nhỏ hơn và lệch chỗ khác; chỉ cần đúng tỉ lệ rộng/cao đã yêu cầu.

@@ -237,3 +237,98 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/06_vector_query_knn_exhaustive_weight_filter_mode.py
+# Đã tạo index tạm 'ai103-adv06-1a2b3c4d'.
+#
+# ── k_nearest_neighbors=1 (top=10 nhưng chỉ có K hit vector)
+#    -> 1 kết quả
+#      • Gaming Headset 7.1 ($90, score=0.991)
+#
+# ── k_nearest_neighbors=3 (top=10 nhưng chỉ có K hit vector)
+#    -> 3 kết quả
+#      • Gaming Headset 7.1 ($90, score=0.991)
+#      • Gaming Laptop X15 ($1500, score=0.781)
+#      • Noise Cancelling Headphones ($300, score=0.758)
+#
+# ── k_nearest_neighbors=8 (top=10 nhưng chỉ có K hit vector)
+#    -> 8 kết quả
+#      • Gaming Headset 7.1 ($90, score=0.991)
+#      • Gaming Laptop X15 ($1500, score=0.781)
+#      • Noise Cancelling Headphones ($300, score=0.758)
+#      • Mechanical Keyboard Pro ($120, score=0.723)
+#      • Bluetooth Speaker Mini ($60, score=0.667)
+#      • Hiking GPS Watch ($250, score=0.519)
+#      • Office Monitor 27 ($400, score=0.519)
+#      • Business Ultrabook Air ($1100, score=0.519)
+#
+# ── exhaustive=False (ANN HNSW, mặc định)
+#    -> 3 kết quả
+#      • Gaming Headset 7.1 ($90, score=0.991)
+#      • Gaming Laptop X15 ($1500, score=0.781)
+#      • Noise Cancelling Headphones ($300, score=0.758)
+#
+# ── exhaustive=True (quét toàn bộ, chính xác 100%, chậm hơn)
+#    -> 3 kết quả
+#      • Gaming Headset 7.1 ($90, score=0.991)
+#      • Gaming Laptop X15 ($1500, score=0.781)
+#      • Noise Cancelling Headphones ($300, score=0.758)
+#
+# ── Field dùng thuật toán exhaustiveKnn (luôn brute-force)
+#    -> 3 kết quả
+#      • Gaming Headset 7.1 ($90, score=0.991)
+#      • Gaming Laptop X15 ($1500, score=0.781)
+#      • Noise Cancelling Headphones ($300, score=0.758)
+#
+# ── fields='vector_hnsw,vector_exhaustive' (chuỗi phân cách dấu phẩy)
+#    -> 3 kết quả
+#      • Gaming Headset 7.1 ($90, score=0.033)
+#      • Gaming Laptop X15 ($1500, score=0.033)
+#      • Noise Cancelling Headphones ($300, score=0.032)
+#
+# ── 2 vector query: gaming weight=2.0 + outdoor weight=0.5
+#    -> 6 kết quả
+#      • Gaming Headset 7.1 ($90, score=0.041)
+#      • Noise Cancelling Headphones ($300, score=0.040)
+#      • Gaming Laptop X15 ($1500, score=0.033)
+#      • Mechanical Keyboard Pro ($120, score=0.032)
+#      • Hiking GPS Watch ($250, score=0.008)
+#      • Bluetooth Speaker Mini ($60, score=0.008)
+#
+# ── Đảo trọng số: gaming weight=0.5 + outdoor weight=2.0
+#    -> 6 kết quả
+#      • Noise Cancelling Headphones ($300, score=0.040)
+#      • Gaming Headset 7.1 ($90, score=0.040)
+#      • Hiking GPS Watch ($250, score=0.033)
+#      • Bluetooth Speaker Mini ($60, score=0.033)
+#      • Gaming Laptop X15 ($1500, score=0.008)
+#      • Mechanical Keyboard Pro ($120, score=0.008)
+#
+# ── PRE_FILTER + price lt 100 (luôn đủ K, chính xác, mặc định)
+#    -> 2 kết quả
+#      • Gaming Headset 7.1 ($90, score=0.991)
+#      • Bluetooth Speaker Mini ($60, score=0.667)
+#
+# ── POST_FILTER + price lt 100 (nhanh hơn khi filter ít loại bỏ, nhưng THIẾU kết quả)
+#    -> 1 kết quả
+#      • Gaming Headset 7.1 ($90, score=0.991)
+#
+# ── oversampling=4.0 trên field NÉN (ghi đè default_oversampling=2.0)
+#    -> 3 kết quả
+#      • Gaming Headset 7.1 ($90, score=0.991)
+#      • Gaming Laptop X15 ($1500, score=0.781)
+#      • Noise Cancelling Headphones ($300, score=0.758)
+#
+# ── BẪY: oversampling trên field KHÔNG nén -> lỗi 400
+#    [LỖI] HttpResponseError: (InvalidRequestParameter) The 'oversampling' parameter cannot be used with vector field 'vector_hnsw' because no compression with rescoring is configured for this field.
+# Code: InvalidRequestParameter
+# Message: The 'oversa
+#
+# Đã xoá index tạm 'ai103-adv06-1a2b3c4d'.
+#
+# ── Đọc output ──
+# - score vector = 1 / (2 - cosine). Càng gần 1 càng giống. Các điểm này tính từ vector đồ chơi trong code.
+# - Một vector trên nhiều field, hoặc nhiều vector: điểm đổi thành RRF (khoảng 0.01-0.05). Đừng so với 0.991.
+# - PRE_FILTER đủ 2 kết quả. POST_FILTER còn 1, vì laptop $1500 đã chiếm một chỗ trong K=2 rồi mới bị lọc.
+# - Dữ liệu chỉ có 8 vector nên HNSW và exhaustive cho kết quả giống nhau. Lỗi 400 ở cuối là mong đợi, câu chữ thật có thể khác; các dòng sau là phần còn lại của thông báo.

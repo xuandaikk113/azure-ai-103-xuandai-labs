@@ -211,3 +211,151 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/04_filter_facets_orderby_select_paging.py
+# Đã tạo index tạm 'ai103-adv04-1a2b3c4d'.
+#
+# ── So sánh eq/ne/gt/ge/lt/le + and/or: laptop dưới 1200$
+#    {'filter': "category eq 'Laptop' and price lt 1200"}
+#    • Business Ultrabook Air | Laptop | price=1100.0 | rating=4.3
+#
+# ── not + boolean: hàng HẾT hàng
+#    {'filter': 'not in_stock'}
+#    • Business Ultrabook Air | Laptop | price=1100.0 | rating=4.3
+#
+# ── search.in: nhiều giá trị (nhanh hơn chuỗi 'or' dài)
+#    {'filter': "search.in(category, 'Audio,Accessory')"}
+#    • Wireless Noise Cancelling Headphones | Audio | price=300.0 | rating=4.8
+#    • Bluetooth Speaker Mini | Audio | price=60.0 | rating=4.0
+#    • Mechanical Keyboard Pro | Accessory | price=120.0 | rating=4.7
+#    • Refurbished Gaming Mouse | Accessory | price=25.0 | rating=None
+#
+# ── search.in với delimiter tuỳ chọn ('|')
+#    {'filter': "search.in(category, 'Audio|Laptop', '|')"}
+#    • Gaming Laptop X15 | Laptop | price=1500.0 | rating=4.6
+#    • Business Ultrabook Air | Laptop | price=1100.0 | rating=4.3
+#    • Wireless Noise Cancelling Headphones | Audio | price=300.0 | rating=4.8
+#    • Bluetooth Speaker Mini | Audio | price=60.0 | rating=4.0
+#
+# ── Collection any(): sản phẩm có tag 'gaming'
+#    {'filter': "tags/any(tag: tag eq 'gaming')"}
+#    • Gaming Laptop X15 | Laptop | price=1500.0 | rating=4.6
+#    • Mechanical Keyboard Pro | Accessory | price=120.0 | rating=4.7
+#    • Refurbished Gaming Mouse | Accessory | price=25.0 | rating=None
+#
+# ── Collection all(): KHÔNG có tag nào là 'refurbished'
+#    {'filter': "tags/all(tag: tag ne 'refurbished')"}
+#    • Gaming Laptop X15 | Laptop | price=1500.0 | rating=4.6
+#    • Business Ultrabook Air | Laptop | price=1100.0 | rating=4.3
+#    • Wireless Noise Cancelling Headphones | Audio | price=300.0 | rating=4.8
+# ... (còn 2 dòng tương tự)
+#
+# ── DateTimeOffset: hàng ra mắt từ 2026
+#    {'filter': 'released ge 2026-01-01T00:00:00Z'}
+#    • Gaming Laptop X15 | Laptop | price=1500.0 | rating=4.6
+#    • Wireless Noise Cancelling Headphones | Audio | price=300.0 | rating=4.8
+#
+# ── null: sản phẩm CHƯA có đánh giá
+#    {'filter': 'rating eq null'}
+#    • Refurbished Gaming Mouse | Accessory | price=25.0 | rating=None
+#
+# ── geo.distance (km): cửa hàng trong bán kính 10km quanh khách
+#    {'filter': "geo.distance(store_location, geography'POINT(106.70 10.77)') le 10"}
+#    • Gaming Laptop X15 | Laptop | price=1500.0 | rating=4.6
+#    • Wireless Noise Cancelling Headphones | Audio | price=300.0 | rating=4.8
+#    • Mechanical Keyboard Pro | Accessory | price=120.0 | rating=4.7
+#
+# ── search.ismatch: full-text BÊN TRONG filter (kết hợp or với điều kiện khác)
+#    {'filter': "search.ismatch('wireless', 'title') or price lt 50"}
+#    • Wireless Noise Cancelling Headphones | Audio | price=300.0 | rating=4.8
+#    • Refurbished Gaming Mouse | Accessory | price=25.0 | rating=None
+#
+# ── Field hidden vẫn LỌC được (margin nội bộ) nhưng không trả về
+#    {'filter': 'cost_price lt 100'}
+#    • Bluetooth Speaker Mini | Audio | price=60.0 | rating=4.0
+#    • Mechanical Keyboard Pro | Accessory | price=120.0 | rating=4.7
+#    • Refurbished Gaming Mouse | Accessory | price=25.0 | rating=None
+#
+# ── Facet đơn giản (mặc định top 10, sort theo count)
+#    {'facets': ['category', 'tags'], 'top': 0}
+#    facet[category]: [{'count': 2, 'value': 'Accessory'}, {'count': 2, 'value': 'Audio'}, {'count': 2, 'value': 'Laptop'}]
+#    facet[tags]: [{'count': 3, 'value': 'gaming'}, {'count': 2, 'value': 'rgb'}, {'count': 2, 'value': 'wireless'}, {'count': 1, 'value': 'business'}, {'count': 1, 'value': 'lightweight'}, {'count': 1, 'value': 'noise-cancelling'}, {'count': 1, 'value': 'outdoor'}, {'count': 1, 'value': 'refurbished'}]
+#
+# ── Facet count + sort theo giá trị
+#    {'facets': ['tags,count:3,sort:value'], 'top': 0}
+#    facet[tags]: [{'count': 1, 'value': 'business'}, {'count': 3, 'value': 'gaming'}, {'count': 1, 'value': 'lightweight'}]
+#
+# ── Facet số: interval (khoảng giá 500$)
+#    {'facets': ['price,interval:500'], 'top': 0}
+#    facet[price]: [{'count': 4, 'value': 0.0}, {'count': 1, 'value': 1000.0}, {'count': 1, 'value': 1500.0}]
+#
+# ── Facet số: values (mốc tuỳ chọn 100|500|1000)
+#    {'facets': ['price,values:100|500|1000'], 'top': 0}
+#    facet[price]: [{'count': 2, 'to': 100.0}, {'count': 2, 'from': 100.0, 'to': 500.0}, {'count': 0, 'from': 500.0, 'to': 1000.0}, {'count': 2, 'from': 1000.0}]
+#
+# ── Facet ngày: interval:year
+#    {'facets': ['released,interval:year'], 'top': 0}
+#    facet[released]: [{'count': 1, 'value': '2023-01-01T00:00:00Z'}, {'count': 1, 'value': '2024-01-01T00:00:00Z'}, {'count': 2, 'value': '2025-01-01T00:00:00Z'}, {'count': 2, 'value': '2026-01-01T00:00:00Z'}]
+#
+# ── Sắp theo giá tăng dần
+#    {'order_by': ['price asc'], 'select': ['title', 'price']}
+#    • Refurbished Gaming Mouse | None | price=25.0 | rating=None
+#    • Bluetooth Speaker Mini | None | price=60.0 | rating=None
+#    • Mechanical Keyboard Pro | None | price=120.0 | rating=None
+# ... (còn 3 dòng tương tự)
+#
+# ── Nhiều khoá: rating giảm dần rồi giá tăng dần
+#    {'order_by': ['rating desc', 'price asc'], 'select': ['title', 'rating', 'price']}
+#    • Wireless Noise Cancelling Headphones | None | price=300.0 | rating=4.8
+#    • Mechanical Keyboard Pro | None | price=120.0 | rating=4.7
+#    • Gaming Laptop X15 | None | price=1500.0 | rating=4.6
+#    • Business Ultrabook Air | None | price=1100.0 | rating=4.3
+#    • Bluetooth Speaker Mini | None | price=60.0 | rating=4.0
+#    • Refurbished Gaming Mouse | None | price=25.0 | rating=None
+#
+# ── Theo khoảng cách tới khách (gần nhất trước)
+#    {'order_by': ["geo.distance(store_location, geography'POINT(106.70 10.77)') asc"], 'select': ['title']}
+#    • Gaming Laptop X15 | None | price=None | rating=None
+#    • Mechanical Keyboard Pro | None | price=None | rating=None
+#    • Wireless Noise Cancelling Headphones | None | price=None | rating=None
+#    • Bluetooth Speaker Mini | None | price=None | rating=None
+#    • Refurbished Gaming Mouse | None | price=None | rating=None
+#    • Business Ultrabook Air | None | price=None | rating=None
+#
+# ── search.score() rồi tie-break theo giá
+#    {'search_text': 'gaming', 'order_by': ['search.score() desc', 'price asc']}
+#    • Refurbished Gaming Mouse | Accessory | price=25.0 | rating=None
+#    • Gaming Laptop X15 | Laptop | price=1500.0 | rating=4.6
+#
+# ── select: chỉ trả 2 field (payload nhỏ cho UI mobile)
+#    {'select': ['title', 'price'], 'top': 3}
+#    • Gaming Laptop X15 | None | price=1500.0 | rating=None
+#    • Business Ultrabook Air | None | price=1100.0 | rating=None
+#    • Wireless Noise Cancelling Headphones | None | price=300.0 | rating=None
+#
+# ── Trang 1: top=2 skip=0 + include_total_count
+#    {'order_by': ['price desc'], 'top': 2, 'skip': 0, 'include_total_count': True}
+#    • Gaming Laptop X15 | Laptop | price=1500.0 | rating=4.6
+#    • Business Ultrabook Air | Laptop | price=1100.0 | rating=4.3
+#    get_count() = 6  (tổng số khớp, GẦN ĐÚNG)
+#
+# ── Trang 2: top=2 skip=2
+#    {'order_by': ['price desc'], 'top': 2, 'skip': 2}
+#    • Wireless Noise Cancelling Headphones | Audio | price=300.0 | rating=4.8
+#    • Mechanical Keyboard Pro | Accessory | price=120.0 | rating=4.7
+#
+# ── BẪY: filter trên 'title' (searchable, không filterable) -> lỗi 400
+#    {'filter': "title eq 'Gaming Laptop X15'"}
+#    [LỖI] HttpResponseError: (InvalidRequestParameter) Invalid expression: 'title' is not a filterable field. Only filterable fields can be used in filter expressions.
+# Parameter name: $filter
+# Code: InvalidRequestParameter
+# Messag
+#
+# Đã xoá index tạm 'ai103-adv04-1a2b3c4d'.
+#
+# ── Đọc output ──
+# - filter chỉ chọn document, không chấm điểm. Không có order_by thì thứ tự các dòng có thể khác.
+# - None ở category / rating trong phần select nghĩa là field không được trả về, không phải dữ liệu bị thiếu. Riêng chuột Refurbished thật sự có rating=None.
+# - Facet: count là số document trong nhóm. Với interval, value là mốc đầu khoảng: 500.0 không có document nên mẫu này bỏ qua. 'to' không gồm mốc cuối, 'from' gồm mốc đầu.
+# - get_count() = 6 là tổng khớp, không phải số dòng của trang (top=2). Dòng lỗi bị cắt ở 200 ký tự nên kết thúc giữa từ.

@@ -94,3 +94,19 @@ if __name__ == "__main__":
         asyncio.run(main())
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 05_multi_agent_orchestration_patterns/03_orch_handoff_routing_agents.py
+# No handoff configuration found for agent 'technical'. This agent will not be able to hand off to any other agents and your workflow may get stuck.
+# No handoff configuration found for agent 'billing'. This agent will not be able to hand off to any other agents and your workflow may get stuck.
+# == Kết quả (sau handoff) ==
+#
+# Rất xin lỗi bạn về sự cố này. Bạn vui lòng gửi mã đơn hàng để mình kiểm tra và hoàn lại khoản bị trừ trùng.
+#
+# ── Đọc output ──
+# - Đây là output MONG MUỐN. Với agent-framework-core 1.26, code trên dừng ở build():
+#   "[LỖI] ValueError: Handoff workflows require all participant agents to have 'require_per_service_call_history_persistence=True'...".
+#   Phải đặt cờ này khi tạo từng Agent thì mới ra output như trên.
+# - Hai dòng đầu là cảnh báo (stderr): technical và billing không có đường chuyển tiếp. Bài này cố ý như vậy.
+# - Dòng trống là lượt của triage: nó chỉ gọi tool handoff_to_billing, không có chữ nào.
+# - Chuyện trừ tiền là thanh toán nên billing trả lời; technical không chạy.

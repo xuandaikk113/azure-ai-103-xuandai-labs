@@ -210,3 +210,36 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/13_chunking_fixed_size_tokens_preview_rest.py
+# Văn bản gốc: 1708 ký tự. Gợi ý: đếm token cục bộ bằng tiktoken (uv add tiktoken).
+#
+# ══ characters 300 / overlap 30 (so sánh: đơn vị KÝ TỰ)
+#    -> 7 chunk; độ dài (ký tự): [204, 253, 268, 284, 288, 295, 296]
+#    (cùng 128 token nhưng đoạn tiếng Việt có dấu ngắn hơn về ký tự -> tốn token hơn)
+#    • '[START] Chính sách bảo hành: mọi thiết bị điện tử được bảo hành 12 tháng cho lỗi phần cứng'
+#    • 'warranty for hardware defects. Water damage, drops, cracked screens and software problems '
+#    • 'nh 12 tháng cho lỗi phần cứng. Không bảo hành khi vào nước, rơi vỡ, nứt màn hình hoặc lỗi '
+#
+# ══ azureOpenAITokens 128 / overlap 16, cl100k_base
+#    -> 5 chunk; độ dài (ký tự): [331, 394, 398, 415, 426]
+#    (cùng 128 token nhưng đoạn tiếng Việt có dấu ngắn hơn về ký tự -> tốn token hơn)
+#    • '[START] Chính sách bảo hành: mọi thiết bị điện tử được bảo hành 12 tháng cho lỗi phần cứng'
+#    • 'tos and the invoice, then ship the device to the service center. [START] Chính sách bảo hà'
+#    • 'e, drops, cracked screens and software problems are not covered. To claim, open a ticket w'
+#
+# ══ azureOpenAITokens 128 + allowedSpecialTokens [START]/[END] (giữ nguyên marker)
+#    -> 5 chunk; độ dài (ký tự): [331, 394, 398, 415, 426]
+#    (cùng 128 token nhưng đoạn tiếng Việt có dấu ngắn hơn về ký tự -> tốn token hơn)
+#    • '[START] Chính sách bảo hành: mọi thiết bị điện tử được bảo hành 12 tháng cho lỗi phần cứng'
+#    • 'tos and the invoice, then ship the device to the service center. [START] Chính sách bảo hà'
+#    • 'e, drops, cracked screens and software problems are not covered. To claim, open a ticket w'
+#
+# Đã xoá datasource 'ai103-adv13-a1b2c3d4-datasource' và container 'ai103-adv13-a1b2c3d4'.
+#
+# ── Đọc output ──
+# - Dòng '(cùng 128 token...)' là chữ cố định: nó in ở cả cấu hình characters, khi đó hãy bỏ qua.
+# - characters: mỗi chunk <= 300 ký tự. azureOpenAITokens: mỗi chunk <= 128 token, số ký tự thay đổi theo ngôn ngữ.
+# - allowedSpecialTokens coi [START]/[END] là 1 token liền, ở văn bản ngắn này kết quả gần như không đổi.
+# - Số chunk theo token là ước lượng (không có tiktoken khi soạn); thứ tự chunk khi search '*' không cố định.

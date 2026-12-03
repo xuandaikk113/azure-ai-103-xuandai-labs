@@ -121,3 +121,33 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/02_vision_smart_crops_aspect_ratios_and_image_input.py
+# Ảnh gốc 1024x768px, 0.04 MB (hợp lệ: >50x50, <16000x16000, <20 MB) -> OK
+#
+# -- smart_crops_aspect_ratios=None | Không biết khung hiển thị -> để service tự chọn tỉ lệ đẹp nhất
+#    tỉ lệ 1.33: box=(0,0,1021,768) -> assets\output\advanced_crop_1.33.jpg
+#
+# -- smart_crops_aspect_ratios=[1.0] | Avatar/thumbnail vuông trên mạng xã hội
+#    tỉ lệ 1.0: box=(110,0,768,768) -> assets\output\advanced_crop_1.0.jpg
+#
+# -- smart_crops_aspect_ratios=[0.75, 1.0, 1.33, 1.78] | 1 ảnh gốc -> nhiều khung: dọc 3:4, vuông, 4:3, banner 16:9
+#    tỉ lệ 0.75: box=(206,0,576,768) -> assets\output\advanced_crop_0.75.jpg
+#    tỉ lệ 1.0: box=(110,0,768,768) -> assets\output\advanced_crop_1.0.jpg
+#    tỉ lệ 1.33: box=(0,0,1021,768) -> assets\output\advanced_crop_1.33.jpg
+#    tỉ lệ 1.78: box=(0,193,1024,575) -> assets\output\advanced_crop_1.78.jpg
+#
+# -- smart_crops_aspect_ratios=[0.5] | Story dọc 9:16 (0.56) -> NGOÀI dải [0.75, 1.8] -> kỳ vọng lỗi
+#    LỖI: (InvalidRequest) The value of parameter smartcrops-aspect-ratios must be between 0.75 and 1.8 (inclusive).
+# Code: InvalidRequest
+# Message: The value of parameter smartcrops-aspect-ratios must be between 0.75 and 1.8 (inclusive).
+#
+# -- Có tỉ lệ nhưng thiếu SMART_CROPS trong visual_features:
+#    smart_crops = None (không sinh crop)
+#
+# ── Đọc output ──
+# - Tỉ lệ = rộng / cao. Ví dụ 576/768 = 0.75. Hộp là (x, y, rộng, cao) tính bằng pixel.
+# - None -> service tự chọn 1 tỉ lệ. Truyền 4 tỉ lệ -> 4 hộp. 0.5 nằm ngoài [0.75, 1.8] -> lỗi.
+# - File tạo ra: 4 ảnh JPG trong assets/output (mỗi file vài chục KB). Tỉ lệ trùng thì file sau ghi đè file trước.
+# - Dòng đầu (kích thước ảnh, dung lượng) tính tại máy, là số thật. Hộp thật có thể nhỏ hơn hoặc lệch chỗ khác.

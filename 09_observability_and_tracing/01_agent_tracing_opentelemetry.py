@@ -78,3 +78,31 @@ if __name__ == "__main__":
         asyncio.run(main())
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 09_observability_and_tracing/01_agent_tracing_opentelemetry.py
+# Trả lời: Observability là khả năng hiểu hệ thống đang chạy ra sao bên trong nhờ log, metric và trace mà nó phát ra.
+#
+# Trace đã gửi lên Application Insights: xem token, latency, tool calls, safety signals.
+#
+# ── Dữ liệu thô (rút gọn): 2 span gửi lên Application Insights ──
+# invoke_agent ai103-traced-agent            (span cha)
+#   gen_ai.operation.name       = invoke_agent
+#   gen_ai.agent.name           = ai103-traced-agent
+#   gen_ai.provider.name        = microsoft.agent_framework
+#   gen_ai.usage.input_tokens   = 42
+#   gen_ai.usage.output_tokens  = 33
+# chat gpt-4.1-mini                          (span con)
+#   gen_ai.operation.name          = chat
+#   gen_ai.provider.name           = azure.ai.foundry
+#   gen_ai.request.model           = gpt-4.1-mini
+#   gen_ai.response.finish_reasons = ["stop"]
+#   gen_ai.usage.input_tokens      = 42
+#   gen_ai.usage.output_tokens     = 33
+#   gen_ai.input.messages          = [{"role": "user", "parts": [{"type": "text", "content": "Giải thích observability trong 1 câu."}]}]
+#
+# ── Đọc output ──
+# - Console không in trace. Trace nằm ở Application Insights (Transaction search / bảng dependencies), thường trễ vài phút.
+# - invoke_agent = cả lượt chạy agent; chat = một lần gọi model. Nếu agent dùng tool, có thêm span execute_tool.
+# - gen_ai.usage.* là số token. Thời gian của span là latency.
+# - gen_ai.input.messages chỉ có vì enable_sensitive_data=True; tắt đi thì trace không chứa nội dung chat.

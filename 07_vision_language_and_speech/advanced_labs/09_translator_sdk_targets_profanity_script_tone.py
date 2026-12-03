@@ -186,3 +186,40 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/09_translator_sdk_targets_profanity_script_tone.py
+# == 1) list[str] + to_language (nhiều đích 1 call) ==
+#    nguồn auto-detect=vi: en: Hello world | ja: こんにちは世界 | fr: Bonjour le monde
+#
+# -- 2) profanity (mỗi target 1 cấu hình khác nhau, cùng 1 call)
+#    -> [de] Das ist eine verdammt gute Idee.
+#    -> [de] Das ist eine *** gute Idee.
+#    -> [de] Das ist eine <profanity>verdammt</profanity> gute Idee.
+#    -> [de] Das ist eine gute Idee.
+#
+# -- 3) text_type=Plain
+#    -> [vi] <p>Mua <span class="không dịch">Bề mặt Contoso</span> hôm nay và <b>tiết kiệm 20%</b>.</p>
+#
+# -- 3) text_type=Html
+#    -> [vi] <p>Mua <span class="notranslate">Contoso Surface</span> ngay hôm nay và <b>tiết kiệm 20%</b>.</p>
+#
+# -- 4) script đích = Latn
+#    -> [ja] おはようございます、お元気ですか？
+#    -> [ja] Ohayō gozaimasu, ogenki desu ka?
+#
+# == 5) transliterate ja Jpan -> Latn ==
+#    konnichiwa (script=Latn)
+#    tōkyō (script=Latn)
+#
+# -- 6) NMT general vs LLM (tone/gender) vs Custom Translator (allow_fallback=False)
+#    -> [ja] ご注文のお手伝いをさせていただきます。
+#    (đặt TRANSLATOR_LLM_DEPLOYMENT / TRANSLATOR_CUSTOM_CATEGORY_ID để so sánh thêm LLM/custom)
+#
+# == 7) Hỗ trợ: 137 ngôn ngữ dịch, 42 ngôn ngữ chuyển chữ; 'vi' tên hiển thị = Tiếng Việt
+#
+# ── Đọc output ──
+# - Mục 2: thứ tự dòng = thứ tự targets: NoAction, Marked+Asterisk, Marked+Tag, Deleted. Service có thể không coi "damn" là từ tục; khi đó cả 4 dòng giống nhau.
+# - Mục 3: Plain coi thẻ HTML như chữ nên có thể làm hỏng; Html giữ thẻ và giữ nguyên đoạn class="notranslate".
+# - Mục 4 dịch RỒI đổi chữ; mục 5 chỉ đổi chữ, không dịch nghĩa.
+# - Mục 6 có LLM: thêm 2 dòng [ja] (formal, informal). Số ngôn ngữ ở mục 7 thay đổi theo thời gian.

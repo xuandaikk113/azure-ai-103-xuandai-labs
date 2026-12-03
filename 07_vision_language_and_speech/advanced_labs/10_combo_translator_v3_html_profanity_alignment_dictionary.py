@@ -158,3 +158,31 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/10_combo_translator_v3_html_profanity_alignment_dictionary.py
+# == COMBO 1: html + profanity Tag + includeSentenceLength + 2 đích ==
+#   [vi] <div class="notranslate">Contoso X1</div><p>Chiếc điện thoại <profanity>chết tiệt</profanity> này thật tuyệt. Pin dùng được hai ngày.</p>
+#         sentLen={'srcSentLen': [70, 31], 'transSentLen': [110, 27]}
+#   [fr] <div class="notranslate">Contoso X1</div><p>Ce <profanity>foutu</profanity> téléphone est génial. La batterie dure deux jours.</p>
+#         sentLen={'srcSentLen': [70, 31], 'transSentLen': [98, 32]}
+#
+# == COMBO 2: plain + includeAlignment + suggestedFrom + toScript + profanity Deleted ==
+#   detectedLanguage={'language': 'en', 'score': 1.0}
+#   [ja] 答えは機械翻訳にあります。
+#         transliteration={'text': "Kotae wa kikai hon'yaku ni arimasu.", 'script': 'Latn'}
+#         alignment={'proj': '9:14-0:1 16:19-8:11 21:22-7:7 24:30-3:4 32:42-5:6 43:43-12:12'}
+#
+# == COMBO 3: dynamic dictionary (+ category nếu có) ==
+#   Cài đặt Contoso Cloud Shield trên mọi máy chủ.  (category=general)
+#
+# == /detect, /breaksentence, /dictionary/lookup ==
+#   detect: fr score=1.0 isTranslationSupported=True
+#   breaksentence sentLen=[13, 13, 5]
+#   dictionary/lookup 'bank': ngân hàng(NOUN, 0.74), bờ(NOUN, 0.14), nhà băng(NOUN, 0.07), bờ sông(NOUN, 0.05)
+#
+# ── Đọc output ──
+# - sentLen: số ký tự từng câu, nguồn (src) và đích (trans). Với html, cách tính thẻ có thể khác ví dụ này.
+# - alignment '9:14-0:1': ký tự 9-14 bản gốc ("answer") ứng với ký tự 0-1 bản dịch ("答え"). Cả 2 đầu đều tính.
+# - Từ "damn" bị xóa (Deleted) ở COMBO 2 nên không có trong alignment; ở COMBO 1 nó được bọc <profanity>.
+# - breaksentence [13, 13, 5] = độ dài 3 câu, dấu cách cuối câu tính vào câu trước. confidence của lookup: 0 đến 1.

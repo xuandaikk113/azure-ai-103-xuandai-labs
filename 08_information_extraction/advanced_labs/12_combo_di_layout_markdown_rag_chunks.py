@@ -118,3 +118,33 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/advanced_labs/12_combo_di_layout_markdown_rag_chunks.py
+# Trang=1 · KVP=4 · chunk=2
+# KVP: {"Power": "5V / 2A USB-C", "Memory": "2 GB RAM, 16 GB storage", "Weight": "180 g", "Operating temp": "0-40 C"}
+# [
+#   {
+#     "id": "sample_document-0",
+#     "heading": "# Contoso SmartHub X1 - Technical Overview",
+#     "content": "# Contoso SmartHub X1 - Technical Overview\n\nThe Contoso SmartHub X1 is a central smart-home controller connecting lights,\nsensors and cameras through a single app. It supports Wi-Fi 6, Zigbee 3.0 and Matter.\nThis document is sample data for Azure Document Intelligence layout analysis.",
+#     "language": "en",
+#     "has_table": false,
+#     "ProductName": "Contoso SmartHub X1",
+#     "PowerRating": "5V / 2A USB-C"
+#   },
+#   {
+#     "id": "sample_document-1",
+#     "heading": "## Specifications",
+#     "content": "## Specifications\n\n\n<table>\n<tr>\n<th>Property</th>\n<th>Value</th>\n</tr>\n<tr>\n<td>Power</td>\n<td>5V / 2A USB-C</td>\n</tr>\n<tr>\n<td>Memory</td>\n<td>2 GB RAM, 16 GB storage</td>\n</tr>\n<tr>\n<td>Weight</td>\n<td>180 g</td>\n</tr>\n<tr>\n<td>Operating temp</td>\n<td>0-40 C</td>\n</tr>\n</table>",
+#     "language": "en",
+#     "has_table": true,
+#     "ProductName": "Contoso SmartHub X1",
+#     "PowerRating": "5V / 2A USB-C"
+#   }
+# ]
+#
+# ── Đọc output ──
+# - 2 heading (# và ##) nên có 2 chunk. Chunk 2 có bảng nên has_table=true.
+# - Mỗi chunk mang cùng metadata của tài liệu: language, ProductName, PowerRating. Dùng để lọc khi search.
+# - Danh sách KVP và query field do model đoán, thực tế có thể ít hơn. Phép tách chunk là code Python thuần.

@@ -193,3 +193,46 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/12_combo_speech_stt_auto_language_detailed_profanity_timestamps.py
+# == 1) recognize_once trên file 2 câu (chỉ lấy CÂU ĐẦU) ==
+#   reason=ResultReason.RecognizedSpeech text='Xin chào, tôi muốn kiểm tra đơn hàng số 123.'
+#
+# == 2) COMBO continuous: LID Continuous + Detailed + Masked + word timestamps + segmentation 800ms ==
+#   [vi-VN] Xin chào, tôi muốn kiểm tra đơn hàng số 123.
+#       Lexical='xin chào tôi muốn kiểm tra đơn hàng số một hai ba' | ITN='xin chào tôi muốn kiểm tra đơn hàng số 123' | conf=0.8912
+#       xin          offset=0.10s dur=0.28s
+#       chào         offset=0.38s dur=0.36s
+#       tôi          offset=0.95s dur=0.22s
+#       muốn         offset=1.17s dur=0.27s
+#       kiểm         offset=1.44s dur=0.22s
+#       tra          offset=1.66s dur=0.24s
+#   [en-US] Also, please send the invoice to my email today.
+#       Lexical='also please send the invoice to my email today' | ITN='also please send the invoice to my email today' | conf=0.9437
+#       also         offset=6.10s dur=0.42s
+#       please       offset=6.72s dur=0.33s
+#       send         offset=7.05s dur=0.28s
+#       the          offset=7.33s dur=0.10s
+#       invoice      offset=7.43s dur=0.46s
+#       to           offset=7.89s dur=0.12s
+#
+# == 3) ProfanityOption ==
+#   Masked   -> This **** printer is broken again.
+#   Removed  -> This printer is broken again.
+#   Raw      -> This damn printer is broken again.
+#
+# ── Dữ liệu thô (rút gọn) ──
+# {"RecognitionStatus": "Success", "Offset": 1000000, "Duration": 39000000,
+#  "NBest": [{"Confidence": 0.8912,
+#    "Lexical": "xin chào tôi muốn kiểm tra đơn hàng số một hai ba",
+#    "ITN": "xin chào tôi muốn kiểm tra đơn hàng số 123",
+#    "MaskedITN": "xin chào tôi muốn kiểm tra đơn hàng số 123",
+#    "Display": "Xin chào, tôi muốn kiểm tra đơn hàng số 123.",
+#    "Words": [{"Word": "xin", "Offset": 1000000, "Duration": 2800000}, ...]}]}
+#
+# ── Đọc output ──
+# - Mục 1 dừng sau câu đầu; mục 2 lấy cả 2 câu và đổi ngôn ngữ giữa chừng (LID Continuous).
+# - Lexical = từng chữ đọc ra; ITN = đã đổi số (một hai ba -> 123); dòng text = bản Display có dấu câu. conf: 0 đến 1.
+# - offset/dur tính bằng giây trên màn hình; JSON gốc dùng tick 100ns (chia 10 triệu). Code chỉ in 6 từ đầu mỗi câu.
+# - Tạo 2 file WAV 16kHz mono trong assets/output: mixed khoảng 9s (~290 KB), profanity khoảng 2,5s (~80 KB). Service có thể không che "damn" vì từ này nhẹ.

@@ -115,3 +115,45 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/05_language_sentiment_opinion_mining_and_healthcare.py
+#
+# == analyze_sentiment(show_opinion_mining=False) ==
+#   doc: negative (pos=0.02 neu=0.01 neg=0.97)
+#     câu: negative | The room was spotless but the breakfast was cold and the staff were rude.
+#   doc: mixed (pos=0.50 neu=0.00 neg=0.50)
+#     câu: positive | Great price.
+#     câu: negative | Terrible wifi.
+#
+# == analyze_sentiment(show_opinion_mining=True) ==
+#   doc: negative (pos=0.02 neu=0.01 neg=0.97)
+#     câu: negative | The room was spotless but the breakfast was cold and the staff were rude.
+#        target 'room' -> positive: 'spotless'(positive)
+#        target 'breakfast' -> negative: 'cold'(negative)
+#        target 'staff' -> negative: 'rude'(negative)
+#   doc: mixed (pos=0.50 neu=0.00 neg=0.50)
+#     câu: positive | Great price.
+#        target 'price' -> positive: 'Great'(positive)
+#     câu: negative | Terrible wifi.
+#        target 'wifi' -> negative: 'Terrible'(negative)
+#
+# == begin_analyze_healthcare_entities ==
+#   chest pain     -> SymptomOrSign | assertion: certainty=negative, conditionality=None, association=None
+#   100mg          -> Dosage
+#   ibuprofen      -> MedicationName
+#   twice daily    -> Frequency
+#   5 days         -> Time
+#   Mother         -> FamilyRelation
+#   diabetes       -> Diagnosis | assertion: certainty=None, conditionality=None, association=other
+#   pneumonia      -> Diagnosis | assertion: certainty=positivePossible, conditionality=None, association=None
+#   COVID-19       -> Diagnosis | assertion: certainty=neutralPossible, conditionality=None, association=None
+#   relation DosageOfMedication: Dosage='100mg' + Medication='ibuprofen'
+#   relation FrequencyOfMedication: Frequency='twice daily' + Medication='ibuprofen'
+#   relation TimeOfMedication: Time='5 days' + Medication='ibuprofen'
+#
+# ── Đọc output ──
+# - False và True cho cùng sentiment. True chỉ thêm dòng target: khách sạn bị chê vì breakfast và staff, được khen về room.
+# - 'Great price. Terrible wifi.' có 1 câu khen + 1 câu chê nên cả văn bản là mixed.
+# - assertion: certainty=negative là KHÔNG bị; positivePossible là có thể bị; association=other là của người khác (mẹ). None nghĩa là service không gắn nhãn đó.
+# - relation nối liều, tần suất và thời gian với thuốc ibuprofen.

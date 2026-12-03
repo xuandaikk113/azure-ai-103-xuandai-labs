@@ -181,3 +181,45 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/01_query_type_simple_full_semantic.py
+# Đã tạo index tạm 'ai103-adv01-1a2b3c4d'.
+#
+# ── SIMPLE + 'laptp~1' (fuzzy KHÔNG được hỗ trợ)
+#    search_text='laptp~1' options={'query_type': 'QueryType.SIMPLE'}
+#    (không có kết quả)
+#
+# ── FULL + 'laptp~1' (fuzzy Lucene)
+#    search_text='laptp~1' options={'query_type': 'QueryType.FULL'}
+#    [score=2.932] Gaming Laptop X15
+#    [score=1.708] Business Ultrabook Air
+#
+# ── SIMPLE + 'title:laptop' (không hiểu fielded search)
+#    search_text='title:laptop' options={'query_type': 'QueryType.SIMPLE'}
+#    [score=3.665] Gaming Laptop X15
+#    [score=2.135] Business Ultrabook Air
+#
+# ── FULL + 'title:laptop' (fielded search)
+#    search_text='title:laptop' options={'query_type': 'QueryType.FULL'}
+#    [score=1.606] Gaming Laptop X15
+#
+# ── SIMPLE + câu hỏi tự nhiên (BM25 thuần)
+#    search_text='which device helps me focus in a loud open office?' options={'query_type': 'QueryType.SIMPLE'}
+#    [score=1.356] Return and Refund Policy
+#
+# ── SEMANTIC + câu hỏi tự nhiên (L2 rerank)
+#    search_text='which device helps me focus in a loud open office?' options={'query_type': 'QueryType.SEMANTIC'}
+#    [score=1.356 reranker=0.58] Return and Refund Policy
+#
+# ── Không truyền query_type (= SIMPLE mặc định)
+#    search_text='laptp~1' options={}
+#    (không có kết quả)
+#
+# Đã xoá index tạm 'ai103-adv01-1a2b3c4d'.
+#
+# ── Đọc output ──
+# - score là điểm BM25 (không có trần trên). reranker là điểm L2, thang 0-4, chỉ có khi dùng SEMANTIC.
+# - CA 1: cùng 'laptp~1', SIMPLE ra 0 kết quả, FULL ra 2. Không truyền query_type thì giống hệt SIMPLE.
+# - CA 2: FULL 'title:laptop' chỉ ra document có 'laptop' trong title. Dòng SIMPLE là ý định của lab; tuỳ cách tách dấu ':' có thể ra 0.
+# - CA 3: L1 chỉ khớp document 6, nhờ chữ 'a'. Tai nghe không trùng từ nào ('office' khác 'offices'), nên L2 không có nó để xếp lên. L2 không tự thêm ứng viên.

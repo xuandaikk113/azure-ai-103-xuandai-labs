@@ -99,3 +99,13 @@ if __name__ == "__main__":
         asyncio.run(main())
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 05_multi_agent_orchestration_patterns/04_orch_supervisor_as_tool_pattern.py
+# Supervisor: - Bản dịch: Artificial intelligence is changing how people work every day.
+# - Tóm tắt: AI đang làm thay đổi cách làm việc hằng ngày của con người.
+#
+# ── Đọc output ──
+# - Chỉ thấy câu trả lời cuối của supervisor. Kết quả của translate và summarize là kết quả tool, supervisor đọc rồi viết lại.
+# - Khác handoff: ở đây supervisor giữ quyền điều khiển từ đầu đến cuối.
+# - Model tự quyết gọi tool nào, nên có lần nó có thể không gọi đủ cả hai.

@@ -99,3 +99,31 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/01_vision_image_analysis_captions_tags_ocr.py
+# Caption: a cartoon house with a tree and a sun (conf=0.78)
+# Dense captions (mô tả theo vùng + tọa độ):
+#   - a cartoon house with a tree and a sun (conf=0.78) @ (x=0, y=0, w=1024, h=768)
+#   - a red and orange house with a brown door (conf=0.74) @ (x=338, y=248, w=306, h=314)
+#   - a green tree with a brown trunk (conf=0.72) @ (x=117, y=357, w=157, h=206)
+#   - a yellow circle in a blue sky (conf=0.70) @ (x=817, y=37, w=146, h=147)
+#   - a close up of a text (conf=0.66) @ (x=36, y=40, w=658, h=110)
+# Tags: ['cartoon(0.97)', 'house(0.95)', 'text(0.93)', 'sky(0.91)', 'illustration(0.88)', 'grass(0.86)', 'tree(0.84)', 'screenshot(0.79)']
+# Text (OCR) — line + words:
+#   line: XuanDai Labs - AI-103 Demo
+#       word: XuanDai (conf=0.99)
+#       word: Labs (conf=0.99)
+#       word: - (conf=0.98)
+#       word: AI-103 (conf=0.99)
+#       word: Demo (conf=0.99)
+#   line: Hello Azure Vision
+#       word: Hello (conf=0.99)
+#       word: Azure (conf=0.99)
+#       word: Vision (conf=0.99)
+#
+# ── Đọc output ──
+# - conf là độ tin cậy, từ 0 đến 1. Càng gần 1 thì model càng chắc.
+# - x, y là góc trên bên trái của vùng; w, h là rộng và cao. Đơn vị là pixel (ảnh gốc 1024x768).
+# - Caption và Tags không có tọa độ. Dense captions có. READ cũng có (bounding_polygon), nhưng lab không in ra.
+# - Chữ OCR và vị trí hộp lấy đúng theo ảnh mẫu; câu mô tả và điểm số là minh họa.

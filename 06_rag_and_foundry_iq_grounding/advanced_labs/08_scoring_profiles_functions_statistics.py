@@ -238,3 +238,113 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/advanced_labs/08_scoring_profiles_functions_statistics.py
+# Đã tạo index tạm 'ai103-adv08-1a2b3c4d'.
+#
+# ── Không profile (BM25 thuần)
+#    [score=0.452] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=0.452] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+#    [score=0.444] Laptop review: Business Air (rating=3.1, published=2026-12-01, tags=['business'])
+#    [score=0.089] Keyboard guide (rating=4.5, published=2026-10-04, tags=['rgb'])
+#
+# ── title-boost: khớp ở title x5 (tin tức: tiêu đề quan trọng hơn thân bài)
+#    [score=1.800] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=1.800] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+#    [score=1.792] Laptop review: Business Air (rating=3.1, published=2026-12-01, tags=['business'])
+#    [score=0.089] Keyboard guide (rating=4.5, published=2026-10-04, tags=['rgb'])
+#
+# ── fresh: bài trong 30 ngày được ưu tiên (trang tin/khuyến mãi)
+#    [score=2.213] Laptop review: Business Air (rating=3.1, published=2026-12-01, tags=['business'])
+#    [score=2.058] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+#    [score=0.452] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=0.089] Keyboard guide (rating=4.5, published=2026-10-04, tags=['rgb'])
+#
+# ── nearby + scoring_parameters vị trí khách (tìm cửa hàng gần tôi)
+#    [score=1.702] Laptop review: Business Air (rating=3.1, published=2026-12-01, tags=['business'])
+#    [score=0.452] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=0.452] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+#    [score=0.297] Keyboard guide (rating=4.5, published=2026-10-04, tags=['rgb'])
+#
+# ── my-tags + scoring_parameters sở thích user (cá nhân hoá)
+#    [score=1.807] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+#    [score=1.129] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=0.444] Laptop review: Business Air (rating=3.1, published=2026-12-01, tags=['business'])
+#    [score=0.223] Keyboard guide (rating=4.5, published=2026-10-04, tags=['rgb'])
+#
+# ── magnitude rating, interpolation=linear
+#    [score=1.337] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=1.174] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+#    [score=0.995] Laptop review: Business Air (rating=3.1, published=2026-12-01, tags=['business'])
+#    [score=0.250] Keyboard guide (rating=4.5, published=2026-10-04, tags=['rgb'])
+#
+# ── magnitude rating, interpolation=constant
+#    [score=1.355] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=1.355] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+# ... (còn 2 dòng tương tự)
+#
+# ── magnitude rating, interpolation=quadratic
+#    [score=1.355] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=1.319] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+# ... (còn 2 dòng tương tự)
+#
+# ── magnitude rating, interpolation=logarithmic
+#    [score=1.327] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=1.096] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+# ... (còn 2 dòng tương tự)
+#
+# ── rating + freshness, function_aggregation=sum
+#    [score=3.232] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+#    [score=3.207] Laptop review: Business Air (rating=3.1, published=2026-12-01, tags=['business'])
+#    [score=1.789] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=0.339] Keyboard guide (rating=4.5, published=2026-10-04, tags=['rgb'])
+#
+# ── rating + freshness, function_aggregation=average
+#    [score=1.616] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+#    [score=1.604] Laptop review: Business Air (rating=3.1, published=2026-12-01, tags=['business'])
+# ... (còn 2 dòng tương tự)
+#
+# ── rating + freshness, function_aggregation=minimum
+#    [score=1.174] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+#    [score=0.995] Laptop review: Business Air (rating=3.1, published=2026-12-01, tags=['business'])
+# ... (còn 2 dòng tương tự)
+#
+# ── rating + freshness, function_aggregation=maximum
+#    [score=2.213] Laptop review: Business Air (rating=3.1, published=2026-12-01, tags=['business'])
+#    [score=2.058] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+# ... (còn 2 dòng tương tự)
+#
+# ── rating + freshness, function_aggregation=firstMatching
+#    [score=1.337] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=1.174] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+# ... (còn 2 dòng tương tự)
+#
+# ── rating + freshness, function_aggregation=product
+#    [score=5.350] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+#    [score=4.956] Laptop review: Business Air (rating=3.1, published=2026-12-01, tags=['business'])
+#    [score=1.337] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=0.250] Keyboard guide (rating=4.5, published=2026-10-04, tags=['rgb'])
+#
+# ── scoring_statistics=LOCAL
+#    [score=0.452] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=0.452] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+# ... (còn 2 dòng tương tự)
+#
+# ── scoring_statistics=GLOBAL + session_id
+#    [score=0.452] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+# ... (còn 3 dòng tương tự)
+#
+# ── SEMANTIC + scoring_profile (ranking_order=BoostedRerankerScore)
+#    [score=2.213 boosted_reranker=9.37] Laptop review: Business Air (rating=3.1, published=2026-12-01, tags=['business'])
+#    [score=2.058 boosted_reranker=7.79] Laptop deals this week (rating=4.0, published=2026-11-23, tags=['gaming', 'rgb'])
+#    [score=0.452 boosted_reranker=1.92] Laptop review: Gaming X15 (rating=4.9, published=2025-10-29, tags=['gaming'])
+#    [score=0.089 boosted_reranker=1.63] Keyboard guide (rating=4.5, published=2026-10-04, tags=['rgb'])
+#
+# Đã xoá index tạm 'ai103-adv08-1a2b3c4d'.
+#
+# ── Đọc output ──
+# - published tính theo ngày chạy (mẫu: 2026-12-03). Thứ tự giữa các mục mới là điều cần nhìn; con số của hàm boost chỉ là ước tính.
+# - fresh đẩy bài mới 2 ngày lên đầu. nearby chỉ tăng điểm 2 cửa hàng ở TP.HCM (Keyboard guide từ 0.089 lên 0.297 nhưng vẫn cuối). my-tags đẩy bài có cả 2 tag.
+# - sum / average / product cộng, lấy trung bình, nhân điểm các hàm. minimum cần cả hai hàm cùng cao; maximum chỉ cần một hàm cao; firstMatching chỉ dùng hàm đầu tiên khớp (rating).
+# - LOCAL và GLOBAL giống nhau vì dữ liệu quá nhỏ. boosted_reranker là điểm reranker sau khi nhân profile, nên có thể vượt 4.

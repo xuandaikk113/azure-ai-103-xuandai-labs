@@ -90,3 +90,13 @@ if __name__ == "__main__":
         asyncio.run(main())
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 05_multi_agent_orchestration_patterns/01_orch_sequential_pipeline_workflow.py
+# == Kết quả workflow (sequential) ==
+# Đoạn văn rõ ý. Nên thêm một ví dụ cụ thể (vd: chatbot tra cứu nội quy công ty) và tách câu đầu thành hai câu ngắn.
+#
+# ── Đọc output ──
+# - Chỉ in câu trả lời của agent CUỐI (reviewer). Bài của researcher và writer vẫn chạy nhưng không nằm trong get_outputs().
+# - Muốn thấy cả 3 bước: truyền output_from="all" cho SequentialBuilder.
+# - Mỗi output là AgentResponse; print() nó ra đúng phần text.

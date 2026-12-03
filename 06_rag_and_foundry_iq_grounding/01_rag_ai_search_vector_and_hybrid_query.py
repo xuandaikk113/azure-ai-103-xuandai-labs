@@ -96,3 +96,18 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 06_rag_and_foundry_iq_grounding/01_rag_ai_search_vector_and_hybrid_query.py
+# [score=0.033] # Chính sách đổi trả hàng
+#
+# Khách hàng được đổi hoặc trả sản phẩm trong vòng 30 n
+# [score=0.033] # Chính sách bảo hành sản phẩm
+#
+# Thời gian bảo hành tiêu chuẩn là 12 tháng kể từ
+#
+# ── Đọc output ──
+# - Giả định: index do 06/01b tạo, chỉ có 2 document. Vì vậy top=3 vẫn chỉ ra 2 kết quả.
+# - score là điểm RRF (gộp thứ hạng BM25 và vector), nên rất nhỏ. Đừng so với điểm BM25 hay cosine.
+# - Hạng 1 ở cả hai danh sách ≈ 2/60 = 0.0333; hạng 2 ≈ 2/61 = 0.0328. Làm tròn 3 số lẻ thì cùng thành 0.033.
+# - Nội dung bị cắt ở 80 ký tự và có xuống dòng thật bên trong, nên mỗi kết quả chiếm 3 dòng.

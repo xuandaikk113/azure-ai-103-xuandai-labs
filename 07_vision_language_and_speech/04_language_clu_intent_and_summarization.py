@@ -101,3 +101,26 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/04_language_clu_intent_and_summarization.py
+# Top intent: BookFlight (conf=0.96)
+#   entity: Destination = 'Đà Nẵng' (conf=0.98)
+#   entity: TravelDate = 'ngày mai' (conf=0.95)
+#
+# Extractive: Azure AI Language cung cấp NER, PII, phân tích cảm xúc, tóm tắt và CLU. Nó giúp xây dựng ứng dụng hiểu ngôn ngữ tự nhiên nhanh chóng.
+# Abstractive: Azure AI Language provides NER, PII detection, sentiment analysis, summarization and CLU to help build natural language applications quickly.
+#
+# ── Dữ liệu thô (rút gọn) ──
+# {"result": {"prediction": {
+#   "topIntent": "BookFlight", "projectKind": "Conversation",
+#   "intents": [{"category": "BookFlight", "confidenceScore": 0.9642},
+#               {"category": "CancelFlight", "confidenceScore": 0.0213},
+#               {"category": "None", "confidenceScore": 0.0145}],
+#   "entities": [{"category": "Destination", "text": "Đà Nẵng", "offset": 14, "length": 7, "confidenceScore": 0.98},
+#                {"category": "TravelDate", "text": "ngày mai", "offset": 22, "length": 8, "confidenceScore": 0.95}]}}}
+#
+# ── Đọc output ──
+# - BookFlight, Destination, TravelDate do bạn tự đặt khi train CLU; project của bạn sẽ ra tên khác.
+# - Bài chỉ có 2 câu nên extractive (mặc định tối đa 3 câu) có thể lấy nguyên cả 2. Abstractive thì viết lại bằng lời mới.
+# - Lab không truyền language nên SDK gửi 'en' cho văn bản tiếng Việt: bản tóm tắt có thể ra tiếng Anh hoặc kém chất lượng.

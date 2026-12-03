@@ -173,3 +173,27 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/advanced_labs/11_cu_audio_video_locales_segments.py
+#
+# == audio: tạo ai103_adv11_audio_0c00e6
+#   kind=audioVisual 0-2000 ms
+#   Summary = 'Không có lời thoại trong đoạn ghi âm.'
+#   Sentiment = 'neutral'
+#   Topics = []
+#   đã xoá ai103_adv11_audio_0c00e6
+#
+# == video: tạo ai103_adv11_video_0c00e6
+#   content kind=audioVisual category=None 0-42520 ms
+#   key frames=[400, 1800, 2840, 3880, 4920] shots=[1800, 10400, 25600]
+#   segment segment1: advertisement 0-10400
+#   segment segment2: advertisement 25600-42520
+#   đã lưu assets\output\keyframe_400.jpg
+#   đã xoá ai103_adv11_video_0c00e6
+#
+# ── Đọc output ──
+# - Audio mẫu dài 2 giây, chỉ là tiếng bíp 440 Hz, nên không có câu thoại nào (kể cả content_range 0-5000 ms). Field có thể khác.
+# - Audio và video đều có kind=audioVisual; mọi mốc giờ tính bằng mili giây.
+# - Phần video giả sử có CU_VIDEO_URL dài 42,52 giây. Không có thì lab in '(bỏ qua phần video...)' ở đầu.
+# - Lưu assets/output/keyframe_400.jpg: ảnh JPEG tại mốc 400 ms, cỡ vài chục KB. category=None ở content gốc; nhãn nằm trong segments.

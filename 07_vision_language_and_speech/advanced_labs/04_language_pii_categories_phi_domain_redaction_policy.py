@@ -151,3 +151,51 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/04_language_pii_categories_phi_domain_redaction_policy.py
+# == 1) categories_filter ==
+#
+# -- categories_filter=None | Mặc định: che mọi PII phổ biến
+#    redacted: ******* **********, SSN ***********, phone ************, email ****************, was prescribed 20mg Lipitor by Dr. ***** at **************** on **********.
+#    entities: [('Patient', 'PersonType'), ('John Smith', 'Person'), ('859-98-0987', 'USSocialSecurityNumber'), ('425-555-0199', 'PhoneNumber'), ('john@contoso.com', 'Email'), ('Adams', 'Person'), ('Contoso Hospital', 'Organization'), ('2026-03-01', 'DateTime')]
+#
+# -- categories_filter=['PiiEntityCategory.PERSON'] | Ẩn danh tên khách hàng trước khi chia sẻ transcript, giữ số điện thoại cho CSKH
+#    redacted: Patient **********, SSN 859-98-0987, phone 425-555-0199, email john@contoso.com, was prescribed 20mg Lipitor by Dr. ***** at Contoso Hospital on 2026-03-01.
+#    entities: [('John Smith', 'Person'), ('Adams', 'Person')]
+#
+# -- categories_filter=['PiiEntityCategory.US_SOCIAL_SECURITY_NUMBER', 'PiiEntityCategory.CREDIT_CARD_NUMBER'] | PCI/tài chính: chỉ che SSN + số thẻ, giữ tên bác sĩ/bệnh viện
+#    redacted: Patient John Smith, SSN ***********, phone 425-555-0199, email john@contoso.com, was prescribed 20mg Lipitor by Dr. Adams at Contoso Hospital on 2026-03-01.
+#    entities: [('859-98-0987', 'USSocialSecurityNumber')]
+#
+# -- categories_filter=['PiiEntityCategory.ALL'] | Ẩn danh tối đa trước khi đưa vào data lake
+#    redacted: ******* **********, SSN ***********, phone ************, email ****************, was prescribed 20mg Lipitor by Dr. ***** at **************** on **********.
+#    entities: [('Patient', 'PersonType'), ('John Smith', 'Person'), ('859-98-0987', 'USSocialSecurityNumber'), ('425-555-0199', 'PhoneNumber'), ('john@contoso.com', 'Email'), ('Adams', 'Person'), ('Contoso Hospital', 'Organization'), ('2026-03-01', 'DateTime')]
+#
+# == 2) domain_filter ==
+#
+# -- domain_filter=None
+#    redacted: ******* **********, SSN ***********, phone ************, email ****************, was prescribed 20mg Lipitor by Dr. ***** at **************** on **********.
+#    entities: [('Patient', 'PersonType'), ('John Smith', 'Person'), ('859-98-0987', 'USSocialSecurityNumber'), ('425-555-0199', 'PhoneNumber'), ('john@contoso.com', 'Email'), ('Adams', 'Person'), ('Contoso Hospital', 'Organization'), ('2026-03-01', 'DateTime')]
+#
+# -- domain_filter=PiiEntityDomain.PROTECTED_HEALTH_INFORMATION
+#    redacted: Patient **********, SSN ***********, phone ************, email ****************, was prescribed 20mg Lipitor by Dr. ***** at **************** on **********.
+#    entities: [('John Smith', 'Person'), ('859-98-0987', 'USSocialSecurityNumber'), ('425-555-0199', 'PhoneNumber'), ('john@contoso.com', 'Email'), ('Adams', 'Person'), ('Contoso Hospital', 'Organization'), ('2026-03-01', 'DateTime')]
+#
+# == 3) redactionPolicies (REST api-version 2025-11-15-preview) ==
+#   {"policyKind": "characterMask"} | Log hệ thống: giữ nguyên độ dài để không vỡ format
+#      -> ******* **********, SSN ***********, phone ************, email ****************, was prescribed 20mg Lipitor by Dr. ***** at **************** on **********.
+#   {"policyKind": "characterMask", "redactionCharacter": "#"} | Đổi ký tự che theo quy định nội bộ
+#      -> ####### ##########, SSN ###########, phone ############, email ################, was prescribed 20mg Lipitor by Dr. ##### at ################ on ##########.
+#   {"policyKind": "entityMask"} | Transcript cho analyst: biết chỗ đó là TÊN hay SĐT
+#      -> [PERSONTYPE_1] [PERSON_1], SSN [USSOCIALSECURITYNUMBER_1], phone [PHONENUMBER_1], email [EMAIL_1], was prescribed 20mg Lipitor by Dr. [PERSON_2] at [ORGANIZATION_1] on [DATETIME_1].
+#   {"policyKind": "noMask"} | Chỉ cần vị trí entity, app tự che/mã hoá
+#      -> (NoMask: không trả redactedText, chỉ trả entities)
+#   {"policyKind": "syntheticReplacement"} | Tạo dữ liệu test giống thật mà không lộ PII
+#      -> Client Sam Johnson, SSN 219-09-9999, phone 312-555-0147, email sam@example.com, was prescribed 20mg Lipitor by Dr. Baker at Fabrikam Clinic on 2025-07-14.
+#
+# ── Đọc output ──
+# - categories_filter: chỉ che loại bạn chọn, phần còn lại để nguyên. Danh sách in tên enum; SDK gửi đi giá trị ngắn như 'Person'.
+# - phi: trong ví dụ, 'Patient' (PersonType) không bị che; thuốc 'Lipitor 20mg' cũng không bị coi là PII. Tập loại thật tùy model.
+# - characterMask giữ nguyên độ dài câu. entityMask và syntheticReplacement đổi độ dài, nên offset cũ không dùng trên câu mới được.
+# - syntheticReplacement chọn giá trị giả ngẫu nhiên, mỗi lần chạy có thể khác.

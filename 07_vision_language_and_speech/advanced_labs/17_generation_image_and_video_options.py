@@ -161,3 +161,43 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/advanced_labs/17_generation_image_and_video_options.py
+#
+# == generate | Nháp ý tưởng nhanh, rẻ — 2 phương án | {'size': '1024x1024', 'quality': 'low', 'n': 2}
+#      -> assets\output\advanced_gen_draft_0.png
+#      -> assets\output\advanced_gen_draft_1.png
+#      usage: 561 tokens (gpt-image tính phí theo token, quality cao = nhiều token)
+#
+# == generate | Banner website ngang, nén webp nhẹ | {'size': '1536x1024', 'quality': 'medium', 'output_format': 'webp', 'output_compression': 70}
+#      -> assets\output\advanced_gen_banner_0.webp
+#      usage: 1585 tokens (gpt-image tính phí theo token, quality cao = nhiều token)
+#
+# == generate | Sticker/logo nền trong suốt | {'size': '1024x1024', 'quality': 'medium', 'background': 'transparent', 'output_format': 'png'}
+#      -> assets\output\advanced_gen_sticker_0.png
+#      usage: 1073 tokens (gpt-image tính phí theo token, quality cao = nhiều token)
+#
+# == generate | Poster dọc in ấn chất lượng cao (jpeg) | {'size': '1024x1536', 'quality': 'high', 'output_format': 'jpeg', 'output_compression': 90}
+#      -> assets\output\advanced_gen_poster_0.jpeg
+#      usage: 6225 tokens (gpt-image tính phí theo token, quality cao = nhiều token)
+#
+# == edit (mask) input_fidelity=low
+#      -> assets\output\advanced_gen_edit_low_0.png
+#      usage: 737 tokens (gpt-image tính phí theo token, quality cao = nhiều token)
+#
+# == edit (mask) input_fidelity=high
+#      -> assets\output\advanced_gen_edit_high_0.png
+#      usage: 6977 tokens (gpt-image tính phí theo token, quality cao = nhiều token)
+#
+# == video: 4 giây, dọc 720x1280 cho mạng xã hội
+#    job video_00000000000000000000000000000000: completed
+#    -> assets\output\advanced_gen_video_video.mp4
+#    -> assets\output\advanced_gen_video_thumbnail.webp
+#    remix job video_11111111111111111111111111111111: queued (poll bằng client.videos.poll(remixed.id))
+#
+# ── Đọc output ──
+# - Số token theo gpt-image-1: ảnh vuông low 272, medium 1056; ngang medium 1568; dọc high 6208; cộng khoảng 17 token prompt. Nháp có 2 ảnh: 2 x 272 + 17 = 561.
+# - input_fidelity=high tốn hơn nhiều vì model đọc ảnh gốc kỹ hơn (số token edit là ước tính). Model không hỗ trợ input_fidelity hoặc nền trong suốt sẽ in dòng LỖI.
+# - Không đặt AZURE_OPENAI_VIDEO_DEPLOYMENT thì phần cuối chỉ in "(bỏ qua video: ...)". remix chỉ mới tạo job (queued), chưa xong.
+# - Tạo file ảnh (khoảng 0,1-3 MB mỗi ảnh) và MP4 4 giây (vài MB) trong assets/output.

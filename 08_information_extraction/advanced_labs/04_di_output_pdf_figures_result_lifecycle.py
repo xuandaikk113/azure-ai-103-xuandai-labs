@@ -123,3 +123,24 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/advanced_labs/04_di_output_pdf_figures_result_lifecycle.py
+# Enum AnalyzeOutputOption: ['pdf', 'figures']
+#
+# == output=[pdf] (prebuilt-read) ==
+#   result_id=00000000-0000-0000-0000-000000000000
+#   đã lưu assets\output\searchable.pdf (18432 bytes)
+#   đã delete_analyze_result
+#
+# == output=[figures] (prebuilt-layout) ==
+#   (PDF mẫu không có figure — thử với PDF có biểu đồ/ảnh)
+#
+# == continuation_token ==
+#   resume OK, số trang = 1
+#
+# ── Đọc output ──
+# - Tạo file assets/output/searchable.pdf: PDF có lớp chữ để Ctrl+F (kích thước chỉ là ví dụ).
+# - output=[pdf] chỉ đi với prebuilt-read; output=[figures] đi với prebuilt-layout. PDF mẫu không có hình nên không có file PNG.
+# - result_id lấy từ Operation-Location, cần nó để tải hoặc xóa kết quả. Kết quả tự hết hạn sau 24 giờ.
+# - continuation_token cho một tiến trình khác lấy tiếp kết quả mà không phải gửi lại file.

@@ -136,3 +136,61 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 08_information_extraction/advanced_labs/01_di_model_id_read_layout_prebuilt.py
+# == list_models() trên resource ==
+#   prebuilt-bankStatement.us, prebuilt-check.us, prebuilt-contract, prebuilt-creditCard, prebuilt-healthInsuranceCard.us, prebuilt-idDocument, prebuilt-invoice, prebuilt-layout, prebuilt-marriageCertificate.us, prebuilt-mortgage.us.1003, prebuilt-payStub.us, prebuilt-read, prebuilt-receipt, prebuilt-tax.us, prebuilt-tax.us.w2, ...
+#
+# == Catalog prebuilt (ghi nhớ cho đề thi) ==
+#   prebuilt-read                      -> Chỉ OCR chữ in + viết tay, ngôn ngữ; KHÔNG bảng/selection mark. Rẻ nhất.
+#   prebuilt-layout                    -> OCR + bảng + selection mark + paragraph role + section/figure; nền cho RAG.
+#   prebuilt-invoice                   -> Hoá đơn: VendorName, InvoiceTotal, Items[] ...
+#   prebuilt-receipt                   -> Biên lai bán lẻ/nhà hàng (cả biên lai khách sạn).
+#   prebuilt-idDocument                -> CCCD/bằng lái/hộ chiếu (docType idDocument.driverLicense/passport...).
+#   prebuilt-healthInsuranceCard.us    -> Thẻ bảo hiểm y tế Mỹ.
+#   prebuilt-contract                  -> Hợp đồng: các bên, ngày hiệu lực, thẩm quyền tài phán.
+#   prebuilt-bankStatement.us          -> Sao kê ngân hàng Mỹ (giao dịch dạng bảng).
+#   prebuilt-payStub.us                -> Phiếu lương Mỹ.
+#   prebuilt-check.us                  -> Séc ngân hàng Mỹ.
+#   prebuilt-creditCard                -> Thẻ tín dụng/ghi nợ.
+#   prebuilt-marriageCertificate.us    -> Giấy đăng ký kết hôn Mỹ.
+#   prebuilt-tax.us                    -> Thuế Mỹ UNIFIED: tự phân loại rồi route sang W-2/1098/1099/1040...
+#   prebuilt-tax.us.w2                 -> Form W-2 (lương). Có thêm w4, 1040(+schedules), 1095A/C, 1098/1098E/1098T, 1099*.
+#   prebuilt-mortgage.us.1003          -> Hồ sơ vay thế chấp Mỹ; còn 1004, 1005, 1008, closingDisclosure.
+#
+# == prebuilt-read ==
+#   pages=1  paragraphs=13  tables=0  sections=0  figures=0
+#   paragraph roles: (không có)
+#
+# == prebuilt-layout ==
+#   pages=1  paragraphs=13  tables=1  sections=2  figures=0
+#   paragraph roles: [<ParagraphRole.SECTION_HEADING: 'sectionHeading'>, <ParagraphRole.TITLE: 'title'>]
+#
+# == prebuilt-invoice ==
+#   pages=1  paragraphs=0  tables=1  sections=0  figures=0
+#   paragraph roles: (không có)
+#   docType=invoice confidence=1.0
+#     BillingAddress: '456 Nguyen Hue, Ho Chi Minh City' (conf=0.861)
+#     BillingAddressRecipient: 'Fabrikam Inc.' (conf=0.872)
+#     CustomerName: 'Fabrikam Inc.' (conf=0.905)
+#     DueDate: '2026-12-20' (conf=0.958)
+#     InvoiceDate: '2026-11-20' (conf=0.961)
+#     InvoiceId: 'INV-2026-0042' (conf=0.969)
+#
+# == prebuilt-idDocument ==
+#   pages=1  paragraphs=0  tables=0  sections=0  figures=0
+#   paragraph roles: (không có)
+#   docType=idDocument confidence=0.612
+#     CountryRegion: 'Vietnam' (conf=0.71)
+#     DateOfBirth: '1990-05-12' (conf=0.843)
+#     DateOfExpiration: '2030-05-12' (conf=0.821)
+#     DocumentNumber: 'DEMO-0123456789' (conf=0.758)
+#     FirstName: 'VAN AN' (conf=0.684)
+#     LastName: 'NGUYEN' (conf=0.702)
+#
+# ── Đọc output ──
+# - read không có bảng, section hay role; layout có đủ. Đây là khác biệt hay hỏi thi.
+# - Chỉ model có schema (invoice, idDocument) mới có docType và field; read/layout thì documents rỗng.
+# - confidence của docType là độ chắc về LOẠI giấy tờ; conf là độ chắc của từng field. Thẻ demo không phải giấy tờ thật nên điểm thấp.
+# - Danh sách list_models() đã rút gọn; resource thật có thêm nhiều model khác, cả custom.

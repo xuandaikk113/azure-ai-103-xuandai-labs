@@ -109,3 +109,17 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
+# $ uv run 07_vision_language_and_speech/05_translator_text_and_document_translation.py
+# Phát hiện ngôn ngữ nguồn: vi
+#   -> en: Hello, how are you today?
+#   -> ja: こんにちは、今日はお元気ですか?
+#
+# (bỏ qua document translation: cần TRANSLATOR_DOCUMENT_ENDPOINT + 2 SAS URL + target language)
+#
+# ── Đọc output ──
+# - Không truyền from_language nên service tự đoán nguồn: 'vi'. Một lần gọi trả về mỗi ngôn ngữ đích một bản dịch.
+# - Dòng '(bỏ qua ...)' hiện khi thiếu 1 trong 4 biến của document translation.
+# - Nếu đủ biến, thay dòng đó bằng: 'Document translation đang chạy (chờ xong)...' rồi mỗi file một dòng '  OK: <url nguồn> -> <url đích>' hoặc '  LỖI (Failed): ...'.
+# - Dịch text trả ngay. Dịch document là tác vụ dài: phải chờ và kết quả nằm trong blob đích.
