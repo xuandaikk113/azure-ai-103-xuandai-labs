@@ -121,8 +121,8 @@ if __name__ == "__main__":
 #      Subscription + Resource group + Storage account name (duy nhất toàn cầu) + Region + Redundancy
 #      LRS → Review + create → Create.
 #   3. Tạo container
-#      Mở storage account → Data storage → Containers → + Container → tên documents → Public access
-#      level: Private → Create.
+#      Mở storage account → Data storage → Containers → + Container → tên documents → Anonymous
+#      access level: Private → Create.
 #   4. Cấp quyền keyless (khuyến nghị)
 #      Tab Access Control (IAM) → Add role assignment → Storage Blob Data Contributor → gán cho
 #      user/managed identity.
@@ -141,6 +141,8 @@ if __name__ == "__main__":
 #     https://learn.microsoft.com/azure/storage/blobs/storage-quickstart-blobs-portal
 #   - Assign roles (Access control/IAM)
 #     https://learn.microsoft.com/azure/role-based-access-control/role-assignments-portal
+#   - Lab tham khảo:
+#     https://learn.microsoft.com/en-us/azure/foundry-classic/how-to/evaluations-storage-account
 
 # ── HƯỚNG DẪN STORAGE (làm trên portal.azure.com) ────────
 # Các bước tạo account và container xem ở phần HƯỚNG DẪN PORTAL ngay trên. Phần này bổ sung kiến thức thi.

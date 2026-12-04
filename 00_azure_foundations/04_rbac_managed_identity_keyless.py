@@ -3,7 +3,7 @@
 LAB 00/04 · RBAC cho Managed Identity — để app/agent gọi service KEYLESS
 --------------------------------------------------------------------
 Mục tiêu     : gán built-in role cho 1 MANAGED IDENTITY (MI) để ứng dụng dùng
-               DefaultAzureCredential gọi AI service mà KHÔNG cần API key.
+               DefaultAzureCredential gọi model/agent trên Foundry mà KHÔNG cần API key.
 Dịch vụ      : Azure RBAC + Managed Identity (Entra ID)
 Biến .env    : AZURE_SUBSCRIPTION_ID, AZURE_RESOURCE_GROUP, MI_PRINCIPAL_ID, RBAC_ROLE_NAME
 SDK tiền nhiệm: không (azure-mgmt-authorization hiện hành)
@@ -32,7 +32,8 @@ GHI NHỚ — Managed Identity (MI) là gì & 2 loại (System-assigned vs User-
 
 GHI NHỚ — vì sao keyless cần RBAC:
     DefaultAzureCredential lấy token của MI, nhưng token chỉ gọi được service khi MI
-    ĐÃ có role data-plane phù hợp (vd 'Cognitive Services OpenAI User' để gọi chat).
+    ĐÃ có role data-plane phù hợp (vd 'Foundry User' để gọi model/agent trên Foundry;
+    'Cognitive Services OpenAI User' chỉ khi dùng Azure OpenAI resource riêng).
     -> Không gán role = lỗi 401/403 dù code đúng.
 """
 
@@ -80,7 +81,7 @@ def main() -> None:
     # Scope = RG (đổi sang resource cụ thể để hẹp hơn — xem lab 03).
     scope = f"/subscriptions/{cfg['AZURE_SUBSCRIPTION_ID']}/resourceGroups/{cfg['AZURE_RESOURCE_GROUP']}"
 
-    # 1) Tra role (vd 'Cognitive Services OpenAI User' cho inference keyless)
+    # 1) Tra role (vd 'Foundry User' cho inference keyless trên Foundry)
     role_name = cfg["RBAC_ROLE_NAME"]
     role_defs = list(client.role_definitions.list(scope, filter=f"roleName eq '{role_name}'"))
     if not role_defs:

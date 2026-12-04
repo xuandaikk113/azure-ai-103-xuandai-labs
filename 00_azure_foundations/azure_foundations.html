@@ -61,7 +61,7 @@ flowchart TD
   T["Microsoft Entra ID<br/>(tenant / danh tính)"] --> S["Subscription<br/>(đơn vị tính tiền)"]
   S --> RG["Resource Group<br/>(nhóm tài nguyên theo vòng đời)"]
   RG --> F["Foundry resource + project"]
-  RG --> AOAI["Azure OpenAI"]
+  RG --> AOAI["Azure OpenAI resource riêng<br/>(kiểu cũ, nên nâng cấp lên Foundry)"]
   RG --> SEARCH["Azure AI Search"]
   RG --> ST["Storage account (blob)"]
   RG --> KV["Key Vault"]
@@ -118,7 +118,7 @@ flowchart TD
   <ol>
     <li>Mở resource (hoặc RG) → menu trái <strong>Access control (IAM)</strong>.</li>
     <li><strong>+ Add → Add role assignment</strong>.</li>
-    <li>Tab <strong>Role</strong>: chọn vai trò (vd <em>Cognitive Services User</em>).</li>
+    <li>Tab <strong>Role</strong>: chọn vai trò (vd <em>Foundry User</em>).</li>
     <li>Tab <strong>Members</strong>: chọn <em>User, group, or service principal</em> (hoặc <em>Managed identity</em>) → chọn đối tượng.</li>
     <li><strong>Review + assign</strong>. Đợi vài phút để quyền có hiệu lực.</li>
   </ol>
@@ -126,7 +126,7 @@ flowchart TD
   <h3>Cách gán bằng Azure CLI</h3>
   <pre><code>az role assignment create \
   --assignee "&lt;objectId của user/MI/SP&gt;" \
-  --role "Cognitive Services User" \
+  --role "Foundry User" \
   --scope "/subscriptions/&lt;sub&gt;/resourceGroups/&lt;rg&gt;/providers/Microsoft.CognitiveServices/accounts/&lt;account&gt;"</code></pre>
 
   <h3>Cách gán bằng code (Python)</h3>
@@ -137,25 +137,30 @@ flowchart TD
     <h3>Các role hay dùng cho AI-103</h3>
     <table>
       <tr><th>Role</th><th>Dùng để</th></tr>
-      <tr><td>Azure AI Developer</td><td>làm việc trong Foundry project (tạo agent, deployment)</td></tr>
-      <tr><td>Cognitive Services User</td><td>gọi endpoint AI services (keyless)</td></tr>
-      <tr><td>Cognitive Services OpenAI User</td><td>gọi Azure OpenAI (inference)</td></tr>
+      <tr><td>Foundry User <em>(cũ: Azure AI User)</em></td><td>gọi model, tạo/test agent trong project; không tạo được deployment</td></tr>
+      <tr><td>Foundry Agent Consumer</td><td>chỉ gọi agent endpoint (hẹp nhất)</td></tr>
+      <tr><td>Foundry Project Manager <em>(cũ: Azure AI Project Manager)</em></td><td>như Foundry User, thêm publish agent và gán Foundry User</td></tr>
+      <tr><td>Foundry Account Owner <em>(cũ: Azure AI Account Owner)</em></td><td>tạo project và deployment; không gọi model/agent</td></tr>
+      <tr><td>Foundry Owner <em>(cũ: Azure AI Owner)</em></td><td>làm được tất cả các việc trên</td></tr>
+      <tr><td>Cognitive Services Usages Reader</td><td>xem quota (gán ở subscription)</td></tr>
       <tr><td>Search Index Data Reader / Contributor</td><td>query / ghi dữ liệu index (RAG)</td></tr>
       <tr><td>Storage Blob Data Contributor</td><td>đọc/ghi blob (ingest dữ liệu, output)</td></tr>
     </table>
+    <p class="warn"><strong>Bẫy thi:</strong> <em>Azure AI Developer</em> không dùng cho Foundry project (chỉ cho Azure ML workspace / hub đời cũ).
+    Với Foundry cũng tránh các role <em>Cognitive Services …</em>, trừ <em>Cognitive Services Usages Reader</em>.</p>
     <p class="warn">Nguyên tắc <strong>least privilege</strong>: cấp role hẹp nhất đủ dùng, scope nhỏ nhất đủ dùng.</p>
   </div>
 
   <!-- ============================================================ -->
   <h2>4 · Networking &amp; Security</h2>
-  <p>Mặc định endpoint AI services là <strong>public</strong>. Môi trường production thường khoá public và
+  <p>Mặc định endpoint Foundry và Foundry Tools (cũ: Azure AI services) là <strong>public</strong>. Môi trường production thường khoá public và
   chỉ cho truy cập qua <strong>Private Endpoint</strong> trong VNet.</p>
   <div class="mermaid">
 flowchart LR
   subgraph VNet["VNet (mạng riêng)"]
     C["App / agent"] --> PE["Private Endpoint<br/>(IP riêng)"]
   end
-  PE ==> SVC["Azure OpenAI / Search / Storage<br/>(public access = Disabled)"]
+  PE ==> SVC["Foundry / Search / Storage<br/>(public access = Disabled)"]
   NET["Internet"] -. bị chặn .-x SVC
   </div>
   <table>

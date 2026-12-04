@@ -24,7 +24,7 @@ except Exception:
 from dotenv import load_dotenv
 
 # ── xác thực keyless ────────────────────────────────────────────
-# Cần quyền quản lý quyền (vd role "Owner" hoặc "User Access Administrator") để gán RBAC.
+# Cần quyền quản lý quyền (vd role "Owner", "User Access Administrator" hoặc "Role Based Access Control Administrator") để gán RBAC.
 from azure.identity import DefaultAzureCredential
 
 # ── SDK quản lý Authorization (RBAC) ────────────────────────────
@@ -62,7 +62,7 @@ def main() -> None:
         f"/resourceGroups/{cfg['AZURE_RESOURCE_GROUP']}"
     )
 
-    # 4) Tra role_definition_id theo TÊN role (vd 'Cognitive Services User')
+    # 4) Tra role_definition_id theo TÊN role (vd 'Foundry User')
     role_name = cfg["RBAC_ROLE_NAME"]
     role_defs = list(
         client.role_definitions.list(scope, filter=f"roleName eq '{role_name}'")
@@ -107,7 +107,7 @@ if __name__ == "__main__":
 # kế xuống dưới.
 #
 # Chuẩn bị:
-#   - Cần quyền Owner hoặc User Access Administrator trên scope muốn gán.
+#   - Cần quyền Owner, User Access Administrator hoặc Role Based Access Control Administrator trên scope muốn gán.
 #
 # Các bước trên Portal:
 #   1. Mở Access control (IAM)
@@ -115,17 +115,22 @@ if __name__ == "__main__":
 #   2. Add role assignment
 #      + Add → Add role assignment.
 #   3. Chọn Role
-#      Tab Role → chọn vai trò (vd Cognitive Services User).
+#      Tab Role → chọn vai trò (vd Foundry User).
 #   4. Chọn Members
 #      Tab Members → User, group, or service principal (hoặc Managed identity) → chọn đối tượng.
 #   5. Hoàn tất
 #      Review + assign. Đợi vài phút để quyền có hiệu lực.
 #   Role hay dùng (AI-103) | Dùng để:
-#     - Azure AI Developer: làm việc trong Foundry project (tạo agent, deployment)
-#     - Cognitive Services User: gọi endpoint AI services (keyless)
-#     - Cognitive Services OpenAI User: gọi Azure OpenAI (inference)
+#     - Foundry User (cũ: Azure AI User): gọi model, tạo/test agent trong project. KHÔNG tạo được deployment
+#     - Foundry Agent Consumer: chỉ gọi agent endpoint (hẹp nhất)
+#     - Foundry Project Manager (cũ: Azure AI Project Manager): như Foundry User + publish agent, gán Foundry User
+#     - Foundry Account Owner (cũ: Azure AI Account Owner): tạo project/deployment, nhưng KHÔNG gọi model/agent
+#     - Foundry Owner (cũ: Azure AI Owner): làm được tất cả các việc trên
 #     - Search Index Data Reader/Contributor: query / ghi dữ liệu index (RAG)
-#     - Storage Blob Data Contributor: đọc/ghi blob
+#     - Storage Blob Data Reader/Contributor: đọc / đọc + ghi blob
+#   BẪY THI: Azure AI Developer KHÔNG dùng cho Foundry project (chỉ cho Azure ML workspace / hub đời cũ).
+#   Với Foundry cũng tránh role "Cognitive Services ..." (trừ Cognitive Services Usages Reader để xem quota);
+#   nhóm này chỉ dành cho resource AI riêng lẻ (vd Azure OpenAI, Language, Speech).
 #
 # Nghiệm thu: Role mới hiện ở tab Role assignments của resource.
 #
@@ -135,3 +140,5 @@ if __name__ == "__main__":
 # Tham khảo:
 #   - Assign roles (Access control/IAM)
 #     https://learn.microsoft.com/azure/role-based-access-control/role-assignments-portal
+#   - RBAC cho Microsoft Foundry (role mới)
+#     https://learn.microsoft.com/azure/foundry/concepts/rbac-foundry

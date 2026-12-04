@@ -66,12 +66,13 @@ def main() -> None:
 
     rg_scope = f"/subscriptions/{cfg['AZURE_SUBSCRIPTION_ID']}/resourceGroups/{cfg['AZURE_RESOURCE_GROUP']}"
 
-    # 1) Định nghĩa custom role: đọc cấu hình Cognitive Services + gọi inference OpenAI,
+    # 1) Định nghĩa custom role: đọc cấu hình Foundry resource + gọi chat completions
+    #    (tên provider ARM vẫn là Microsoft.CognitiveServices, KHÔNG đổi theo thương hiệu),
     #    nhưng KHÔNG cho sửa/xoá resource (hẹp hơn Contributor).
     role_def_name = str(uuid.uuid4())   # name của role definition là 1 GUID
     role = RoleDefinition(
         role_name="AI-103 Inference Reader (custom)",
-        description="Đọc cấu hình Cognitive Services và gọi inference Azure OpenAI; không sửa/xoá.",
+        description="Đọc cấu hình Foundry resource và gọi chat completions; không sửa/xoá.",
         role_type="CustomRole",
         permissions=[
             Permission(

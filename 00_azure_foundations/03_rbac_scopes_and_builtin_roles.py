@@ -23,21 +23,21 @@ GHI NHỚ — built-in role (đủ cho AI-103, không cần custom role).
     |--------------------------|--------------------------|------------------------------------------|
     | Foundry Agent Consumer   | (mới)                    | Chỉ gọi agent endpoint (least privilege) |
     | Foundry User             | Azure AI User            | Reader project + build/test agent (data) |
-    | Foundry Project Manager  | Azure AI Project Manager | Quản lý project, gán Foundry User        |
-    | Foundry Account Owner    | Azure AI Account Owner   | Full quản lý account + projects          |
-    | Foundry Owner            | Azure AI Owner           | Full quản lý + build                     |
+    | Foundry Project Manager  | Azure AI Project Manager | Như User + publish agent, gán Foundry User |
+    | Foundry Account Owner    | Azure AI Account Owner   | Tạo project/deployment, KHÔNG gọi model  |
+    | Foundry Owner            | Azure AI Owner           | Làm được tất cả: quản lý + build         |
     | Cognitive Services Usages Reader | —                | Xem quota (gán ở SUBSCRIPTION scope)     |
     * `Azure AI Developer`: KHÔNG đổi tên nhưng ĐỪNG dùng cho Foundry project/agent
-      (nó gắn với ML workspace / Foundry *hub*) -> thay bằng Foundry User / Project Manager.
+      (nó gắn với ML workspace / Foundry *hub*) -> thay bằng Foundry User / Foundry Owner.
     * Cho Foundry: TRÁNH role bắt đầu bằng "Cognitive Services …" (trừ Usages Reader).
   (B) Data-plane khác (tên không đổi):
-    | Cognitive Services OpenAI User / Contributor | Azure OpenAI *classic*: gọi / tạo-sửa deployment, fine-tune |
+    | Cognitive Services OpenAI User / Contributor | Azure OpenAI resource riêng: gọi / tạo-sửa deployment, fine-tune |
     | Search Index Data Reader / Contributor       | Query / ingest tài liệu vào index (RAG)                     |
     | Storage Blob Data Reader / Contributor       | Đọc / ghi blob (ingest RAG, output)                         |
   (C) Chung ARM (quản lý tài nguyên, không phải data-plane):
-    | Owner / Contributor / Reader / User Access Administrator |
+    | Owner / Contributor / Reader / User Access Administrator / Role Based Access Control Administrator |
     -> keyless (DefaultAzureCredential) chỉ chạy khi principal có role DATA-PLANE đúng (B/A).
-    Nguồn: learn.microsoft.com/azure/ai-foundry/concepts/rbac-azure-ai-foundry (ms.date 2026-11-18).
+    Nguồn: learn.microsoft.com/azure/foundry/concepts/rbac-foundry (ms.date 2026-11-18).
 """
 
 # ── stdlib ──────────────────────────────────────────────────────
