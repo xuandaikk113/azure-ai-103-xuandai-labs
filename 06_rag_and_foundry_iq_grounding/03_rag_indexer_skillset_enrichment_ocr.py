@@ -12,6 +12,9 @@ Trọng tâm    : Dựng pipeline ingest ĐÚNG & CHẠY ĐƯỢC end-to-end:
                3) INDEX PROJECTIONS: mỗi chunk thành 1 document con trong index (pattern RAG hiện đại),
                   thay vì chỉ output_field_mappings cho 1 doc/file.
 Ghi chú      : Chạy 1 lần để dựng pipeline; indexer tự chạy và ingest từ container blob 'documents'.
+Alternative  : Thay 3 skill OCR+Merge+Split bằng 1 skill gọi thẳng engine:
+               - ContentUnderstandingSkill       -> 03b_rag_indexer_content_understanding_skill.py
+               - DocumentIntelligenceLayoutSkill -> advanced_labs/14_chunking_structure_aware_document_layout_skill.py
 ====================================================================
 """
 
