@@ -9,7 +9,7 @@
 - **Document Intelligence** (cũ: *Form Recognizer*, SDK `azure-ai-formrecognizer` → `azure-ai-documentintelligence`) = chỉ **tài liệu**. Gọi `begin_analyze_document(model_id, ...)`.
 - **Models DI:** `prebuilt-layout` (trang/đoạn/**bảng**/toạ độ) · `prebuilt-invoice`, `prebuilt-idDocument` (field chuẩn hoá + **confidence**) · **custom** (train model riêng theo mẫu form).
 - **Content Understanding** (mới, GA 2025) = **đa phương thức**: document/audio/video/image dùng **chung 1 API** `begin_analyze(analyzer_id, ...)`, chỉ đổi analyzer.
-- **CU analyzer:** prebuilt (vd `prebuilt-documentSearch`, `prebuilt-audioSearch`, `prebuilt-videoSearch`) hoặc **custom** với **schema field** tự định nghĩa (`begin_create_analyzer`).
+- **CU analyzer:** prebuilt (vd `prebuilt-documentSearch`, `prebuilt-imageSearch`, `prebuilt-audioSearch`, `prebuilt-videoSearch`) hoặc **custom** với **schema field** tự định nghĩa (`begin_create_analyzer`).
 - **3 kiểu field trong CU schema:** **extract** (lấy giá trị có sẵn) · **generate** (model sinh/suy luận giá trị) · **classify** (phân loại).
 - Tất cả đều **long-running** (poller). CU trước khi có SDK phải gọi REST tay — nay dùng `azure-ai-contentunderstanding`.
 
@@ -53,6 +53,7 @@ client.begin_analyze_document("prebuilt-idDocument", body=f)    # field + .confi
 # CONTENT UNDERSTANDING — chung 1 API, đổi analyzer_id cho mỗi modality:
 from azure.ai.contentunderstanding import ContentUnderstandingClient
 poller = client.begin_analyze(analyzer_id="prebuilt-documentSearch", ...)  # document
+poller = client.begin_analyze(analyzer_id="prebuilt-imageSearch", ...)     # image (file ảnh rời)
 poller = client.begin_analyze(analyzer_id="prebuilt-audioSearch", ...)     # audio
 poller = client.begin_analyze(analyzer_id="prebuilt-videoSearch", ...)     # video
 
@@ -182,7 +183,7 @@ Custom analyzer **chỉ** kế thừa từ 4 base; prebuilt dùng LLM nên cần
 |---|---|---|---|
 | `ContentAnalyzer(base_analyzer_id="prebuilt-document")` → `begin_create_analyzer(analyzer_id=, resource=)` | Base: `prebuilt-document` / `-image` / `-audio` / `-video` | Nhóm dev muốn tạo analyzer riêng cho hoá đơn tiếng Việt, cho ảnh sản phẩm, cho cuộc gọi tổng đài hay cho video quảng cáo. | **Chỉ 4 base này** được kế thừa. Đặt base là một prebuilt khác (vd `prebuilt-invoice`) là sai. |
 | `ContentUnderstandingClient.begin_analyze_binary(analyzer_id="prebuilt-layout", binary_input=)` | `prebuilt-read` / `prebuilt-layout` | Ai đó chỉ cần chữ hoặc bố cục (bảng, đoạn) từ PDF bằng CU, không cần field hay tóm tắt. | Hai analyzer này **không cần LLM**, nên chạy được kể cả khi resource chưa map model deployment. ⚠ **Trùng tên với DI.** Để phân biệt, nhìn tham số: `model_id` là DI, `analyzer_id` là CU. Chọn **DI** khi chỉ cần OCR/bảng, cần **searchable PDF** (chỉ DI có) hoặc cần chi phí thấp nhất. Chọn **CU** khi pipeline còn phải trích field/tóm tắt bằng LLM, hoặc phải xử lý cả audio/video/ảnh trong cùng một chỗ; lúc đó read/layout chỉ là bước nền. |
-| `begin_analyze(analyzer_id="prebuilt-documentSearch", model_deployments=)` · `get_defaults().model_deployments` | `prebuilt-documentSearch` / `audioSearch` / `videoSearch` | Đội RAG muốn ingest tài liệu, ghi âm và video thành markdown, tóm tắt, chunk và cảnh video để đưa vào search. | **Cần LLM**: phải cấu hình default model deployments cho resource (hoặc truyền `model_deployments`), nếu không lệnh analyze sẽ lỗi. |
+| `begin_analyze(analyzer_id="prebuilt-documentSearch", model_deployments=)` · `get_defaults().model_deployments` | `prebuilt-documentSearch` / `imageSearch` / `audioSearch` / `videoSearch` | Đội RAG muốn ingest tài liệu, ảnh rời, ghi âm và video thành markdown, mô tả ảnh, tóm tắt, chunk và cảnh video để đưa vào search. | **Cần LLM**: phải cấu hình default model deployments cho resource (hoặc truyền `model_deployments`), nếu không lệnh analyze sẽ lỗi. `documentSearch` chỉ mô tả **hình nằm trong tài liệu** (figure trong PDF); **file ảnh rời** (jpg/png) thì dùng `imageSearch`. |
 | `begin_analyze_binary(analyzer_id="prebuilt-invoice")` · `get_analyzer(analyzer_id="prebuilt-invoice").field_schema` | `prebuilt-invoice`, `-receipt`, `-idDocument`, `-contract` | Phòng kế toán dùng CU đọc hoá đơn, biên lai, giấy tờ tuỳ thân, hợp đồng theo field chuẩn. | Khi lên **production**, hãy **copy** thành custom analyzer, vì Microsoft có thể đổi định nghĩa prebuilt và làm kết quả của bạn thay đổi bất ngờ. |
 
 ### 5.8 CU — analyzer config (document)
