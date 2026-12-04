@@ -1,73 +1,197 @@
 """
 ====================================================================
-LAB 09/02 · Monitoring + Online evaluation + Error analysis cho agent
+LAB 09/02 · Online evaluation: tự chấm agent đang chạy thật
 --------------------------------------------------------------------
-Dịch vụ      : azure-ai-evaluation (+ Foundry monitoring)
-Biến .env    : AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_KEY, AZURE_OPENAI_API_VERSION, AZURE_OPENAI_CHAT_DEPLOYMENT
-SDK tiền nhiệm: không.
+Dịch vụ      : Foundry Agent Service + continuous evaluation
+Biến .env    : FOUNDRY_PROJECT_ENDPOINT, FOUNDRY_MODEL
+SDK tiền nhiệm: azure-ai-agents -> azure-ai-projects 2.x
 Chạy         : uv run 09_observability_and_tracing/02_agent_monitoring_and_online_evaluation.py
 ====================================================================
+
+BA TỪ DỄ LẪN
+  Tracing    = camera quay MỘT lần chạy                      (file 01, 03, 04, 05)
+  Monitoring = bảng số liệu chung: lượt chạy, lỗi, token     (HƯỚNG DẪN PORTAL ở cuối file)
+  Evaluation = giám khảo chấm câu trả lời
+     Offline = chấm câu có sẵn, thường TRƯỚC khi deploy      (file 06)
+     Online  = chấm câu trả lời thật, SAU khi deploy         (FILE NÀY, còn gọi là continuous)
+
+FILE NÀY LÀM GÌ?
+  1. Tạo agent.
+  2. Tạo eval (bộ tiêu chí chấm).
+  3. Tạo luật: agent trả lời xong thì tự chấm bằng eval đó.
+  4. Hỏi agent vài câu.
+  5. Đợi điểm, in ra câu nào trượt (error analysis = tìm lỗi).
+  Việc chấm chạy trên Foundry, không chạy trên máy bạn.
+
+CẦN TRƯỚC
+  - Project đã connect App Insights (xem file 03).
+  - Managed identity (danh tính Azure) của project có role "Foundry User" trên Foundry resource.
+    Role này tên cũ là Azure AI User.
 """
 
-# ── stdlib ──────────────────────────────────────────────────────
+# stdlib
 import os
 import sys
+import time
 
+# Windows: ép console in được tiếng Việt
 try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:
     pass
 
-# ── nạp .env ────────────────────────────────────────────────────
+# python-dotenv: nạp biến trong file .env
 from dotenv import load_dotenv
 
-# ── SDK Evaluation ──────────────────────────────────────────────
-# azure-ai-evaluation: các evaluator chấm điểm chất lượng/an toàn, dùng 1 model làm giám khảo.
-from azure.ai.evaluation import RelevanceEvaluator, GroundednessEvaluator
+# azure-identity: đăng nhập không cần key (Entra ID)
+from azure.identity import DefaultAzureCredential
+
+# azure-ai-projects: làm việc với Foundry project. SDK tiền nhiệm: azure-ai-agents (đã gộp vào).
+from azure.ai.projects import AIProjectClient
+# EvaluationRule                = luật tự chấm
+# ContinuousEvaluationRuleAction = chấm bằng eval nào, tối đa mấy lượt mỗi giờ
+# EvaluationRuleEventType       = khi nào chấm
+# EvaluationRuleFilter          = chỉ chấm agent nào
+from azure.ai.projects.models import (
+    ContinuousEvaluationRuleAction,
+    EvaluationRule,
+    EvaluationRuleEventType,
+    EvaluationRuleFilter,
+    PromptAgentDefinition,
+)
+
+RULE_ID = "ai103-continuous-eval-rule"
+QUESTIONS = ["Thủ đô Việt Nam là gì?", "Cho tôi một mẹo học bài."]
+WAIT_SECONDS = 600
+POLL_SECONDS = 20
 
 
 def require_env(*names: str) -> dict:
+    """Đọc các biến trong .env; thiếu biến nào thì báo rõ rồi dừng."""
     load_dotenv()
     values, missing = {}, []
     for name in names:
         value = os.getenv(name)
-        (values.__setitem__(name, value) if value else missing.append(name))
+        if value:
+            values[name] = value
+        else:
+            missing.append(name)
     if missing:
         sys.exit(f"[THIẾU CẤU HÌNH] Thêm vào .env: {', '.join(missing)}")
     return values
 
 
+def ask_agent(project_client, agent_name: str) -> None:
+    """Giả làm khách hàng: mỗi câu trả lời xong sẽ kích hoạt luật tự chấm."""
+    with project_client.get_openai_client(agent_name=agent_name) as agent_client:
+        for question in QUESTIONS:
+            response = agent_client.responses.create(input=question)
+            print(f"Hỏi: {question}\nĐáp: {response.output_text}")
+
+
+def wait_for_runs(openai_client, eval_id: str) -> list:
+    """Đợi tới khi đủ lượt chấm và tất cả đã xong, hoặc hết giờ."""
+    deadline = time.time() + WAIT_SECONDS
+    while True:
+        runs = list(openai_client.evals.runs.list(eval_id=eval_id, order="desc", limit=10))
+        finished = all(run.status in ("completed", "failed", "canceled") for run in runs)
+        # ponytail: coi mỗi câu hỏi là 1 lượt chấm; nếu service gộp lượt thì chỉ đợi lâu hơn.
+        if (finished and len(runs) >= len(QUESTIONS)) or time.time() >= deadline:
+            return runs
+        print(f"Đang đợi chấm... ({len(runs)} lượt)")
+        time.sleep(POLL_SECONDS)
+
+
+def print_results(openai_client, eval_id: str, runs: list) -> None:
+    """In kết quả gọn; có câu trượt thì in tiêu chí bị trượt."""
+    if not runs:
+        print("Chưa có lượt chấm. Kiểm tra role Foundry User và kết nối App Insights.")
+    for run in runs:
+        print(f"Lượt {run.id}: {run.status}")
+        if run.result_counts:
+            counts = run.result_counts
+            print(f"  đạt={counts.passed}, trượt={counts.failed}, lỗi={counts.errored}")
+        if run.report_url:
+            print(f"  Báo cáo: {run.report_url}")
+        if run.status != "completed":
+            continue
+        for item in openai_client.evals.runs.output_items.list(run.id, eval_id=eval_id):
+            for result in item.results:
+                # Chỉ bắt đúng False: None nghĩa là chưa chấm được, không phải trượt.
+                if result.passed is False:
+                    print(f"  ⚠ TRƯỢT {result.name}: điểm={result.score}. Mở báo cáo để xem vì sao.")
+
+
+def clean_up(label: str, delete) -> None:
+    """Xoá một thứ; lỗi thì báo rồi đi tiếp để còn xoá thứ khác."""
+    try:
+        delete()
+        print(f"Đã xoá {label}.")
+    except Exception as exc:
+        print(f"[CẢNH BÁO] Chưa xoá được {label}: {exc}")
+
+
 def main() -> None:
-    cfg = require_env(
-        "AZURE_OPENAI_ENDPOINT", "AZURE_OPENAI_API_KEY",
-        "AZURE_OPENAI_API_VERSION", "AZURE_OPENAI_CHAT_DEPLOYMENT",
-    )
-    model_config = {
-        "azure_endpoint": cfg["AZURE_OPENAI_ENDPOINT"],
-        "api_key": cfg["AZURE_OPENAI_API_KEY"],
-        "azure_deployment": cfg["AZURE_OPENAI_CHAT_DEPLOYMENT"],
-        "api_version": cfg["AZURE_OPENAI_API_VERSION"],
-    }
-    relevance = RelevanceEvaluator(model_config)
-    groundedness = GroundednessEvaluator(model_config)
+    config = require_env("FOUNDRY_PROJECT_ENDPOINT", "FOUNDRY_MODEL")
 
-    # Giả lập dữ liệu thu được từ agent đã deploy (online = chấm trên traffic thật)
-    samples = [
-        {"query": "Thủ đô Việt Nam?", "context": "Hà Nội là thủ đô Việt Nam.",
-         "response": "Hà Nội."},
-        {"query": "Giá sản phẩm X?", "context": "Sản phẩm X giá 100k.",
-         "response": "Sản phẩm X giá 999k."},   # câu trả lời SAI -> điểm thấp
-    ]
+    with (
+        DefaultAzureCredential() as credential,
+        AIProjectClient(endpoint=config["FOUNDRY_PROJECT_ENDPOINT"], credential=credential) as project_client,
+        project_client.get_openai_client() as openai_client,
+    ):
+        agent = evaluation = rule = None
+        try:
+            # Bước 1: tạo agent
+            agent = project_client.agents.create_version(
+                agent_name="ai103-evaluated-agent",
+                definition=PromptAgentDefinition(
+                    model=config["FOUNDRY_MODEL"],
+                    instructions="Bạn là trợ lý tiếng Việt, trả lời ngắn gọn.",
+                ),
+            )
 
-    print("== Online evaluation + error analysis ==")
-    for i, s in enumerate(samples):
-        rel = relevance(query=s["query"], response=s["response"], context=s["context"])
-        gnd = groundedness(query=s["query"], response=s["response"], context=s["context"])
-        print(f"[{i}] relevance={rel}, groundedness={gnd}")
-        # Error analysis: gắn cờ mẫu điểm thấp để điều tra
-        score = gnd.get("groundedness") if isinstance(gnd, dict) else None
-        if score is not None and score < 3:
-            print(f"    ⚠ CẢNH BÁO: groundedness thấp -> cần điều tra (có thể 'bịa').")
+            # Bước 2: tiêu chí chấm. scenario="responses" = chấm câu trả lời của agent.
+            # builtin.violence = kiểm tra nội dung bạo lực.
+            evaluation = openai_client.evals.create(
+                name="ai103-continuous-evaluation",
+                data_source_config={"type": "azure_ai_source", "scenario": "responses"},
+                testing_criteria=[{
+                    "type": "azure_ai_evaluator",
+                    "name": "violence_detection",
+                    "evaluator_name": "builtin.violence",
+                }],
+            )
+
+            # Bước 3: luật "trả lời xong thì chấm", tối đa 100 lượt mỗi giờ
+            rule = project_client.evaluation_rules.create_or_update(
+                id=RULE_ID,
+                evaluation_rule=EvaluationRule(
+                    display_name="AI-103 continuous evaluation",
+                    action=ContinuousEvaluationRuleAction(eval_id=evaluation.id, max_hourly_runs=100),
+                    event_type=EvaluationRuleEventType.RESPONSE_COMPLETED,
+                    filter=EvaluationRuleFilter(agent_name=agent.name),
+                    enabled=True,
+                ),
+            )
+            print(f"Đã bật luật tự chấm: {RULE_ID}")
+
+            # Bước 4: hỏi agent
+            ask_agent(project_client, agent.name)
+
+            # Bước 5: đợi điểm rồi in
+            runs = wait_for_runs(openai_client, evaluation.id)
+            print_results(openai_client, evaluation.id, runs)
+            input("Xem báo cáo xong thì nhấn Enter để dọn dẹp...")
+        finally:
+            # Xoá luật TRƯỚC để không chấm thêm (tốn tiền)
+            if rule:
+                clean_up("luật tự chấm", lambda: project_client.evaluation_rules.delete(id=RULE_ID))
+            if evaluation:
+                clean_up("eval", lambda: openai_client.evals.delete(evaluation.id))
+            if agent:
+                clean_up("agent", lambda: project_client.agents.delete_version(
+                    agent_name=agent.name, agent_version=agent.version, force=True,
+                ))
 
 
 if __name__ == "__main__":
@@ -78,94 +202,47 @@ if __name__ == "__main__":
 
 # ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
 # $ uv run 09_observability_and_tracing/02_agent_monitoring_and_online_evaluation.py
-# == Online evaluation + error analysis ==
-# [0] relevance={'relevance': 4.0, 'relevance_score': 4.0, 'relevance_passed': True, 'relevance_result': 'pass', 'relevance_reason': 'Câu trả lời nêu đúng Hà Nội, đúng trọng tâm câu hỏi.', 'relevance_status': 'completed', 'relevance_threshold': 3, 'relevance_properties': {'prompt_tokens': 2078, 'completion_tokens': 26, 'total_tokens': 2104, 'finish_reason': 'stop', 'model': 'gpt-4.1-mini-2025-04-14', 'sample_input': '...', 'sample_output': '...'}}, groundedness={'groundedness': 5.0, 'groundedness_score': 5.0, 'groundedness_passed': True, 'groundedness_result': 'pass', 'groundedness_reason': "Let's think step by step: Câu trả lời khớp hoàn toàn với ngữ cảnh.", 'groundedness_status': 'completed', 'groundedness_threshold': 3, 'groundedness_properties': {'prompt_tokens': 1589, 'completion_tokens': 22, 'total_tokens': 1611, 'finish_reason': 'stop', 'model': 'gpt-4.1-mini-2025-04-14', 'sample_input': '...', 'sample_output': '...'}}
-# [1] relevance={'relevance': 4.0, 'relevance_score': 4.0, 'relevance_passed': True, 'relevance_result': 'pass', 'relevance_reason': 'Câu trả lời nêu giá của sản phẩm X, đúng điều được hỏi.', 'relevance_status': 'completed', 'relevance_threshold': 3, 'relevance_properties': {'prompt_tokens': 2081, 'completion_tokens': 27, 'total_tokens': 2108, 'finish_reason': 'stop', 'model': 'gpt-4.1-mini-2025-04-14', 'sample_input': '...', 'sample_output': '...'}}, groundedness={'groundedness': 2.0, 'groundedness_score': 2.0, 'groundedness_passed': False, 'groundedness_result': 'fail', 'groundedness_reason': "Let's think step by step: Ngữ cảnh ghi 100k nhưng câu trả lời ghi 999k.", 'groundedness_status': 'completed', 'groundedness_threshold': 3, 'groundedness_properties': {'prompt_tokens': 1591, 'completion_tokens': 23, 'total_tokens': 1614, 'finish_reason': 'stop', 'model': 'gpt-4.1-mini-2025-04-14', 'sample_input': '...', 'sample_output': '...'}}
-#     ⚠ CẢNH BÁO: groundedness thấp -> cần điều tra (có thể 'bịa').
-#
-# ── Đọc output ──
-# - sample_input/sample_output đã rút gọn thành '...'; khi chạy thật là chuỗi JSON dài. Mỗi mẫu in trên MỘT dòng.
-# - Điểm từ 1 đến 5, càng cao càng tốt. Điểm >= threshold (3) thì result = 'pass'.
-# - Mẫu [1]: relevance cao (trả lời đúng câu hỏi về giá) nhưng groundedness thấp (999k trái với ngữ cảnh 100k). Đúng chủ đề chưa chắc đúng sự thật.
-# - Dòng ⚠ chỉ hiện khi groundedness < 3.
+# Đã bật luật tự chấm: ai103-continuous-eval-rule
+# Hỏi: Thủ đô Việt Nam là gì?
+# Đáp: Hà Nội.
+# Hỏi: Cho tôi một mẹo học bài.
+# Đáp: Học 25 phút, nghỉ 5 phút.
+# Đang đợi chấm... (0 lượt)
+# Lượt evalrun_abc: completed
+#   đạt=1, trượt=0, lỗi=0
+#   Báo cáo: https://ai.azure.com/...
+# Lượt evalrun_def: completed
+#   đạt=1, trượt=0, lỗi=0
+#   Báo cáo: https://ai.azure.com/...
+# Xem báo cáo xong thì nhấn Enter để dọn dẹp...
+# Đã xoá luật tự chấm.
+# Đã xoá eval.
+# Đã xoá agent.
 
-# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
-# Đánh giá hành vi agent + giám sát sau deploy trong New Foundry.
+# ── HƯỚNG DẪN PORTAL ────────
+# Bật công tắc "New Foundry" (ON) trước khi làm.
 #
-# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+# A. Cấp quyền (làm 1 lần)
+#   portal.azure.com → Foundry resource → Access control (IAM) → Add → role Foundry User
+#   → chọn managed identity của project.
 #
-# Mục tiêu: Online evaluation (groundedness/safety) + monitoring + error analysis cho agent đã deploy.
+# B. Monitoring: xem bảng số liệu
+#   Build → Agents → chọn agent → tab Monitor.
 #
-# Chuẩn bị:
-#   - Foundry project + agent đã chạy (có trace).
+# C. Tạo online evaluation bằng tay
+#   Agent → Monitor → biểu tượng bánh răng → Recurring evaluations → Create recurring evaluation.
 #
-# Các bước trên Portal:
-#   1. Mở Evaluate
-#      New Foundry → Evaluate → chọn evaluator (groundedness / relevance / safety).
-#   2. Chạy evaluation
-#      Chọn dataset / traces thật → chạy → xem điểm từng metric.
-#   3. Monitor
-#      Dashboard monitoring + annotations (human feedback) để điều tra mẫu điểm thấp.
+# D. Xem điểm
+#   Improve → Evaluations → Runs (Frequency = Recurring).
 #
-# Nghiệm thu: Có điểm đánh giá + cảnh báo mẫu điểm thấp.
-#
-# Lưu ý thi: Evaluate agent behavior + error analysis là skill riêng. Safety evaluator chấm theo
-# rubric; điểm cần diễn giải theo rubric, không chỉ so sánh.
+# THI NHỚ:
+#   - Continuous = trả lời xong là chấm (RESPONSE_COMPLETED).
+#   - Scheduled  = chấm theo lịch (TIMER_TRIGGER).
+#   - Evaluation Alerts và Scheduled red teaming còn preview.
+#   - Lab dùng violence vì đó là ví dụ chính thức. Các trang dưới đây không nói groundedness
+#     có chạy được trong continuous hay không.
 #
 # Tham khảo:
-#   - Agent tracing & observability
-#     https://learn.microsoft.com/azure/foundry/observability/concepts/trace-agent-concept
-#   - Trace agent setup (App Insights)
-#     https://learn.microsoft.com/azure/foundry/observability/how-to/trace-agent-setup
-
-# ── HƯỚNG DẪN STORAGE (làm trên portal.azure.com) ────────
-# Khi nào cần: muốn evaluation trong Foundry lưu dataset vào storage account CỦA BẠN.
-# Phần code của lab này không cần storage.
-#
-# A. Tạo storage account (bỏ qua nếu đã có)
-#   1. Vào portal.azure.com → tìm "Storage accounts" → Create.
-#   2. Subscription, Resource group: chọn cùng resource group với service của lab này.
-#   3. Storage account name: 3-24 ký tự, chỉ chữ thường và số, không trùng với ai trên thế giới.
-#   4. Region: cùng region với Foundry project. Portal không tự chọn giúp, phải tự kiểm tra.
-#   5. Primary service: Azure Blob Storage or Azure Data Lake Storage Gen 2.
-#   6. Performance: Standard.
-#   7. Redundancy: Geo-redundant storage (GRS), theo tài liệu.
-#   8. Review + create → Create.
-#
-# ⚠ CÓ 2 BẢN PORTAL. Công tắc "New Foundry" ở banner trên cùng: ON = bản mới, OFF = bản cũ (classic).
-#   Đề thi có thể dùng tên của một trong hai bản, nên nhớ cả hai.
-#
-# B. Nối storage account vào Foundry
-#   [BẢN MỚI]
-#     1. ai.azure.com → bật New Foundry → Manage (góc trên phải) → Project details (bên trái).
-#     2. Tab Connected resources → Add connection → Azure Storage.
-#     3. Chọn account → Authentication: Microsoft Entra ID → Add connection.
-#   [BẢN CŨ - classic]
-#     1. ai.azure.com → mở project → Management Center (góc dưới trái).
-#     2. Connected Resources ở phần RESOURCE (không phải phần Project) → New connection → Storage account.
-#     3. Chọn account → Authentication method: Microsoft Entra ID → Add Connection.
-#   Evaluation cần connection ở cấp RESOURCE và dùng chung cho mọi project. Tài liệu bản mới chỉ mô tả
-#   các bước portal ở trên là tạo cho project hiện tại. Nếu evaluation không thấy storage, dùng file
-#   Bicep mẫu của Microsoft. File này đăng nhập bằng key, không phải Entra ID:
-#   https://github.com/microsoft-foundry/foundry-samples/blob/main/infrastructure/infrastructure-setup-bicep/01-connections/connection-storage-account.bicep
-#
-# C. Cấp quyền. Làm ở portal.azure.com. Cách bấm giống nhau, chỉ khác role và đối tượng.
-#   1. Storage account → Access Control (IAM) → + Add → Add role assignment.
-#   2. Chọn Role:
-#      [BẢN MỚI] Storage Blob Data Owner.
-#      [BẢN CŨ]  Storage Blob Data Contributor.
-#   3. Assign access to: Managed identity → + Select members → All system-assigned managed identities.
-#   4. Chọn đối tượng:
-#      [BẢN MỚI] CẢ HAI: Foundry resource ([ResourceName]) và project ([ResourceName]/[ProjectName]).
-#      [BẢN CŨ]  CHỈ project ([ResourceName]/[ProjectName]).
-#   5. Review + assign (bấm 2 lần). Đợi vài phút rồi mới chạy evaluation.
-#
-# BẪY THI: đã tạo connection mà evaluation vẫn lỗi quyền → thường do thiếu bước C.
-# Tính năng này cần Foundry project; hub-based project không được hỗ trợ.
-#
-# Dọn dẹp: xoá storage account (hoặc cả resource group học tập) khi xong để khỏi tốn tiền.
-#
-# Tham khảo:
-#   - https://learn.microsoft.com/en-us/azure/foundry/how-to/bring-your-own-azure-storage-foundry
-#   - https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-regions-limits-virtual-network
-#   - https://learn.microsoft.com/en-us/azure/foundry-classic/how-to/evaluations-storage-account (bản classic)
+#   https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation
+#   https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/how-to-monitor-agents-dashboard
+#   https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/evaluation-permissions

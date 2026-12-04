@@ -10,31 +10,34 @@
 
 <h2>1. Tóm tắt</h2>
 <div class="card"><ul>
-<li><b>Tracing</b> = ghi lại từng bước agent dưới dạng <b>span</b> (OpenTelemetry chuẩn mở), xuất lên <b>Application Insights</b> qua <code>configure_azure_monitor(connection_string=...)</code>.</li>
+<li><b>Tracing</b> = ghi từng bước agent thành <b>span</b> (chuẩn OpenTelemetry), lưu ở <b>Application Insights</b>.</li>
+<li><b>Project đã connect App Insights:</b> prompt agent trên Foundry <b>không cần code trace</b> (lab 03). Agent trên máy bạn <b>vẫn cần code</b>, nhưng tự lấy connection string từ project (lab 04).</li>
+<li><b>Project chưa connect:</b> agent trên máy bạn cần code và connection string (lab 01).</li>
 <li>Trace cho thấy: <b>token usage</b>, <b>latency breakdown</b>, các <b>tool call</b> / model call, lỗi — để debug &amp; tối ưu.</li>
 <li><b>Monitoring</b> = theo dõi liên tục agent đã deploy (traffic, lỗi, chi phí) trên dashboard Foundry + App Insights.</li>
-<li><b>Online evaluation</b> = chấm <b>hành vi agent trên dữ liệu thật đang chạy</b> bằng evaluators: <b>GroundednessEvaluator</b> (có bịa không), safety, relevance; kèm <b>error analysis</b>.</li>
+<li><b>Online (continuous) evaluation</b> = agent trả lời xong thì Foundry tự chấm, nhờ <code>EvaluationRule</code> (lab 02).</li>
 <li><b>Offline model eval</b> (dataset cố định, trước deploy) KHÁC <b>online agent eval</b> (traffic thật, sau deploy). Đề thi tách riêng 2 skill này.</li>
 </ul></div>
 
 <h2>2. Cú pháp cần nhớ</h2>
-<pre><code># TRACING — 2 bước: (1) nối exporter, (2) BẬT instrumentation của Agent Framework:
-from azure.monitor.opentelemetry import configure_azure_monitor
-from agent_framework.observability import enable_instrumentation
-configure_azure_monitor(connection_string=cfg["APPLICATIONINSIGHTS_CONNECTION_STRING"])  # (1) -> App Insights
-enable_instrumentation(enable_sensitive_data=True)   # (2) Agent Framework phát span (token, latency, tool call)
-# Thiếu bước (2) -> agent chạy nhưng KHÔNG sinh span.
+<pre><code># TRACE 1: project chưa connect, agent trên máy bạn (lab 01)
+configure_azure_monitor(connection_string=connection_string)
+enable_instrumentation(enable_sensitive_data=True)   # span bật sẵn; dòng này bật ghi nội dung chat
 
-# ONLINE EVALUATION — chấm response thật bằng evaluator:
-from azure.ai.evaluation import RelevanceEvaluator, GroundednessEvaluator
-relevance    = RelevanceEvaluator(model_config)
-groundedness = GroundednessEvaluator(model_config)
+# TRACE 2: project đã connect, agent trên Foundry (lab 03): không có code
 
-rel = relevance(query=q, response=r, context=ctx)
-gnd = groundedness(query=q, response=r, context=ctx)   # context = tài liệu ground
-score = gnd.get("groundedness")                        # thấp -> nghi "bịa" (hallucination)
+# TRACE 3: project đã connect, agent trên máy bạn (lab 04)
+await client.configure_azure_monitor()               # tự lấy connection string từ project
 
-# Biến .env chính: APPLICATIONINSIGHTS_CONNECTION_STRING, FOUNDRY_PROJECT_ENDPOINT</code></pre>
+# ONLINE EVALUATION (lab 02)
+project_client.evaluation_rules.create_or_update(id=..., evaluation_rule=EvaluationRule(
+    action=ContinuousEvaluationRuleAction(eval_id=evaluation.id, max_hourly_runs=100),
+    event_type=EvaluationRuleEventType.RESPONSE_COMPLETED,
+    filter=EvaluationRuleFilter(agent_name=agent.name), enabled=True))
+
+# OFFLINE EVALUATION (lab 06)
+relevance(query=q, response=r)                       # không nhận context
+groundedness(query=q, response=r, context=c)</code></pre>
 
 <h2>3. Dễ nhầm với service khác</h2>
 <table>
@@ -49,11 +52,12 @@ score = gnd.get("groundedness")                        # thấp -> nghi "bịa" 
 <h2>4. Exam tips &amp; bẫy</h2>
 <div class="card tip"><ul>
 <li>Đề nói <b>"xem token/latency/tool call của từng lần agent chạy"</b> → <b>OpenTelemetry tracing</b> + <code>configure_azure_monitor</code> → Application Insights.</li>
-<li>Đề nói <b>"đánh giá agent có bịa đặt không trên dữ liệu thật"</b> → <b>online evaluation</b> + <b>GroundednessEvaluator</b>.</li>
+<li>Đề nói <b>"tự chấm câu trả lời thật ngay khi agent trả lời xong"</b> → <b>continuous evaluation</b> (<code>RESPONSE_COMPLETED</code>).</li>
+<li>Đề nói <b>"kiểm tra có bịa không"</b> → <b>groundedness</b>.</li>
 <li>Đề nói <b>"so sánh model/prompt trên bộ test cố định trước khi deploy"</b> → <b>offline evaluation</b> (không phải online).</li>
 <li>Đề nói <b>"theo dõi liên tục agent production (traffic/lỗi/chi phí)"</b> → <b>monitoring</b> dashboard, không chỉ tracing 1 lần.</li>
 <li>Groundedness <b>thấp</b> = dấu hiệu hallucination → cần điều tra prompt/RAG, không phải lỗi hạ tầng.</li>
-<li>Cần biến <b>APPLICATIONINSIGHTS_CONNECTION_STRING</b> để export trace; thiếu → không thấy telemetry.</li>
+<li><b>APPLICATIONINSIGHTS_CONNECTION_STRING</b> chỉ cần khi app tự gửi trace mà không lấy chuỗi từ project.</li>
 <li>Tracing dùng chuẩn mở <b>OpenTelemetry</b> (không phải logging tự chế) → tương thích công cụ APM khác.</li>
 </ul></div>
 

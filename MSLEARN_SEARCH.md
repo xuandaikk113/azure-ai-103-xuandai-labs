@@ -106,9 +106,9 @@ Mở một trang gốc bên dưới, rồi tìm trong menu bên trái.
 | Nội dung độc hại có mấy mức severity? | `content filtering severity levels` | [Harm categories](https://learn.microsoft.com/en-us/azure/ai-services/content-safety/concepts/harm-categories) | `severity` | `01/05` |
 | Chọn SFT, DPO hay RFT? | `fine-tuning methods SFT DPO RFT` | [Fine-tuning](https://learn.microsoft.com/en-us/azure/foundry/fine-tuning/overview) | `DPO`, `RFT` | `01/06` |
 | Chạy evaluation trong CI/CD? | `azure ai evaluation github action` | [GitHub Action](https://learn.microsoft.com/en-us/azure/foundry/how-to/evaluation-github-action) | `GitHub` | `.github/` |
-| Chấm chất lượng câu trả lời RAG? | `RAG evaluators groundedness relevance` | [RAG evaluators](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators) | `Groundedness` | `01/05`, `09/02` |
+| Chấm chất lượng câu trả lời RAG? | `RAG evaluators groundedness relevance` | [RAG evaluators](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/rag-evaluators) | `Groundedness` | `01/05`, `09/06` |
 | Agent có hiểu ý và làm đúng việc không? | `agent evaluators intent resolution task adherence` | [Agent evaluators](https://learn.microsoft.com/en-us/azure/foundry/concepts/evaluation-evaluators/agent-evaluators) | `Task Adherence` | `09/02` |
-| Bật trace cho agent? | `trace agents Foundry OpenTelemetry` | [Tracing](https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept) | `OpenTelemetry` | `09/01` |
+| Bật trace cho agent? | `trace agents Foundry OpenTelemetry` | [Tracing](https://learn.microsoft.com/en-us/azure/foundry/observability/concepts/trace-agent-concept) | `OpenTelemetry` | `09/01`, `09/03-05` |
 | Tự chấm agent khi đang chạy thật? | `continuous evaluation agents` | [Continuous evaluation](https://learn.microsoft.com/en-us/azure/foundry/observability/how-to/continuous-scheduled-evaluation) | `continuous` | `09/02` |
 
 ### 4.2 GenAI & agent — 30–35%

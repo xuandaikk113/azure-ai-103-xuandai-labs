@@ -17,13 +17,13 @@ Mục đích: biết mỗi kỹ năng thi được phủ bởi file nào, và **
 | Thiết kế hạ tầng, deployment options, cấu hình deployment | ✅ `01/02`, `01/03`, `01/04` |
 | Tích hợp CI/CD cho Foundry project | ✅ `.github/workflows/deploy-foundry.yml` + `foundations §6` |
 | Quota, scaling, rate limit, cost | 🟡 `01/02` |
-| Monitor performance, drift, safety, grounding | ✅ `09/01`, `09/02` |
+| Monitor performance, drift, safety, grounding | 🟡 `09/02` (safety, dashboard), `09/06` (grounding offline); chưa có drift |
 | Monitor ingestion/search index health | 🟡 `06/03` |
 | Security: managed identity, keyless, RBAC | ✅ `01/01`, `00/02` + `foundations §2-3` (Web UI + code) |
 | Security: private networking | 🟡 `azure_foundations.html §4` (kiến thức + diagram) |
 | Responsible AI: safety filter, guardrail, moderation | ✅ `01/05` |
-| Responsible AI: evaluators, safety evaluation | ✅ `01/05`, `09/02` |
-| Auditing: trace logging, provenance, approval workflow | 🟡 `09/01`, `03/02` (approval) |
+| Responsible AI: evaluators, safety evaluation | ✅ `01/05`, `09/02`, `09/06` |
+| Auditing: trace logging, provenance, approval workflow | 🟡 `09/01`, `09/03-05`, `03/02` (approval) |
 | Govern agent: oversight mode, tool-access control | 🟡 `03/02`, `03/04` |
 
 ## 2. Implement generative AI and agentic solutions — **30–35%**
@@ -32,7 +32,7 @@ Mục đích: biết mỗi kỹ năng thi được phủ bởi file nào, và **
 | Deploy/consume LLM, SLM, code, multimodal | ✅ `01/02-03`, `02/01-05` |
 | RAG trong ứng dụng | ✅ `06/01-05` |
 | Workflow, tool-augmented flow, multistep reasoning | ✅ `05/01`, `03/02-03` |
-| Evaluate model/app (fabrication, relevance, quality, safety) | ✅ `01/05`, `09/02` |
+| Evaluate model/app (fabrication, relevance, quality, safety) | ✅ `01/05`, `09/02`, `09/06` |
 | Tích hợp qua Foundry SDK/connector; connect app ↔ project | ✅ `01/04`, `02/03` |
 | Publish agent lên Teams/M365, ghim version, mở A2A (bổ sung, không phải dòng trong study guide) | ✅ `03/15-18` |
 | Agent: role/goal/conversation/tool schema | ✅ `03/01-02`, `04/*` |
@@ -40,10 +40,10 @@ Mục đích: biết mỗi kỹ năng thi được phủ bởi file nào, và **
 | Agent tools: API, knowledge, search, content understanding, custom fn | ✅ `03/02-04`, `03/07-14`, `06/05` |
 | Multi-agent orchestration | ✅ `05/01-05`, `03/12-14` (A2A) |
 | Autonomous/semi-auto workflow + approval | ✅ `03/02`, `05/*` |
-| Monitor agent, evaluate behavior, error analysis | ✅ `09/01-02` |
+| Monitor agent, evaluate behavior, error analysis | ✅ `09/01-06` |
 | Prompt engineering + model parameters | ✅ `02/06` |
 | Reflection, chain-of-thought, self-critique | ✅ `05/05` |
-| Observability: tracing, token analytics, safety, latency | ✅ `09/01` |
+| Observability: tracing, token analytics, safety, latency | ✅ `09/01`, `09/02` (safety), `09/03-05` |
 | Orchestrate nhiều model / hybrid LLM + rules | 🟡 `05/*` |
 
 ## 3. Implement computer vision solutions — **10–15%**

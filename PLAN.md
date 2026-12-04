@@ -613,21 +613,14 @@
 
 > Phủ skill "Set up observability" + "Monitor model/agent" (nhóm *Plan & manage* 25–30% và *Optimize* 30–35%).
 
-### `01_agent_tracing_opentelemetry.py`
-
-- **Mục tiêu:** Bật tracing cho agent bằng OpenTelemetry, xuất trace/token/latency lên Application Insights.
-- **SDK:** `azure-monitor-opentelemetry` (`configure_azure_monitor`) + tracing của `agent-framework`/`azure-ai-projects`.
-- **ENV:** `APPLICATIONINSIGHTS_CONNECTION_STRING`, `FOUNDRY_PROJECT_ENDPOINT`.
-- **Các bước:** (1) `configure_azure_monitor(...)`. (2) chạy agent có span. (3) xem trace (token, latency, tool calls).
-- **Thi nhớ:** observability = tracing + token analytics + safety signals + latency breakdown.
-
-### `02_agent_monitoring_and_online_evaluation.py`
-
-- **Mục tiêu:** Giám sát agent đã deploy + đánh giá hành vi (online evaluation, error analysis).
-- **SDK:** `azure-ai-evaluation` (evaluators) + Foundry monitoring.
-- **ENV:** `FOUNDRY_PROJECT_ENDPOINT`, `APPLICATIONINSIGHTS_CONNECTION_STRING`.
-- **Các bước:** (1) thu thập trace/response thật. (2) chạy evaluator (groundedness/safety). (3) báo cáo chỉ số + lỗi.
-- **Thi nhớ:** "evaluate agent behavior + error analysis" là skill riêng; khác eval model offline.
+| File | Mục tiêu | Thi nhớ |
+|---|---|---|
+| `01_agent_tracing_opentelemetry.py` | Trace agent trên máy, project **chưa** connect App Insights. | Cần code và connection string. |
+| `02_agent_monitoring_and_online_evaluation.py` | Tự chấm agent đang chạy; xem dashboard trên portal. | Continuous = `RESPONSE_COMPLETED`; scheduled = `TIMER_TRIGGER`. |
+| `03_tracing_connected_project_server_agent.py` | Trace prompt agent trên Foundry, project **đã** connect. | Không cần code trace. |
+| `04_tracing_connected_project_local_agent.py` | Trace agent trên máy, project **đã** connect. | Vẫn cần code, không cần dán connection string. |
+| `05_tracing_client_side_app_code.py` | Trace thêm phần chạy trong app (preview). | Client-side khác server-side. |
+| `06_offline_evaluation_local.py` | Chấm câu trả lời có sẵn. | Relevance = đúng câu hỏi; groundedness = đúng tài liệu. |
 
 ---
 
