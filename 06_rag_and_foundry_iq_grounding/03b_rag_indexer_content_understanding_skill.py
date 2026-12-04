@@ -1,12 +1,16 @@
 """
 ====================================================================
-LAB 06/03b · Ingestion pipeline: Blob -> ContentUnderstandingSkill (1 skill làm hết) -> Index projections
+LAB 06/03b · Ingestion pipeline: Blob -> ContentUnderstandingSkill (text + ẢNH) -> Index projections + Knowledge store
 --------------------------------------------------------------------
 Dịch vụ      : Azure AI Search (indexer + skillset + index projections)
                + Microsoft Foundry resource (skill gọi Azure Content Understanding — TÍNH PHÍ ngay từ doc đầu,
-                 KHÔNG có 20 doc miễn phí như skill khác).
+                 KHÔNG có 20 doc miễn phí như skill khác; mô tả ảnh tốn thêm phí LLM trên cùng resource).
+               + Azure Blob Storage (nguồn 'documents' + knowledge store 'extracted-images' chứa ảnh cắt ra).
 Biến .env    : AZURE_SEARCH_ENDPOINT, AZURE_SEARCH_API_KEY, BLOB_CONNECTION_STRING,
-               CONTENT_UNDERSTANDING_ENDPOINT (https://<foundry>.services.ai.azure.com — resource ở region có CU)
+               CONTENT_UNDERSTANDING_ENDPOINT (https://<foundry>.services.ai.azure.com — resource ở region có CU),
+               CU_IMAGE_DESCRIPTION_MODEL      (tên model chat, phải nằm trong "Supported generative models"
+                                                của Content Understanding service limits, vd gpt-4.1-mini),
+               CU_IMAGE_DESCRIPTION_DEPLOYMENT (tên deployment của model đó TRONG CHÍNH Foundry resource ở trên)
 SDK tiền nhiệm: Azure Cognitive Search -> Azure AI Search (azure-search-documents >= 12.1, REST 2026-10-01).
                Form Recognizer -> Document Intelligence -> (thế hệ mới, đa phương thức) Content Understanding.
 Chạy         : uv run 06_rag_and_foundry_iq_grounding/03b_rag_indexer_content_understanding_skill.py
@@ -21,6 +25,14 @@ Trọng tâm    : @odata.type           #Microsoft.Skills.Util.ContentUnderstand
                                      method semantic  (unit tokens, 100-8000, overlap = 0)
                model_name + model_deployment  (đi cặp) -> sinh MÔ TẢ ẢNH bằng chat model trong Foundry resource
                cognitive_services_account     gắn Foundry resource (ví dụ Learn dùng managed identity)
+XỬ LÝ ẢNH    : 3 công tắc ĐỘC LẬP (bật cái này KHÔNG tự bật cái kia):
+               1) extraction_options có "images"      -> cắt ảnh/figure ra output normalized_images
+               2) model_name + model_deployment       -> mô tả ảnh chèn INLINE vào Markdown của chunk
+                                                         (dạng ![mô tả](figures/3)) -> ảnh tìm được bằng chữ
+               3) knowledge_store file projection     -> lưu file ảnh vào blob 'extracted-images'
+               Field image_path của chunk (từ text_sections/*/imagePath) = đường dẫn TƯƠNG ĐỐI của ảnh trong
+               knowledge store (nhiều ảnh -> cách nhau ';'). KHÔNG phải URL tải được: app tự ghép
+               https://<storage>.blob.core.windows.net/extracted-images/<image_path> và tự lo quyền đọc.
 Các skill "gọi engine thẳng" trong AI Search (nhớ cho thi):
                - OcrSkill / ImageAnalysisSkill        -> Azure AI Vision (lab 03)
                - DocumentIntelligenceLayoutSkill      -> Document Intelligence layout model
@@ -67,6 +79,9 @@ from azure.search.documents.indexes.models import (
     ContentUnderstandingSkillChunkingUnit,
     # Gắn Foundry resource vào skillset bằng managed identity của Search (= AIServicesByIdentity)
     AIServicesAccountIdentity,
+    # Knowledge store: lưu ảnh cắt ra vào blob (file projection)
+    SearchIndexerKnowledgeStore, SearchIndexerKnowledgeStoreProjection,
+    SearchIndexerKnowledgeStoreFileProjectionSelector,
     # Index projections (1 chunk -> 1 document con)
     SearchIndexerIndexProjection, SearchIndexerIndexProjectionSelector,
     SearchIndexerIndexProjectionsParameters, IndexProjectionMode,
@@ -74,11 +89,16 @@ from azure.search.documents.indexes.models import (
     SearchIndexer, IndexingParameters, IndexingParametersConfiguration,
 )
 
+# ── Azure Blob Storage: liệt kê ảnh trong knowledge store để kiểm tra ──
+# azure-storage-blob v12 (tiền nhiệm: azure-storage legacy).
+from azure.storage.blob import BlobServiceClient
+
 # Tên riêng cho lab này -> không đụng pipeline 'ai103-*' của lab 03.
 INDEX_NAME = "ai103-cu-index"
 DATA_SOURCE_NAME = "ai103-cu-datasource"
 SKILLSET_NAME = "ai103-cu-skillset"
 INDEXER_NAME = "ai103-cu-indexer"
+IMAGE_CONTAINER_NAME = "extracted-images"   # knowledge store tự tạo container nếu chưa có
 
 
 def require_env(*names: str) -> dict:
@@ -113,11 +133,13 @@ def main() -> None:
     config = require_env(
         "AZURE_SEARCH_ENDPOINT", "AZURE_SEARCH_API_KEY",
         "BLOB_CONNECTION_STRING", "CONTENT_UNDERSTANDING_ENDPOINT",
+        "CU_IMAGE_DESCRIPTION_MODEL", "CU_IMAGE_DESCRIPTION_DEPLOYMENT",
     )
     endpoint = config["AZURE_SEARCH_ENDPOINT"]
     credential = AzureKeyCredential(config["AZURE_SEARCH_API_KEY"])
 
-    # 1) INDEX theo CHUNK. Thêm page_from/page_to lấy từ locationMetadata -> citation "trang 3-4".
+    # 1) INDEX theo CHUNK. page_from/page_to (từ locationMetadata) -> citation "trang 3-4";
+    #    image_path -> chunk này có ảnh nào (trỏ vào knowledge store).
     index_client = SearchIndexClient(endpoint, credential)
     index_client.create_or_update_index(SearchIndex(
         name=INDEX_NAME,
@@ -125,9 +147,10 @@ def main() -> None:
             SearchableField(name="chunk_id", key=True, analyzer_name="keyword"),
             SimpleField(name="parent_id", type=SearchFieldDataType.STRING, filterable=True),
             SearchableField(name="title"),
-            SearchableField(name="content"),   # Markdown: heading, bảng, figure
+            SearchableField(name="content"),   # Markdown: heading, bảng, figure + MÔ TẢ ẢNH inline
             SimpleField(name="page_from", type=SearchFieldDataType.INT32, filterable=True),
             SimpleField(name="page_to", type=SearchFieldDataType.INT32, filterable=True),
+            SimpleField(name="image_path", type=SearchFieldDataType.STRING, filterable=True),
         ],
     ))
     print(f"Index '{INDEX_NAME}' sẵn sàng.")
@@ -142,20 +165,28 @@ def main() -> None:
         container=SearchIndexerDataContainer(name="documents"),
     ))
 
-    # 3) SKILLSET: chỉ 1 skill. Nó nhận FILE GỐC, gửi sang Content Understanding, nhận lại chunk Markdown.
+    # 3) SKILLSET: chỉ 1 skill. Nó nhận FILE GỐC, gửi sang Content Understanding, nhận lại chunk Markdown + ảnh.
     content_understanding_skill = ContentUnderstandingSkill(
         context="/document",
-        extraction_options=[ContentUnderstandingSkillExtractionOptions.LOCATION_METADATA],  # lấy số trang
+        extraction_options=[
+            ContentUnderstandingSkillExtractionOptions.IMAGES,             # (1) cắt ảnh -> normalized_images
+            ContentUnderstandingSkillExtractionOptions.LOCATION_METADATA,  # số trang cho chunk VÀ ảnh
+        ],
+        # (2) Mô tả ảnh bằng chat model — 2 tham số BẮT BUỘC đi cặp; bỏ cả 2 = không mô tả.
+        model_name=config["CU_IMAGE_DESCRIPTION_MODEL"],
+        model_deployment=config["CU_IMAGE_DESCRIPTION_DEPLOYMENT"],
         chunking_properties=ContentUnderstandingSkillChunkingProperties(
             method=ContentUnderstandingSkillChunkingMethod.FIXED_SIZE,
             unit=ContentUnderstandingSkillChunkingUnit.CHARACTERS,
             maximum_length=2000, overlap_length=200,       # overlap phải < maximum_length/2
         ),
         # Muốn chunk theo NGHĨA: method=SEMANTIC, unit=TOKENS, maximum_length 100-8000, bỏ overlap.
-        # Muốn MÔ TẢ ẢNH: thêm "images" vào extraction_options
-        #   + model_name="gpt-4.1-mini", model_deployment="<tên deployment trong Foundry resource>" (đi cặp).
         inputs=[InputFieldMappingEntry(name="file_data", source="/document/file_data")],
-        outputs=[OutputFieldMappingEntry(name="text_sections", target_name="text_sections")],
+        outputs=[
+            OutputFieldMappingEntry(name="text_sections", target_name="text_sections"),
+            # Chỉ có khi extraction_options có "images": [{id, data (base64), imagePath, locationMetadata}]
+            OutputFieldMappingEntry(name="normalized_images", target_name="normalized_images"),
+        ],
     )
     index_projection = SearchIndexerIndexProjection(
         selectors=[SearchIndexerIndexProjectionSelector(
@@ -169,6 +200,7 @@ def main() -> None:
                                        source="/document/text_sections/*/locationMetadata/pageNumberFrom"),
                 InputFieldMappingEntry(name="page_to",
                                        source="/document/text_sections/*/locationMetadata/pageNumberTo"),
+                InputFieldMappingEntry(name="image_path", source="/document/text_sections/*/imagePath"),
             ],
         )],
         parameters=SearchIndexerIndexProjectionsParameters(
@@ -184,7 +216,18 @@ def main() -> None:
             subdomain_url=config["CONTENT_UNDERSTANDING_ENDPOINT"],
         ),
         index_projection=index_projection,
-        description="ContentUnderstandingSkill -> chunk Markdown -> project chunks",
+        # (3) Knowledge store: mỗi phần tử normalized_images thành 1 file ảnh trong blob.
+        #     KHÔNG lưu base64 ảnh vào index (phình index); index chỉ giữ image_path.
+        knowledge_store=SearchIndexerKnowledgeStore(
+            storage_connection_string=config["BLOB_CONNECTION_STRING"],
+            projections=[SearchIndexerKnowledgeStoreProjection(files=[
+                SearchIndexerKnowledgeStoreFileProjectionSelector(
+                    storage_container=IMAGE_CONTAINER_NAME,
+                    source="/document/normalized_images/*",
+                ),
+            ])],
+        ),
+        description="ContentUnderstandingSkill -> chunk Markdown + mô tả ảnh -> project chunks + lưu ảnh",
     ))
 
     # 4) INDEXER: KHÔNG cần image_action như lab 03; nhưng PHẢI cho skill đọc file gốc.
@@ -200,11 +243,22 @@ def main() -> None:
     print("Đã tạo indexer, đang chờ chạy xong...")
     wait_for_indexer(indexer_client)
 
-    # 5) Xem thử vài chunk
+    # 5) Xem thử vài chunk CÓ ẢNH: content chứa mô tả ảnh inline, image_path trỏ vào knowledge store.
     search_client = SearchClient(endpoint, INDEX_NAME, credential)
-    for document in search_client.search("*", top=3, select=["title", "page_from", "page_to", "content"]):
-        preview = (document["content"] or "").replace("\n", " ")[:150]
-        print(f"- {document['title']} (trang {document['page_from']}-{document['page_to']}): {preview}...")
+    print("\nChunk có ảnh:")
+    for document in search_client.search("*", filter="image_path ne null", top=3,
+                                         select=["title", "page_from", "page_to", "image_path", "content"]):
+        preview = (document["content"] or "").replace("\n", " ")[:200]
+        print(f"- {document['title']} (trang {document['page_from']}-{document['page_to']})")
+        print(f"  image_path: {document['image_path']}")
+        print(f"  content   : {preview}...")
+
+    # 6) Ảnh đã lưu trong knowledge store (tên blob = image_path ở trên).
+    blob_service_client = BlobServiceClient.from_connection_string(config["BLOB_CONNECTION_STRING"])
+    container_client = blob_service_client.get_container_client(IMAGE_CONTAINER_NAME)
+    print(f"\nẢnh trong container '{IMAGE_CONTAINER_NAME}':")
+    for blob in list(container_client.list_blobs())[:5]:
+        print(f"- {blob.name} ({blob.size} bytes) -> {container_client.url}/{blob.name}")
 
 
 if __name__ == "__main__":
@@ -216,6 +270,7 @@ if __name__ == "__main__":
 # ── DỌN DẸP (pipeline giữ lại để học; xoá khi xong để khỏi tốn phí chạy lại) ──
 #   Portal Search service: xoá indexer 'ai103-cu-indexer', skillset 'ai103-cu-skillset',
 #   data source 'ai103-cu-datasource', index 'ai103-cu-index'.
+#   Storage account: xoá container 'extracted-images' (ảnh knowledge store KHÔNG tự xoá theo indexer).
 #   Lưu ý: chạy lại / reset indexer = CU phân tích lại = TÍNH PHÍ lại.
 
 # ── OUTPUT MẪU (minh họa — chưa chạy thật trên Azure; giá trị/câu chữ sẽ khác) ──
@@ -223,12 +278,21 @@ if __name__ == "__main__":
 # Index 'ai103-cu-index' sẵn sàng.
 # Đã tạo indexer, đang chờ chạy xong...
 # Indexer xong: success, 6 file, 0 lỗi.
-# - Margies Travel Company Info.pdf (trang 1-1): # Margie's Travel  Margie's Travel is a world-leading...
-# - Las Vegas.pdf (trang 1-2): # Las Vegas  | Hotel | Price | ...
+#
+# Chunk có ảnh:
+# - Las Vegas.pdf (trang 1-1)
+#   image_path: Las Vegas.pdf/figures/1
+#   content   : # Las Vegas  ... ![Photo of the Las Vegas Strip at night with neon-lit hotels](figures/1) ...
+#
+# Ảnh trong container 'extracted-images':
+# - Las Vegas.pdf/figures/1 (48213 bytes) -> https://<storage>.blob.core.windows.net/extracted-images/...
 #
 # ── Đọc output ──
 # - content là MARKDOWN (có '#', bảng '|'): khác lab 03 chỉ ra text thô.
 # - page_from/page_to khác nhau -> chunk vượt ranh giới trang (DI Layout skill không làm được).
+# - '![...](figures/N)': mô tả ảnh do chat model viết, nằm NGAY TRONG chunk -> query "ảnh đường phố về đêm"
+#   tìm ra chunk này dù tài liệu gốc không có chữ đó. Không thấy mô tả -> kiểm tra model_name/deployment.
+# - Dạng chính xác của image_path / tên blob có thể khác ví dụ; điểm cần nhớ: 2 giá trị này KHỚP nhau.
 # - Lỗi "identity"/403: Search chưa bật managed identity hoặc chưa có role trên Foundry resource.
 
 # ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
@@ -237,6 +301,7 @@ if __name__ == "__main__":
 # Chuẩn bị:
 #   - Blob container 'documents' có PDF (xem "HƯỚNG DẪN STORAGE" cuối lab 03).
 #   - Microsoft Foundry resource ở region hỗ trợ Content Understanding (nên cùng region với Search).
+#   - Trong Foundry resource đó: deploy 1 chat model (vd gpt-4.1-mini) để mô tả ảnh.
 #
 # Các bước:
 #   1. Bật identity cho Search
@@ -257,8 +322,13 @@ if __name__ == "__main__":
 #   - "Ít skill nhất để OCR + layout + chunk"  -> ContentUnderstandingSkill (hoặc DocumentIntelligenceLayoutSkill).
 #   - Skill nhận file gốc (file_data) -> nhớ allowSkillsetToReadFileData = true.
 #   - Skill tính phí -> skillset phải gắn Foundry/AI Services resource (cognitiveServices).
+#   - "Ảnh trong tài liệu phải tìm được bằng chữ" -> extractionOptions "images" + modelName/modelDeployment.
+#   - "Lưu ảnh cắt ra để hiển thị kèm câu trả lời" -> knowledgeStore file projection (normalized_images/*).
+#   - Chỉ bật "images" mà không có model -> có ảnh nhưng KHÔNG có mô tả (3 công tắc độc lập).
 #
 # Tham khảo:
 #   - https://learn.microsoft.com/azure/search/cognitive-search-skill-content-understanding
+#   - https://learn.microsoft.com/azure/search/search-how-to-semantic-chunking-content-understanding
+#   - https://learn.microsoft.com/azure/ai-services/content-understanding/service-limits#supported-generative-models
 #   - https://learn.microsoft.com/azure/search/cognitive-search-skill-document-intelligence-layout
 #   - https://learn.microsoft.com/azure/search/cognitive-search-predefined-skills
