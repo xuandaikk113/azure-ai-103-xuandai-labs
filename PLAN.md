@@ -1,4 +1,4 @@
-# PLAN.md — Kế hoạch chi tiết từng file (59 lab)
+# PLAN.md — Kế hoạch chi tiết từng file (72 lab)
 
 > Dùng chung với `AGENTS.md`. Mỗi mục gồm: **Mục tiêu · SDK (+ tiền nhiệm) · ENV · Các bước · Thi nhớ**.
 >
@@ -248,6 +248,78 @@
 - **Các bước:** (1) khai báo function tool (tên, input/output queue). (2) agent kích hoạt function. (3) nhận kết quả.
 - **Thi nhớ:** khác custom function (in-process): Azure Functions tool chạy serverless, async qua queue.
 
+### `10_agent_web_iq_tool.py`
+
+- **Mục tiêu:** Agent tự tra web qua **Web IQ**.
+- **SDK:** `azure-ai-projects` (`WebIQPreviewTool`, preview).
+- **ENV:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`, `WEB_IQ_PROJECT_CONNECTION_ID`.
+- **Các bước:** (1) tạo agent gắn tool. (2) hỏi tin mới. (3) in trả lời. (4) xoá agent.
+- **Thi nhớ:** `require_approval` mặc định là `always`; `web_search` trong toolbox vẫn dùng Bing.
+
+### `11_web_iq_sdk_direct_grounding.py`
+
+- **Mục tiêu:** Gọi thẳng Web IQ (web, browse, auto) rồi đưa kết quả cho model trả lời.
+- **SDK:** `webiq` + `azure-ai-projects`.
+- **ENV:** `WEBIQ_API_KEY`, `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`.
+- **Các bước:** (1) tìm web. (2) đọc 1 URL. (3) gọi auto. (4) model trả lời có trích dẫn.
+- **Thi nhớ:** Web IQ trả bằng chứng, không tự viết câu trả lời; chưa biết URL → web, đã biết URL → browse.
+
+### `12_a2a_remote_agent_server.py`
+
+- **Mục tiêu:** Đưa agent ra ngoài thành **A2A server** (2 vai: title, outline).
+- **SDK:** `agent-framework-a2a` (`A2AExecutor`) + `a2a-sdk` 1.x.
+- **ENV:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`.
+- **Các bước:** (1) tạo agent. (2) khai Agent Card + skill. (3) mở route card và JSON-RPC. (4) chạy uvicorn.
+- **Thi nhớ:** Agent Card nằm ở `/.well-known/agent-card.json`; executor nối A2A với agent.
+
+### `13_a2a_connect_to_remote_agents.py`
+
+- **Mục tiêu:** Kết nối remote agent bằng code; routing agent tự chọn agent để gọi.
+- **SDK:** `A2ACardResolver`, `A2AAgent`, `as_tool()`.
+- **ENV:** như lab 12 + `A2A_REMOTE_AGENT_URLS` (tuỳ chọn).
+- **Các bước:** (1) đọc Agent Card. (2) tạo `A2AAgent`. (3) gọi thẳng. (4) gắn làm tool cho routing agent.
+- **Thi nhớ:** tìm agent → kết nối → giao việc.
+
+### `14_a2a_foundry_agent_tool.py`
+
+- **Mục tiêu:** Foundry agent gọi remote agent qua **A2A tool**.
+- **SDK:** `azure-ai-projects` (`A2ATool`). *Tiền nhiệm:* `A2APreviewTool`.
+- **ENV:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`, `A2A_CONNECTION_NAME`.
+- **Các bước:** (1) lấy connection. (2) tạo agent gắn `A2ATool`. (3) hỏi với `tool_choice="required"`. (4) xoá agent.
+- **Thi nhớ:** xác thực nằm ở project connection, không nằm trong code.
+
+### `15_publish_agent_to_teams_direct.py`
+
+- **Mục tiêu:** Publish agent thẳng lên **Teams / Microsoft 365 Copilot** (hướng dẫn bấm tay nằm trong file).
+- **SDK:** `azure-ai-projects` (`publish_to_microsoft365`).
+- **ENV:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`.
+- **Các bước:** (1) tạo agent. (2) kiểm tra danh tính. (3) publish. (4) xem trạng thái duyệt.
+- **Thi nhớ:** `Shared` không cần duyệt; `Tenant` cần admin Microsoft 365 duyệt.
+
+### `16_publish_agent_to_teams_package.py`
+
+- **Mục tiêu:** Tải gói ZIP của agent để tự upload lên Teams.
+- **SDK:** `azure-ai-projects` (`get_microsoft365_package`).
+- **ENV:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`.
+- **Các bước:** (1) tạo agent. (2) tải ZIP. (3) đọc manifest. (4) upload tay.
+- **Thi nhớ:** muốn sửa tên/icon → ZIP; không sửa các id trong manifest.
+
+### `17_agent_endpoint_version_pin_and_rollback.py`
+
+- **Mục tiêu:** Ghim và lùi version trên agent endpoint.
+- **SDK:** `azure-ai-projects` (`update_details`) + `openai`.
+- **ENV:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`.
+- **Các bước:** (1) tạo 2 version. (2) ghim version 2. (3) lùi về 1. (4) xoá agent.
+- **Thi nhớ:** không ghim → luôn dùng version mới nhất; lùi version không cần publish lại.
+
+### `18_publish_agent_as_a2a_endpoint.py`
+
+- **Mục tiêu:** Mở agent cho agent khác gọi qua **A2A**.
+- **SDK:** `azure-ai-projects` + `a2a-sdk`.
+- **ENV:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`.
+- **Các bước:** (1) tạo agent. (2) bật A2A + agent card. (3) gọi thử. (4) xoá agent.
+- **Thi nhớ:** người dùng Teams → Activity; agent khác → A2A; app tự viết → Responses.
+
 ---
 
 ## 04 · agent_conversation_management
@@ -386,6 +458,38 @@
 - **SDK:** `azure-ai-projects` agents + Azure AI Search tool / Foundry IQ tool.
 - **Các bước:** (1) tạo agent gắn search tool trỏ index/KB. (2) hỏi → agent tự retrieve + trả lời có grounding. (3) in citations.
 - **Thi nhớ:** nối retrieval vào agent = RAG agentic; kiểm soát nguồn & grounding.
+
+### `06_agent_work_iq_tool.py`
+
+- **Mục tiêu:** Agent hỏi mail, lịch, Teams, file qua **Work IQ** (tool dựng sẵn).
+- **SDK:** `azure-ai-projects` (`WorkIQPreviewTool`, preview).
+- **ENV:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`, `WORK_IQ_PROJECT_CONNECTION_ID`.
+- **Các bước:** (1) tạo agent gắn tool. (2) hỏi. (3) người dùng đồng ý quyền rồi hỏi lại. (4) xoá agent.
+- **Thi nhớ:** Work IQ luôn chạy thay mặt người dùng (delegated), không có app-only.
+
+### `07_agent_work_iq_mcp_tool.py`
+
+- **Mục tiêu:** Dùng Work IQ qua **MCP** (GA), chỉ mở tool `ask`, duyệt từng lần gọi.
+- **SDK:** `azure-ai-projects` (`MCPTool`).
+- **ENV:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`, `WORK_IQ_MCP_CONNECTION_ID`.
+- **Các bước:** (1) tạo agent gắn `MCPTool`. (2) hỏi. (3) người dùng duyệt. (4) xoá agent.
+- **Thi nhớ:** `ask` trả câu trả lời, `retrieve` (preview) trả đoạn nguồn; `allowed_tools` chỉ giới hạn tên tool.
+
+### `08_work_iq_a2a_direct_call.py`
+
+- **Mục tiêu:** Gọi thẳng Work IQ bằng **A2A**, không cần Foundry agent.
+- **SDK:** `httpx` + `azure-identity`.
+- **ENV:** `WORK_IQ_TENANT_ID`, `WORK_IQ_CLIENT_ID`.
+- **Các bước:** (1) người dùng đăng nhập. (2) gửi câu hỏi. (3) hỏi tiếp bằng `contextId`.
+- **Thi nhớ:** header `A2A-Version: 1.0`; token của `az login` không dùng được.
+
+### `09_agent_fabric_iq_tool.py`
+
+- **Mục tiêu:** Agent hỏi dữ liệu kinh doanh qua **Fabric IQ**.
+- **SDK:** `azure-ai-projects` (`FabricIQPreviewTool`, preview).
+- **ENV:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`, `FABRIC_IQ_PROJECT_CONNECTION_ID`.
+- **Các bước:** (1) tạo agent gắn tool. (2) hỏi số liệu. (3) xoá agent.
+- **Thi nhớ:** `require_approval` mặc định là `always`.
 
 ---
 

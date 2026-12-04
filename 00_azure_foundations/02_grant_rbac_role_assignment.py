@@ -96,3 +96,42 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Hướng dẫn trên Azure Portal.
+#
+# Trước tiên: ℹ️ Đây là Azure Portal (portal.azure.com), KHÔNG phải Foundry portal — không có nút
+# toggle "New Foundry". Làm theo điều hướng Azure Portal bên dưới.
+#
+# Mục tiêu: Gán 1 role cho principal (user / managed identity) ở phạm vi (scope) phù hợp — quyền thừa
+# kế xuống dưới.
+#
+# Chuẩn bị:
+#   - Cần quyền Owner hoặc User Access Administrator trên scope muốn gán.
+#
+# Các bước trên Portal:
+#   1. Mở Access control (IAM)
+#      Mở resource (hoặc Resource group) → menu trái Access control (IAM).
+#   2. Add role assignment
+#      + Add → Add role assignment.
+#   3. Chọn Role
+#      Tab Role → chọn vai trò (vd Cognitive Services User).
+#   4. Chọn Members
+#      Tab Members → User, group, or service principal (hoặc Managed identity) → chọn đối tượng.
+#   5. Hoàn tất
+#      Review + assign. Đợi vài phút để quyền có hiệu lực.
+#   Role hay dùng (AI-103) | Dùng để:
+#     - Azure AI Developer: làm việc trong Foundry project (tạo agent, deployment)
+#     - Cognitive Services User: gọi endpoint AI services (keyless)
+#     - Cognitive Services OpenAI User: gọi Azure OpenAI (inference)
+#     - Search Index Data Reader/Contributor: query / ghi dữ liệu index (RAG)
+#     - Storage Blob Data Contributor: đọc/ghi blob
+#
+# Nghiệm thu: Role mới hiện ở tab Role assignments của resource.
+#
+# Lưu ý thi: RBAC = principal + role + scope (thừa kế xuống). Nguyên tắc least privilege: role hẹp
+# nhất, scope nhỏ nhất.
+#
+# Tham khảo:
+#   - Assign roles (Access control/IAM)
+#     https://learn.microsoft.com/azure/role-based-access-control/role-assignments-portal

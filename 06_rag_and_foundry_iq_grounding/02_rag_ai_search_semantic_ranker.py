@@ -132,3 +132,33 @@ if __name__ == "__main__":
 # - reranker chạy từ 0 đến 4. Gần 4 là rất liên quan; khoảng 1 là liên quan ít.
 # - ANSWER là một đáp án cho cả câu hỏi, điểm 0-1 (khác thang với reranker). Có thể không có dòng nào nếu không đủ chắc.
 # - caption là của từng document. Cả hai đều cắt nguyên văn, không viết lại câu.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Bật semantic ranker + semantic configuration trên Azure AI Search.
+#
+# Trước tiên: ℹ️ Đây là Azure Portal (portal.azure.com), KHÔNG phải Foundry portal — không có nút
+# toggle "New Foundry". Làm theo điều hướng Azure Portal bên dưới.
+#
+# Mục tiêu: Bật semantic ranker và tạo semantic configuration để rerank (L2) + lấy captions/answers.
+#
+# Chuẩn bị:
+#   - Search service Basic+ và Semantic ranker đã enable trên service.
+#   - Đã có 1 index.
+#
+# Các bước trên Portal:
+#   1. Enable semantic ranker
+#      search service → Settings → Semantic ranker → chọn gói (Free/Standard).
+#   2. Tạo semantic configuration
+#      Khi tạo index qua 'Import data (new)' bật semantic ranking, HOẶC sửa index thêm
+#      semanticConfiguration (chọn title/content/keywords fields).
+#   3. Thử trong Search Explorer
+#      Search Explorer → Query type = Semantic → nhập query → xem reranker score + captions.
+#
+# Nghiệm thu: Kết quả có @search.reranker_score và captions.
+#
+# Lưu ý thi: Semantic ranker là rerank L2 (sau BM25/vector). Cần enable trên service + semantic
+# configuration trên index.
+#
+# Tham khảo:
+#   - Import and vectorize data wizard
+#     https://learn.microsoft.com/azure/search/search-get-started-portal-import-vectors

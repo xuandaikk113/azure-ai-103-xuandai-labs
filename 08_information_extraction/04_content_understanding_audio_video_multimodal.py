@@ -126,3 +126,72 @@ if __name__ == "__main__":
 # - Dòng # cho loại và độ dài (phút:giây.mili giây). Lời thoại theo chuẩn WEBVTT, có <Speaker N>.
 # - Video có thêm Width/Height và Key Frames; tên keyFrame.1800.jpg nghĩa là mốc 1800 ms.
 # - Mỗi phần chỉ in 300 ký tự đầu nên phần video bị cắt ngang.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Phân tích audio/video trên Content Understanding Studio.
+#
+# Trước tiên: Content Understanding Studio — nhớ chọn "try the new Content Understanding experience"
+# để có đa phương thức. Foundry portal chỉ có vài prebuilt; custom analyzer làm ở Studio. Model mặc
+# định: gpt-4.1 retire 10/2026 → chuyển gpt-5.2.
+#
+# Mục tiêu: Phiên âm + phân đoạn + tóm tắt audio/video — điểm mạnh đa phương thức của CU.
+#
+# Chuẩn bị:
+#   - CU resource (new experience).
+#   - File audio/video.
+#
+# Các bước trên Portal:
+#   1. Mở Studio (new experience)
+#      Content Understanding Studio → chọn trải nghiệm mới (đa phương thức).
+#   2. Tạo project + upload
+#      Create project → upload file audio hoặc video.
+#   3. Chọn modality analyzer
+#      Chọn analyzer audio/video (prebuilt) → phân tích.
+#   4. Xem kết quả
+#      Xem transcript + speaker/segment + tóm tắt.
+#
+# Nghiệm thu: Có transcript + phân đoạn cho audio/video.
+#
+# Lưu ý thi: CU đa phương thức (khác Document Intelligence chỉ document). Audio/video có analyzer
+# riêng.
+#
+# Tham khảo:
+#   - Content Understanding Studio quickstart
+#     https://learn.microsoft.com/azure/ai-services/content-understanding/quickstart/content-understanding-studio
+
+# ── HƯỚNG DẪN STORAGE (làm trên portal.azure.com) ────────
+# Dùng để có URL cho Content Understanding tải file về.
+#
+# A. Tạo storage account (bỏ qua nếu đã có)
+#   1. Vào portal.azure.com → tìm "Storage accounts" → Create.
+#   2. Subscription, Resource group: chọn cùng resource group với service của lab này.
+#   3. Storage account name: 3-24 ký tự, chỉ chữ thường và số, không trùng với ai trên thế giới.
+#   4. Region: cùng region với service sẽ đọc file.
+#   5. Primary service: Azure Blob Storage or Azure Data Lake Storage Gen 2.
+#   6. Performance: Standard.
+#   7. Redundancy: Locally-redundant storage (LRS): rẻ nhất, đủ để học.
+#   8. Review + create → Create.
+#
+# B. Tạo container (giống "thư mục gốc" chứa file)
+#   1. Mở storage account → Storage browser → Blob containers → + Container (hoặc Data storage → Containers).
+#   2. Tên: documents.
+#   3. Anonymous access level: Private (no anonymous access).
+#   4. Upload 1 file audio và 1 file video (tạo SAS cho từng file).
+#
+# C. Tạo SAS URL (đường link có quyền tạm thời, có hạn dùng)
+#   1. Mở storage account → Containers → chọn container → chọn FILE vừa tải → Generate SAS.
+#   2. Signing method: User delegation key (an toàn hơn Account key).
+#      Cách này cần tài khoản của bạn có role "Storage Blob Data Contributor".
+#   3. Permissions: Read.
+#   4. Expiry: đặt ngày hết hạn. Hết hạn thì lab báo lỗi 403, phải tạo lại.
+#   5. Generate SAS token and URL → copy "Blob SAS URL" ngay, vì chỉ hiện một lần.
+#   6. Ghi vào .env:
+#      CU_AUDIO_URL=<SAS URL của file>
+#      CU_VIDEO_URL=<SAS URL của file>
+#
+# BẪY: phải là SAS của FILE (link có tên file), không phải SAS của container.
+#
+# Dọn dẹp: xoá storage account (hoặc cả resource group học tập) khi xong để khỏi tốn tiền.
+#
+# Tham khảo:
+#   - https://learn.microsoft.com/en-us/azure/storage/common/storage-sas-overview

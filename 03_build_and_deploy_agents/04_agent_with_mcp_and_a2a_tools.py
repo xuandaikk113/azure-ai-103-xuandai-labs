@@ -91,6 +91,7 @@ def main() -> None:
 
     # A2A (Agent-to-Agent): một agent gọi agent khác như một endpoint từ xa. Mô hình tương tự
     # tool ở đây nhưng "tool" là một agent khác -> dùng để phối hợp agent giữa các hệ thống.
+    # Code A2A chạy thật: lab 03/12 (server), 03/13 (client), 03/14 (A2ATool của Foundry).
 
 
 if __name__ == "__main__":
@@ -98,3 +99,31 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Kết nối agent tới một MCP server trong New Foundry.
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Gắn tool MCP (Model Context Protocol) để agent dùng tool/data từ server ngoài.
+#
+# Chuẩn bị:
+#   - 1 agent.
+#   - URL MCP server.
+#
+# Các bước trên Portal:
+#   1. Mở Tools (Catalog)
+#      Build → Agents → agent → Tools → Catalog.
+#   2. Thêm MCP
+#      Chọn MCP → nhập server label + URL + require approval.
+#   3. Test
+#      Hỏi câu dùng tool MCP → phê duyệt khi được hỏi → xem kết quả.
+#
+# Nghiệm thu: Agent gọi được tool từ MCP server.
+#
+# Lưu ý thi: MCP = chuẩn mở kết nối tool/data. A2A = agent gọi agent khác. require_approval để duyệt
+# hành động.
+#
+# Tham khảo:
+#   - Agent tools overview
+#     https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/overview

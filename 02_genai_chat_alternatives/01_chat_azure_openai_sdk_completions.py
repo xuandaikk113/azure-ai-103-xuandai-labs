@@ -82,3 +82,30 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Thử model chat trong New Foundry Playground (tương ứng cách gọi SDK ở file code).
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Chat thử với model đã deploy, chỉnh system message + tham số — trước khi viết code.
+#
+# Chuẩn bị:
+#   - 1 model chat đã deploy (lab 01/02).
+#
+# Các bước trên Portal:
+#   1. Mở Chat playground
+#      New Foundry → Playground → Chat → chọn deployment.
+#   2. Cấu hình
+#      Nhập system message (vai trò) + chỉnh temperature / max tokens.
+#   3. Chat & xem code
+#      Gõ câu hỏi → xem trả lời; bấm View code để lấy snippet (openai SDK).
+#
+# Nghiệm thu: Model trả lời; View code ra snippet khớp với file .py.
+#
+# Lưu ý thi: Playground = thử nhanh; code = openai SDK; model = tên deployment. (File .py dùng
+# AzureOpenAI classic để đối chiếu; khuyến nghị OpenAI /v1.)
+#
+# Tham khảo:
+#   - Foundry playgrounds (image/video/audio)
+#     https://learn.microsoft.com/azure/foundry/concepts/concept-playgrounds

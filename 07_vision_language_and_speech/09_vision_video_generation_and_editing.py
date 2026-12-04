@@ -89,3 +89,32 @@ if __name__ == "__main__":
 # - status: queued -> in_progress -> completed hoặc failed. create_and_poll tự chờ đến completed/failed.
 # - File tạo ra: <id>.mp4, 1280x720, dài bằng seconds, vài MB. id thật là chuỗi dài hơn.
 # - Khi chạy còn có DeprecationWarning trên stderr: SDK OpenAI báo Sora API ngừng ngày 24/09/2026.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Tạo video từ text/ảnh (Sora-2) trong Video playground (New Foundry).
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# ⚠ Deprecated: Microsoft ghi Sora-2 trên Foundry ngừng ngày 02/11/2026, không có model thay thế
+# Nguồn: https://learn.microsoft.com/azure/foundry/openai/concepts/retired-models
+#
+# Mục tiêu: Tạo video từ prompt (hoặc ảnh tham chiếu) — tác vụ async (job).
+#
+# Chuẩn bị:
+#   - Foundry project + model video (Sora-2) đã deploy.
+#
+# Các bước trên Portal:
+#   1. Deploy Sora
+#      Discover → Models → deploy Sora-2.
+#   2. Mở Video playground
+#      New Foundry → Playground → chọn model video → Video playground.
+#   3. Tạo video
+#      Nhập prompt (hoặc ảnh tham chiếu) → Generate (job) → chờ → tải video.
+#
+# Nghiệm thu: Video được sinh ra và tải về được.
+#
+# Lưu ý thi: Video generation là async (job); hỗ trợ text-to-video, image-to-video, video-to-video.
+#
+# Tham khảo:
+#   - Foundry playgrounds (image/video/audio)
+#     https://learn.microsoft.com/azure/foundry/concepts/concept-playgrounds

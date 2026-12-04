@@ -1,6 +1,6 @@
 # XuanDai-Labs — Hands-on ôn thi Azure AI-103
 
-Bộ **59 lab Python độc lập** (9 nhóm chủ đề + nền tảng `00`) để học kiến thức thi
+Bộ **72 lab Python độc lập** (9 nhóm chủ đề + nền tảng `00`) để học kiến thức thi
 **AI-103 – Developing AI Apps and Agents on Azure** bằng cách viết code chạy được.
 Mỗi *alternative* (cách làm thay thế) nằm ở **một file riêng**. Python pin **3.12** (`.python-version`).
 
@@ -21,7 +21,7 @@ python _smoke_check.py                     # nghiệm thu: biên dịch mọi la
 - **`GLOSSARY.html`** — tra 130 thuật ngữ (có ô search live) · **`MINDMAP.html`** — sơ đồ quan hệ hệ sinh thái.
 - **`ENDPOINTS.md`** — bảng tra endpoint/URL/token-scope theo dịch vụ (portal, resource endpoint, scope keyless, SDK).
 - **`MSLEARN_SEARCH.md`** — cách tra Microsoft Learn khi thi: luật phòng thi, từ khóa đã thử, tên cũ → tên mới.
-- Mỗi lab Portal-relevant có **`<tên>.html`** cạnh file `.py` — hướng dẫn step-by-step trên Portal (modern Foundry UI).
+- Hướng dẫn làm tay trên Portal nằm trong comment **cuối file `.py`**: tìm `HƯỚNG DẪN PORTAL`. Lab cần storage account / container / queue: tìm `HƯỚNG DẪN STORAGE`.
 - Mỗi chương có **`_REVIEW.html`** — ôn nhanh: tóm tắt, cú pháp cần nhớ, **chỗ dễ nhầm với service khác**, exam tips/bẫy (00 + bảng built-in roles, 01 + bảng SKU/Deployment Types).
 - **`_template.py`** — khung chuẩn để copy khi tạo lab mới (đã ép stdout UTF-8 cho Windows).
 - **`_smoke_check.py`** — kiểm tra nhanh toàn bộ lab.
@@ -49,7 +49,7 @@ python _smoke_check.py                     # nghiệm thu: biên dịch mọi la
 2. **Gọi GenAI** → `02` (chat completions → Responses API → streaming/JSON → multimodal → prompt engineering).
 3. **Agent cơ bản** → `03/01-03` (prompt agent → function tool → code interpreter/file search).
 4. **Hội thoại & bộ nhớ** → `04`.
-5. **Agent nâng cao & tools** → `03/04-09` (MCP/A2A, Agent Framework, hosted, Bing/OpenAPI/Functions).
+5. **Agent nâng cao & tools** → `03/04-18` (MCP/A2A, Agent Framework, hosted, Bing/OpenAPI/Functions/Web IQ, publish lên Teams/A2A).
 6. **Multi-agent** → `05` (sequential → concurrent → handoff → supervisor → reflection).
 7. **RAG & grounding** → `06`.
 8. **Vision / Language / Speech** → `07` (phân tích → tạo ảnh/video → speech).

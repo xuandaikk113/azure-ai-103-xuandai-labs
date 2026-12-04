@@ -1,14 +1,14 @@
 # ENDPOINTS.md — Bảng tra endpoint, scope & SDK (AI-103)
 
 > Gom mọi URL/endpoint/token-scope hay nhầm vào một chỗ. Giải nghĩa thuật ngữ: `GLOSSARY.html`.
-> Biến `.env`: `.env.example`. Thao tác tay trên Portal: các file `*.html` cạnh lab.
+> Biến `.env`: `.env.example`. Thao tác tay trên Portal: comment cuối file `.py` (tìm `HƯỚNG DẪN PORTAL` / `HƯỚNG DẪN STORAGE`).
 
 ## 1. Hai Portal (giao diện web — KHÔNG dùng trong code)
 
 | Portal | URL | Dùng để | File hướng dẫn |
 |--------|-----|---------|----------------|
 | **Azure Portal** | `portal.azure.com` | Tạo resource, **RBAC/IAM**, networking (VNet, private endpoint), quota, cost, key/endpoint | `00_azure_foundations/*.html` |
-| **Microsoft Foundry Portal** (cũ: *Azure AI Foundry*) | `ai.azure.com` | Project, deploy model, Playground, agent + tools, Content Safety, Foundry IQ, evaluation, tracing | `01/`,`03/`,`06/`,`07/` `*.html` |
+| **Microsoft Foundry Portal** (cũ: *Azure AI Foundry*) | `ai.azure.com` | Project, deploy model, Playground, agent + tools, Content Safety, Foundry IQ, evaluation, tracing | cuối file `.py` trong `01/`,`03/`,`06/`,`07/` |
 
 Hai portal dùng chung **Entra ID**. Foundry resource tạo ở `ai.azure.com` vẫn hiện trong `portal.azure.com`.
 
@@ -81,6 +81,8 @@ OpenAI /v1 keyless: truyền token provider vào tham số `api_key=` (SDK tự 
 | Azure OpenAI | `https://<res>.openai.azure.com/` | `AZURE_OPENAI_ENDPOINT` | 01,02,06,07 | `openai` |
 | Foundry Models /v1 | `https://<res>.openai.azure.com/openai/v1/` | `FOUNDRY_MODELS_ENDPOINT` | 02 | `openai` |
 | AI Search | `https://<res>.search.windows.net` | `AZURE_SEARCH_ENDPOINT` | 06 | `azure-search-documents` |
+| Web IQ (không nằm trên host Azure của bạn) | `https://api.microsoft.ai/v3` (MCP: `/v3/mcp`) | `WEBIQ_API_KEY` | 03/11 | `webiq` |
+| Work IQ (không nằm trên host Azure của bạn) | `https://workiq.svc.cloud.microsoft/a2a/` (MCP: `/mcp`) | `WORK_IQ_TENANT_ID`, `WORK_IQ_CLIENT_ID` | 06/08 | `httpx` |
 | Content Safety | `https://<res>.cognitiveservices.azure.com/` | `CONTENT_SAFETY_ENDPOINT` | 01 | `azure-ai-contentsafety` |
 | Vision (Image Analysis) | `https://<res>.cognitiveservices.azure.com/` | `VISION_ENDPOINT` | 07 | `azure-ai-vision-imageanalysis` |
 | Language (Text + CLU) | `https://<res>.cognitiveservices.azure.com/` | `LANGUAGE_ENDPOINT` | 07 | `azure-ai-textanalytics` / `-language-*` |
@@ -95,13 +97,18 @@ OpenAI /v1 keyless: truyền token provider vào tham số `api_key=` (SDK tự 
 
 ## 6. Connection ID (không phải URL) — tool của agent
 
-Vài tool agent cần **Connection ID** lấy ở Foundry Portal (Management → Connected resources), không phải endpoint URL:
+Vài tool agent cần **Connection ID** lấy ở Foundry Portal (Manage → Project details → Connected resources), không phải endpoint URL:
 
 | Biến | Dùng cho | Lab |
 |------|----------|-----|
 | `AI_SEARCH_PROJECT_CONNECTION_ID` | Azure AI Search tool | 06/05 |
+| `WORK_IQ_PROJECT_CONNECTION_ID` | Work IQ tool dựng sẵn (preview) | 06/06 |
+| `WORK_IQ_MCP_CONNECTION_ID` | Work IQ qua MCP | 06/07 |
+| `FABRIC_IQ_PROJECT_CONNECTION_ID` | Fabric IQ tool (preview) | 06/09 |
 | `BING_PROJECT_CONNECTION_ID` | Bing grounding tool | 03/07 |
+| `WEB_IQ_PROJECT_CONNECTION_ID` | Web IQ tool (preview) | 03/10 |
 | `MCP_SERVER_URL` | MCP tool (URL server MCP, không phải Azure) | 03 |
+| `A2A_CONNECTION_NAME` | A2A tool (tên connection; code tự đổi ra ID) | 03/14 |
 
 ---
 > Tài liệu học — không phải nguồn chính thức. Endpoint/scope có thể đổi theo region/bản SDK; đối chiếu Microsoft Learn khi nghi ngờ.

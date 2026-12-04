@@ -194,3 +194,47 @@ if __name__ == "__main__":
 # - Composed model trả docType (đã route vào đâu) kèm field của model con.
 # - Copy: resource ĐÍCH cấp authorization trước (có region và hạn dùng), rồi NGUỒN mới copy.
 # - Vùng swedencentral và ngày giờ là ví dụ. Cuối lab xóa hết tài nguyên tạm.
+
+# ── HƯỚNG DẪN STORAGE (làm trên portal.azure.com) ────────
+# Cần 2 container: một cho form đã gán nhãn (xem lab ADV-05), một cho classifier (xem lab ADV-06).
+#
+# A. Tạo storage account (bỏ qua nếu đã có)
+#   1. Vào portal.azure.com → tìm "Storage accounts" → Create.
+#   2. Subscription, Resource group: chọn cùng resource group với service của lab này.
+#   3. Storage account name: 3-24 ký tự, chỉ chữ thường và số, không trùng với ai trên thế giới.
+#   4. Region: gần Document Intelligence resource.
+#   5. Primary service: Azure Blob Storage or Azure Data Lake Storage Gen 2.
+#   6. Performance: Standard.
+#   7. Redundancy: Locally-redundant storage (LRS): rẻ nhất, đủ để học.
+#   8. Review + create → Create.
+#
+# B. Tạo container (giống "thư mục gốc" chứa file)
+#   1. Mở storage account → Storage browser → Blob containers → + Container (hoặc Data storage → Containers).
+#   2. Tên: tên tuỳ bạn, ví dụ sampleforms.
+#   3. Anonymous access level: Private (no anonymous access).
+#   4. Upload các form mẫu. Bộ mẫu có sẵn của Microsoft (thư mục sample-forms):
+#      https://github.com/MicrosoftLearning/mslearn-ai-information-extraction/tree/main/Labfiles/03-document-intelligence/custom
+#   5. Muốn tự gán nhãn: Document Intelligence Studio → Custom extraction model → Create a project
+#      → chọn storage account + container này. Cần ít nhất 5 mẫu đã gán nhãn.
+#   6. Container thứ hai cho classifier: mỗi loại một thư mục, ví dụ invoice/..., receipt/...
+#
+# C. Tạo SAS URL (đường link có quyền tạm thời, có hạn dùng)
+#   1. Mở storage account → Containers → chọn container → Generate SAS.
+#   2. Signing method: User delegation key (an toàn hơn Account key).
+#      Cách này cần tài khoản của bạn có role "Storage Blob Data Contributor".
+#   3. Permissions: Read, Write, Delete, List (theo Microsoft Learn).
+#   4. Expiry: đặt ngày hết hạn. Hết hạn thì lab báo lỗi 403, phải tạo lại.
+#   5. Generate SAS token and URL → copy "Blob SAS URL" ngay, vì chỉ hiện một lần.
+#   6. Làm cho cả 2 container, rồi ghi vào .env:
+#      DOC_INTELLIGENCE_TRAINING_CONTAINER_SAS_URL=<SAS URL container 1>
+#      DOC_INTELLIGENCE_CLASSIFIER_CONTAINER_SAS_URL=<SAS URL container 2>
+#
+# Lưu ý thi: storage account bị chặn bởi firewall hoặc VNet thì SAS KHÔNG dùng được.
+# Khi đó phải dùng managed identity của Document Intelligence.
+# Script của bài tập Microsoft mở container cho mọi người đọc. Không cần làm vậy: Private + SAS là đủ.
+#
+# Dọn dẹp: xoá storage account (hoặc cả resource group học tập) khi xong để khỏi tốn tiền.
+#
+# Tham khảo:
+#   - https://microsoftlearning.github.io/mslearn-ai-information-extraction/Instructions/Exercises/03-document-intelligence.html
+#   - https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/authentication/create-sas-tokens

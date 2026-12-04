@@ -104,3 +104,29 @@ if __name__ == "__main__":
 # - File tạo ra: generated.png 1024x1024, thường 1-2 MB (gpt-image-1 trả b64_json, mặc định PNG).
 # - edited.png là ảnh mẫu thêm mũ đỏ, sửa chủ yếu trong ô 320x320 giữa ảnh (vùng trong suốt của mask). Cần cả 2 file sample_image.png và sample_mask.png; repo đã có sẵn.
 # - Nếu model trả link thay vì base64 thì in 'Ảnh trả về dạng URL (tự tải nếu cần): https://...'.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Tạo ảnh từ text + inpainting trong Images playground (New Foundry).
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Tạo ảnh từ prompt + sửa ảnh bằng mask (inpainting).
+#
+# Chuẩn bị:
+#   - Foundry project + model image đã deploy.
+#
+# Các bước trên Portal:
+#   1. Deploy model image
+#      Discover → Models → deploy gpt-image-1 (hoặc MAI-Image-2).
+#   2. Mở Images playground
+#      New Foundry → Playground → chọn model image → Images playground.
+#   3. Tạo & sửa
+#      Nhập prompt → Generate; dùng inpainting/mask để sửa vùng; so sánh model.
+#
+# Nghiệm thu: Ảnh được tạo; inpainting sửa đúng vùng.
+#
+# Lưu ý thi: Generation controls (size/quality/mask). Phân biệt TẠO ảnh vs PHÂN TÍCH ảnh (07/01).
+#
+# Tham khảo:
+#   - Foundry playgrounds (image/video/audio)
+#     https://learn.microsoft.com/azure/foundry/concepts/concept-playgrounds

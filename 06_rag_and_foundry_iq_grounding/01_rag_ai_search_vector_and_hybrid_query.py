@@ -111,3 +111,39 @@ if __name__ == "__main__":
 # - score là điểm RRF (gộp thứ hạng BM25 và vector), nên rất nhỏ. Đừng so với điểm BM25 hay cosine.
 # - Hạng 1 ở cả hai danh sách ≈ 2/60 = 0.0333; hạng 2 ≈ 2/61 = 0.0328. Làm tròn 3 số lẻ thì cùng thành 0.033.
 # - Nội dung bị cắt ở 80 ký tự và có xuống dòng thật bên trong, nên mỗi kết quả chiếm 3 dòng.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Dựng index có vector rồi truy vấn trên Azure Portal (search service).
+#
+# Trước tiên: ℹ️ Đây là Azure Portal (portal.azure.com), KHÔNG phải Foundry portal — không có nút
+# toggle "New Foundry". Làm theo điều hướng Azure Portal bên dưới.
+#
+# Mục tiêu: Dựng 1 index có field vector (integrated vectorization) rồi thử hybrid (keyword + vector)
+# bằng Search Explorer.
+#
+# Chuẩn bị:
+#   - 1 search service (Basic+).
+#   - 1 Azure OpenAI embedding deployment (text-embedding-3-large) cùng region.
+#
+# Luồng tổng quan:
+#   Search service → Import data (new) → Chọn embedding model → Index + field vector → Search
+#   Explorer: hybrid
+#
+# Các bước trên Portal:
+#   1. Mở wizard
+#      portal.azure.com → search service → Import data (new) (trước đây 'Import and vectorize data').
+#   2. Chọn nguồn + vector hoá
+#      Chọn data source (vd Blob) → chọn embedding model — wizard tự chunk + tạo vector.
+#   3. Tạo index
+#      Đặt tên index → chạy → index có field text + vector.
+#   4. Thử hybrid
+#      Search Explorer → nhập query → kết hợp keyword + vector để thấy hybrid.
+#
+# Nghiệm thu: Search Explorer trả kết quả có @search.score; index có field vector.
+#
+# Lưu ý thi: Hybrid = BM25 (keyword) + vector (ngữ nghĩa). Integrated vectorization tự tạo embedding
+# khi index và khi query.
+#
+# Tham khảo:
+#   - Import and vectorize data wizard
+#     https://learn.microsoft.com/azure/search/search-get-started-portal-import-vectors

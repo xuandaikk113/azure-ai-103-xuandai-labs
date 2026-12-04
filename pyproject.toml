@@ -50,6 +50,9 @@ dependencies = [
     "pillow>=13.0.0",
     "azure-storage-blob>=12.31.1",
     "sounddevice>=0.5.6",       # thu micro / phát loa cho lab Voice Live (07/07)
+    "agent-framework-a2a>=1.0.0b261112",  # A2AAgent / A2AExecutor (03/12-13), đang beta
+    "a2a-sdk[http-server]>=1.4.0",        # giao thức A2A 1.0: Agent Card + server JSON-RPC
+    "webiq>=1.2.1",
 ]
 
 [tool.uv]

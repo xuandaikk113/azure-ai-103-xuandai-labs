@@ -172,3 +172,39 @@ if __name__ == "__main__":
 # - Default deployments: khóa = TÊN model, giá trị = TÊN deployment của bạn.
 # - usage của prebuilt-layout chỉ có số trang (không dùng LLM); documentSearch có thêm tokens.
 # - content_range='1' là trang 1. geography/dataZone/global là nơi xử lý dữ liệu; vùng không hỗ trợ sẽ in 'lỗi:'.
+
+# ── HƯỚNG DẪN STORAGE (làm trên portal.azure.com) ────────
+# Dùng để có URL cho Content Understanding tải file về. Phần này tuỳ chọn.
+#
+# A. Tạo storage account (bỏ qua nếu đã có)
+#   1. Vào portal.azure.com → tìm "Storage accounts" → Create.
+#   2. Subscription, Resource group: chọn cùng resource group với service của lab này.
+#   3. Storage account name: 3-24 ký tự, chỉ chữ thường và số, không trùng với ai trên thế giới.
+#   4. Region: cùng region với service sẽ đọc file.
+#   5. Primary service: Azure Blob Storage or Azure Data Lake Storage Gen 2.
+#   6. Performance: Standard.
+#   7. Redundancy: Locally-redundant storage (LRS): rẻ nhất, đủ để học.
+#   8. Review + create → Create.
+#
+# B. Tạo container (giống "thư mục gốc" chứa file)
+#   1. Mở storage account → Storage browser → Blob containers → + Container (hoặc Data storage → Containers).
+#   2. Tên: documents.
+#   3. Anonymous access level: Private (no anonymous access).
+#   4. Upload assets/sample_document.pdf.
+#
+# C. Tạo SAS URL (đường link có quyền tạm thời, có hạn dùng)
+#   1. Mở storage account → Containers → chọn container → chọn FILE vừa tải → Generate SAS.
+#   2. Signing method: User delegation key (an toàn hơn Account key).
+#      Cách này cần tài khoản của bạn có role "Storage Blob Data Contributor".
+#   3. Permissions: Read.
+#   4. Expiry: đặt ngày hết hạn. Hết hạn thì lab báo lỗi 403, phải tạo lại.
+#   5. Generate SAS token and URL → copy "Blob SAS URL" ngay, vì chỉ hiện một lần.
+#   6. Ghi vào .env:
+#      CU_DOCUMENT_URL=<SAS URL của file>
+#
+# BẪY: phải là SAS của FILE (link có tên file), không phải SAS của container.
+#
+# Dọn dẹp: xoá storage account (hoặc cả resource group học tập) khi xong để khỏi tốn tiền.
+#
+# Tham khảo:
+#   - https://learn.microsoft.com/en-us/azure/storage/common/storage-sas-overview

@@ -34,10 +34,11 @@ Mục đích: biết mỗi kỹ năng thi được phủ bởi file nào, và **
 | Workflow, tool-augmented flow, multistep reasoning | ✅ `05/01`, `03/02-03` |
 | Evaluate model/app (fabrication, relevance, quality, safety) | ✅ `01/05`, `09/02` |
 | Tích hợp qua Foundry SDK/connector; connect app ↔ project | ✅ `01/04`, `02/03` |
+| Publish agent lên Teams/M365, ghim version, mở A2A (bổ sung, không phải dòng trong study guide) | ✅ `03/15-18` |
 | Agent: role/goal/conversation/tool schema | ✅ `03/01-02`, `04/*` |
 | Agent: retrieval + function-calling + memory | ✅ `03/02`, `06/05`, `04/05` |
-| Agent tools: API, knowledge, search, content understanding, custom fn | ✅ `03/02-04`, `03/07-09`, `06/05` |
-| Multi-agent orchestration | ✅ `05/01-05` |
+| Agent tools: API, knowledge, search, content understanding, custom fn | ✅ `03/02-04`, `03/07-14`, `06/05` |
+| Multi-agent orchestration | ✅ `05/01-05`, `03/12-14` (A2A) |
 | Autonomous/semi-auto workflow + approval | ✅ `03/02`, `05/*` |
 | Monitor agent, evaluate behavior, error analysis | ✅ `09/01-02` |
 | Prompt engineering + model parameters | ✅ `02/06` |
@@ -81,6 +82,7 @@ Mục đích: biết mỗi kỹ năng thi được phủ bởi file nào, và **
 | Enrichment custom/built-in skills (text/image/layout) | ✅ `06/03` |
 | RAG ingestion + OCR | ✅ `06/03`, `08/01` |
 | Nối retrieval vào workflow/agent tool | ✅ `06/05` |
+| Nối agent với dữ liệu công việc / kinh doanh (Work IQ, Fabric IQ) | ✅ `06/06-09` |
 | Trích tài liệu multimodal (OCR + layout + field) | ✅ `08/01-02` |
 | Clean/grounded representation bằng Content Understanding | ✅ `08/03-04` |
 | Analyzer sinh structured/markdown bằng CU | ✅ `08/05` |

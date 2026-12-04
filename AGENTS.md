@@ -72,7 +72,8 @@
 - `.github/workflows/` — ví dụ CI/CD deploy Foundry. `assets/` — dữ liệu mẫu.
 - File hỗ trợ ở gốc: `AGENTS.md` (luật), `PLAN.md` (kế hoạch từng file), `COVERAGE.md` (bản đồ kỹ năng thi),
   `_template.py`, `_smoke_check.py`, `.env.example`, `.python-version`, `pyproject.toml`, `README.md`.
-- Nội dung không-cần-code (kiến thức hạ tầng, hướng dẫn Web UI) viết bằng **HTML/Markdown**, không nhất thiết `.py`.
+- **Hướng dẫn bấm tay (Web UI/portal)** viết thành **comment block ngay trong file `.py` liên quan**,
+  không tạo file `.html` riêng. Kiến thức không-cần-code khác (vd hạ tầng) vẫn viết bằng HTML/Markdown.
 - Xem **`PLAN.md`** (chi tiết từng file) và **`COVERAGE.md`** (map vào skills measured).
 
 

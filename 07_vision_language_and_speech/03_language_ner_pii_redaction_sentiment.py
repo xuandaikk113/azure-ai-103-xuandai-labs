@@ -113,3 +113,30 @@ if __name__ == "__main__":
 # - NER chỉ gọi tên loại (Person, Email...). PII thì che: mỗi ký tự thành một dấu '*', nên độ dài câu không đổi.
 # - sentiment của câu là positive / neutral / negative; cả văn bản có thêm 'mixed'.
 # - Opinion mining cho biết khen/chê cái gì: 'dịch vụ' là khía cạnh (target), 'tuyệt vời' là lời đánh giá (assessment).
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Thử NER, ẩn PII, sentiment trên Language Studio / New Foundry.
+#
+# Trước tiên: Language Studio tại language.cognitive.azure.com — các tính năng đã có đầy đủ trong New
+# Foundry; Language Studio sẽ migrate sang Foundry 20/03/2027.
+#
+# Mục tiêu: Thử nhận diện thực thể, che PII, phân tích cảm xúc (opinion mining).
+#
+# Chuẩn bị:
+#   - 1 Language / Foundry resource.
+#
+# Các bước trên Portal:
+#   1. Mở Language Studio
+#      language.cognitive.azure.com (hoặc New Foundry) → chọn resource.
+#   2. Chọn tính năng
+#      'Extract PII', 'Recognize entities (NER)', 'Analyze sentiment'.
+#   3. Nhập văn bản
+#      Dán text → Run → xem entities / redacted text / sentiment + opinion.
+#
+# Nghiệm thu: Entities + redacted text + sentiment hiển thị.
+#
+# Lưu ý thi: PII trả text đã che; sentiment theo câu + opinion mining.
+#
+# Tham khảo:
+#   - Language Studio → Foundry migration
+#     https://learn.microsoft.com/azure/ai-services/language-service/migration-studio-to-foundry

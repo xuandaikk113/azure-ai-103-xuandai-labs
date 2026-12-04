@@ -88,3 +88,56 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Hướng dẫn trên Microsoft Foundry Portal — giao diện MỚI (New Foundry).
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm. Vài tính
+# năng cũ như network isolation đầy đủ, Prompt Flow còn nằm ở classic.
+#
+# Mục tiêu: tạo 1 deployment cho model (vd gpt-4o / gpt-5.1-mini), rồi lấy endpoint + tên deployment
+# để code gọi được.
+#
+# Chuẩn bị:
+#   - Có 1 Foundry project (chưa có: ai.azure.com → Create project).
+#   - Quyền Azure AI Developer (hoặc Owner/Contributor) trên resource.
+#   - Còn quota cho model ở region muốn deploy.
+#
+# Luồng tổng quan (modern):
+#   Bật toggle New Foundry → Discover (góc trên phải) → Models (pane trái) → Chọn model → model card →
+#   Deploy (portal tự chọn type) → Deployment Succeeded + endpoint + tên → Code gọi qua tên deployment
+#
+# Các bước trên Portal (New Foundry):
+#   1. Đăng nhập & bật New Foundry
+#      Vào ai.azure.com → đảm bảo công tắc New Foundry ở banner trên cùng đang ON → chọn project.
+#   2. Mở danh mục model
+#      Góc trên phải chọn Discover → pane trái chọn Models.
+#   3. Chọn model
+#      Tìm gpt-4o → mở model card xem chi tiết → bấm Deploy (hoặc Use this model).
+#   4. Xác nhận deployment type — portal tự chọn type theo model + môi trường. Có thể đổi:
+#      Deployment type | Khi nào dùng:
+#        - Standard (khuyến nghị trong Foundry resource): token-based, theo region
+#        - Global Standard: token-based, dung lượng toàn cầu
+#        - Provisioned (PTU): throughput cố định, trả theo giờ — tải lớn/ổn định
+#   5. Đặt tên + capacity → Deploy
+#      Deployment name: gpt-4o · Capacity: vd 10 → Deploy.
+#   6. Lấy thông tin cho code
+#      Mở deployment → copy Target URI / endpoint và Deployment name vào .env.
+#
+# Nghiệm thu: deployment trạng thái Succeeded, và chat thử được ở Playground → chọn deployment → gõ
+# câu hỏi.
+#
+# Ví dụ .env sau khi deploy:
+#   AZURE_OPENAI_ENDPOINT=https://my-foundry.openai.azure.com/
+#   AZURE_OPENAI_CHAT_DEPLOYMENT=gpt-4o        # = Deployment name (KHÔNG phải tên model gốc)
+#
+# Lưu ý thi: model= trong code là tên deployment. PTU tính tiền theo giờ kể cả khi không gọi — xoá
+# deployment test để tránh phí.
+#
+# Tham khảo:
+#   - Deploy Foundry Models (new portal)
+#     https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/deploy-foundry-models
+#   - Migrate from Foundry (classic) — vị trí nút toggle
+#     https://learn.microsoft.com/en-us/azure/foundry/how-to/navigate-from-classic
+#   - Quickstart: tạo project + deploy model
+#     https://learn.microsoft.com/en-us/azure/foundry/tutorials/quickstart-create-foundry-resources

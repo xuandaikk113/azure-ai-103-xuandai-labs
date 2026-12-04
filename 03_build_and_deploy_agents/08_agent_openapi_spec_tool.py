@@ -94,3 +94,30 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Gắn API ngoài bằng OpenAPI spec cho agent trong New Foundry.
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Agent tự gọi REST theo OpenAPI spec (không cần code wrapper).
+#
+# Chuẩn bị:
+#   - 1 agent.
+#   - File OpenAPI spec (.json/.yaml).
+#
+# Các bước trên Portal:
+#   1. Mở Tools / Actions
+#      Build → Agents → agent → Tools → Catalog → OpenAPI.
+#   2. Nạp spec + auth
+#      Upload OpenAPI spec → chọn auth scheme (anonymous/key/OAuth).
+#   3. Test
+#      Hỏi câu cần gọi API → agent tự gọi theo spec.
+#
+# Nghiệm thu: Agent gọi API thật theo spec và trả kết quả.
+#
+# Lưu ý thi: OpenAPI tool = tích hợp API có sẵn, không cần code wrapper; auth khai trong spec.
+#
+# Tham khảo:
+#   - Agent tools overview
+#     https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/overview

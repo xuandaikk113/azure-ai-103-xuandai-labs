@@ -69,3 +69,40 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Deploy Llama/Mistral/DeepSeek/Cohere trên New Foundry Portal.
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Deploy 1 model non-OpenAI theo kiểu Serverless (MaaS) rồi lấy endpoint /openai/v1 để gọi
+# bằng OpenAI SDK.
+#
+# Chuẩn bị:
+#   - Foundry project + quyền Azure AI Developer.
+#   - Region có hỗ trợ model serverless muốn dùng.
+#
+# Các bước trên Portal:
+#   1. Mở Models
+#      Bật New Foundry → Discover (góc trên phải) → Models (pane trái).
+#   2. Lọc model non-OpenAI
+#      Lọc theo nhà cung cấp (Meta/Mistral/DeepSeek/Cohere) hoặc Deployment option = Serverless API.
+#   3. Deploy
+#      Mở model card → Deploy → chọn type Serverless → đặt tên → Deploy.
+#   4. Lấy endpoint
+#      Mở deployment → copy Target URI (dạng .../openai/v1/) và API key/dùng keyless.
+#
+# Nghiệm thu: Deployment Succeeded; thử chat ngay trong Playground.
+#
+# Ví dụ:
+#   FOUNDRY_MODELS_ENDPOINT=https://my-foundry.openai.azure.com/openai/v1/
+#   FOUNDRY_NON_OPENAI_MODEL=mistral-large-4-latest   # tên catalog đổi theo thời gian
+#
+# Lưu ý thi: Foundry Models dùng chung endpoint OpenAI /v1 → gọi bằng openai SDK (KHÔNG dùng
+# azure-ai-inference đã retire).
+#
+# Tham khảo:
+#   - Deploy Foundry Models (new portal)
+#     https://learn.microsoft.com/en-us/azure/foundry/foundry-models/how-to/deploy-foundry-models
+#   - Migrate from classic — vị trí nút toggle
+#     https://learn.microsoft.com/en-us/azure/foundry/how-to/navigate-from-classic

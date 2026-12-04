@@ -120,3 +120,31 @@ if __name__ == "__main__":
 # - Hộp smart crop in dạng dict: khóa là 'w', 'h' (trong code thì gọi .width, .height).
 # - Tạo 2 file JPG trong assets: 768x768 và 1024x575, mỗi file vài chục KB. Service chỉ trả tọa độ; Pillow mới là thứ cắt ảnh.
 # - Hộp thật có thể nhỏ hơn và lệch chỗ khác; chỉ cần đúng tỉ lệ rộng/cao đã yêu cầu.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Phát hiện vật thể/người + cắt ảnh thông minh trên Vision Studio.
+#
+# Trước tiên: Vision Studio tại portal.vision.cognitive.azure.com (demo Image Analysis 4.0). Vision
+# cũng là một Foundry Tool — chọn Vision resource trước.
+#
+# Mục tiêu: Phát hiện object/người + tạo smart crop theo tỉ lệ.
+#
+# Chuẩn bị:
+#   - Azure AI Vision / Foundry resource.
+#   - Ảnh mẫu.
+#
+# Các bước trên Portal:
+#   1. Mở Vision Studio
+#      portal.vision.cognitive.azure.com → chọn resource.
+#   2. Chọn tính năng
+#      Image Analysis → 'Detect common objects' / 'Generate thumbnails (smart crop)'.
+#   3. Thử ảnh
+#      Upload → xem bounding box + vùng crop theo aspect ratio.
+#
+# Nghiệm thu: Bounding box object/người + vùng smart crop hiển thị.
+#
+# Lưu ý thi: Smart crop trả vùng quan tâm theo aspect ratio; object trả bounding box.
+#
+# Tham khảo:
+#   - Image Analysis 4.0 (Vision Studio)
+#     https://learn.microsoft.com/azure/ai-services/computer-vision/overview-image-analysis

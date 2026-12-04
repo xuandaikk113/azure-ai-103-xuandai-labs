@@ -104,3 +104,32 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── HƯỚNG DẪN STORAGE (làm trên portal.azure.com) ────────
+# A. Tạo storage account (bỏ qua nếu đã có)
+#   1. Vào portal.azure.com → tìm "Storage accounts" → Create.
+#   2. Subscription, Resource group: chọn cùng resource group với service của lab này.
+#   3. Storage account name: 3-24 ký tự, chỉ chữ thường và số, không trùng với ai trên thế giới.
+#   4. Region: cùng region với service sẽ đọc file.
+#   5. Primary service: Azure Blob Storage or Azure Data Lake Storage Gen 2.
+#   6. Performance: Standard.
+#   7. Redundancy: Locally-redundant storage (LRS): rẻ nhất, đủ để học.
+#   8. Review + create → Create.
+#
+# B. Tạo container (giống "thư mục gốc" chứa file)
+#   1. Mở storage account → Storage browser → Blob containers → + Container (hoặc Data storage → Containers).
+#   2. Tên: tên tuỳ bạn, ví dụ documents. Ghi vào .env: BLOB_CONTAINER_NAME=documents.
+#   3. Anonymous access level: Private (no anonymous access).
+#
+# C. Cho app (service principal) quyền đọc
+#   1. Storage account → Access Control (IAM) → + Add → Add role assignment.
+#   2. Role: Storage Blob Data Reader (lab này chỉ đọc, không cần Contributor).
+#   3. Assign access to: User, group, or service principal → tìm tên app đã đăng ký.
+#   4. Review + assign → đợi vài phút. Ghi vào .env: STORAGE_ACCOUNT_NAME=<tên account>.
+#
+# BẪY THI: đăng nhập được nhưng gặp 403 khi đọc blob → app thiếu role Storage Blob Data.
+#
+# Dọn dẹp: xoá storage account (hoặc cả resource group học tập) khi xong để khỏi tốn tiền.
+#
+# Tham khảo:
+#   - https://learn.microsoft.com/en-us/azure/storage/blobs/assign-azure-role-data-access

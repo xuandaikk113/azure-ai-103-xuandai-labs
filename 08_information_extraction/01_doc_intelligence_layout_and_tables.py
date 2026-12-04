@@ -139,3 +139,33 @@ if __name__ == "__main__":
 # - Bảng đánh số dòng/cột từ 0: ô [1][1] là dòng 2, cột 2. Dòng 0 là header.
 # - Vai trò in ra là tên enum (ParagraphRole.TITLE); giá trị trong JSON là 'title'. Đoạn không có vai trò thì code in 'text'.
 # - Nội dung 400 ký tự bị cắt giữa bảng vì lab chỉ in [:400].
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Trích layout/bảng trên Document Intelligence Studio.
+#
+# Trước tiên: Document Intelligence Studio tại documentintelligence.ai.azure.com (không phải Foundry
+# portal) — cần chọn resource (endpoint + key). Đổi tên từ Form Recognizer Studio.
+#
+# Mục tiêu: Dùng model Layout để trích text, đoạn, bảng, selection marks, toạ độ.
+#
+# Chuẩn bị:
+#   - 1 Document Intelligence (hoặc Foundry) resource — Studio cần endpoint + key.
+#   - File mẫu PDF/ảnh.
+#
+# Các bước trên Portal:
+#   1. Mở Studio
+#      Vào documentintelligence.ai.azure.com → đăng nhập → chọn resource (endpoint + key).
+#   2. Chọn Layout
+#      Trang chủ → mục Layout.
+#   3. Upload + phân tích
+#      Dùng file mẫu hoặc Upload → Run analysis (chỉnh Analyze options nếu cần).
+#   4. Xem kết quả
+#      Xem text/bảng/selection marks được highlight + JSON output ở panel bên.
+#
+# Nghiệm thu: Kết quả hiển thị bảng + cấu trúc; copy được JSON.
+#
+# Lưu ý thi: Layout cho cấu trúc + bảng. Đổi tên từ Form Recognizer. Hỗ trợ PDF/ảnh/Office.
+#
+# Tham khảo:
+#   - Dùng Document Intelligence Studio
+#     https://learn.microsoft.com/en-us/training/modules/extract-data-with-document-intelligence/3-use-document-intelligence-studio

@@ -211,3 +211,42 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Tạo content filter trên New Foundry Portal.
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Tạo 1 content filter (input/output) theo 4 mức severity và gắn vào deployment; xem thêm
+# evaluation.
+#
+# Chuẩn bị:
+#   - Foundry project + 1 model deployment.
+#   - Guardrails chỉ có ở new portal.
+#
+# Các bước trên Portal:
+#   1. Mở Guardrails & controls
+#      Bật New Foundry → pane trái Guardrails & controls.
+#   2. Tạo content filter
+#      Tab Content filters → Create content filter.
+#   3. Cấu hình severity
+#      Đặt ngưỡng cho 4 nhóm (Hate/SelfHarm/Sexual/Violence) cho Input và Output riêng. Mặc định:
+#      medium.
+#   4. Gắn vào deployment
+#      Apply filter vào model deployment muốn bảo vệ → Save.
+#   5. (Tuỳ) Evaluation
+#      Khu Evaluate trong Foundry để chấm groundedness/relevance/safety cho app/agent.
+#   Severity | Ý nghĩa:
+#     - 0 (safe): an toàn — luôn được annotate, không bao giờ bị chặn
+#     - 2 (low) / 4 (medium) / 6 (high): mức độ hại tăng dần; ngưỡng chặn cấu hình được
+#
+# Nghiệm thu: Filter mới hiện trong tab Content filters và gắn được vào deployment.
+#
+# Lưu ý thi: 4 nhóm hại (Hate/SelfHarm/Sexual/Violence), 4 mức severity. Content 'safe' chỉ annotate.
+# Prompt Shields chống jailbreak.
+#
+# Tham khảo:
+#   - Guardrails & controls overview
+#     https://learn.microsoft.com/azure/ai-foundry/guardrails/guardrails-overview
+#   - Migrate from classic — vị trí nút toggle
+#     https://learn.microsoft.com/en-us/azure/foundry/how-to/navigate-from-classic

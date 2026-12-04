@@ -127,3 +127,32 @@ if __name__ == "__main__":
 # - x, y là góc trên bên trái của vùng; w, h là rộng và cao. Đơn vị là pixel (ảnh gốc 1024x768).
 # - Caption và Tags không có tọa độ. Dense captions có. READ cũng có (bounding_polygon), nhưng lab không in ra.
 # - Chữ OCR và vị trí hộp lấy đúng theo ảnh mẫu; câu mô tả và điểm số là minh họa.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Thử Caption/Tags/Read trên ảnh bằng Vision Studio.
+#
+# Trước tiên: Vision Studio tại portal.vision.cognitive.azure.com (demo Image Analysis 4.0). Vision
+# cũng là một Foundry Tool — chọn Vision resource trước.
+#
+# Mục tiêu: Thử Caption, Dense captions, Tags, Read (OCR) trên ảnh.
+#
+# Chuẩn bị:
+#   - 1 Azure AI Vision / Foundry resource.
+#   - Ảnh mẫu.
+#
+# Các bước trên Portal:
+#   1. Mở Vision Studio
+#      portal.vision.cognitive.azure.com → chọn resource.
+#   2. Chọn tính năng
+#      Nhóm Image Analysis → 'Add captions', 'Extract common tags', 'Extract text (OCR)'.
+#   3. Thử ảnh
+#      Dùng ảnh mẫu hoặc upload → xem caption/tags/OCR + JSON.
+#
+# Nghiệm thu: Caption + tags + text OCR hiển thị.
+#
+# Lưu ý thi: Image Analysis 4.0: 1 call nhiều feature; Read thay OCR cũ. Caption giới hạn vài region
+# (ngoài đó dùng 3.2).
+#
+# Tham khảo:
+#   - Image Analysis 4.0 (Vision Studio)
+#     https://learn.microsoft.com/azure/ai-services/computer-vision/overview-image-analysis

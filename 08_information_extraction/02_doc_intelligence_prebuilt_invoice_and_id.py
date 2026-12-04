@@ -139,3 +139,36 @@ if __name__ == "__main__":
 # - InvoiceTotal, InvoiceDate, DateOfBirth in None vì code chỉ đọc valueString. Giá trị thật nằm ở valueCurrency và valueDate (xem dữ liệu thô).
 # - Mỗi dòng hàng nằm trong Items.valueArray; Amount là object gồm amount + currencyCode.
 # - Ảnh ID là thẻ demo, nên kết quả thật có thể thiếu field.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Trích field từ hoá đơn & giấy tờ tuỳ thân trên Document Intelligence Studio.
+#
+# Trước tiên: Document Intelligence Studio tại documentintelligence.ai.azure.com (không phải Foundry
+# portal) — cần chọn resource (endpoint + key). Đổi tên từ Form Recognizer Studio.
+#
+# Mục tiêu: Dùng prebuilt model để trích field chuẩn hoá + confidence từ invoice và ID.
+#
+# Chuẩn bị:
+#   - DI/Foundry resource.
+#   - File hoá đơn / ảnh giấy tờ.
+#
+# Các bước trên Portal:
+#   1. Mở Studio
+#      documentintelligence.ai.azure.com → chọn resource.
+#   2. Chọn model
+#      Trang chủ → Invoices (hoặc Identity documents cho ID).
+#   3. Phân tích
+#      Dùng sample hoặc upload → Run analysis.
+#   4. Đọc field
+#      Xem field (VendorName, InvoiceTotal...) + confidence + line items/tables.
+#
+# Nghiệm thu: Các field hiện giá trị + confidence.
+#
+# Lưu ý thi: prebuilt model trả field có confidence; chọn đúng model id (prebuilt-invoice /
+# prebuilt-idDocument).
+#
+# Tham khảo:
+#   - Dùng Document Intelligence Studio
+#     https://learn.microsoft.com/en-us/training/modules/extract-data-with-document-intelligence/3-use-document-intelligence-studio
+#   - Prebuilt invoice model
+#     https://learn.microsoft.com/azure/ai-services/document-intelligence/concept-invoice

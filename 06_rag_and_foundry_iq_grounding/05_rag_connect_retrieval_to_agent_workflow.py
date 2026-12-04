@@ -102,3 +102,36 @@ if __name__ == "__main__":
 # - 【4:0†source】 là dấu trích dẫn. Nó cho biết câu trả lời lấy từ document tìm được, không phải model tự nhớ.
 # - Link nguồn nằm trong annotations kiểu url_citation của response, lab này không in ra.
 # - Có thể không có dấu trích dẫn nếu agent quyết định không gọi tool. Agent bị xoá ở cuối nên không in gì thêm.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Gắn knowledge base / Azure AI Search tool vào agent trên New Foundry.
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Cho agent tự truy vấn index / knowledge base khi cần, trả lời có citation (RAG agentic).
+#
+# Chuẩn bị:
+#   - 1 agent (03/01).
+#   - 1 knowledge base (06/04) hoặc index + connection AI Search trong project.
+#
+# Các bước trên Portal:
+#   1. Mở Agents
+#      New Foundry → Build → tab Agents → tạo/chọn agent.
+#   2. Thêm tool tri thức
+#      Trong agent → Add tool → chọn Knowledge base (Foundry IQ) hoặc Azure AI Search (trỏ connection
+#      + index).
+#   3. Yêu cầu trích dẫn
+#      Trong Instructions, yêu cầu agent luôn kèm citation nguồn.
+#   4. Thử
+#      Playground của agent → hỏi câu cần tra tài liệu → xem trả lời + nguồn.
+#
+# Nghiệm thu: Agent trả lời dựa trên tài liệu và hiển thị citation.
+#
+# Lưu ý thi: RAG agentic: agent tự quyết định truy vấn. KB expose qua MCP endpoint; agent nối qua MCP
+# tool (label 'knowledge-base') hoặc Azure AI Search tool.
+#
+# Tham khảo:
+#   - Connect agents to Foundry IQ knowledge bases
+#     https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/foundry-iq-connect
+#   - What is Foundry IQ?
+#     https://learn.microsoft.com/en-us/azure/foundry/agents/concepts/what-is-foundry-iq

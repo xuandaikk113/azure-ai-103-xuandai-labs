@@ -106,3 +106,35 @@ if __name__ == "__main__":
 # - invoke_agent = cả lượt chạy agent; chat = một lần gọi model. Nếu agent dùng tool, có thêm span execute_tool.
 # - gen_ai.usage.* là số token. Thời gian của span là latency.
 # - gen_ai.input.messages chỉ có vì enable_sensitive_data=True; tắt đi thì trace không chứa nội dung chat.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Bật tracing cho agent trong New Foundry.
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Xuất trace (token/latency/tool calls) bằng cách connect Application Insights — không cần
+# sửa code.
+#
+# Chuẩn bị:
+#   - Foundry project.
+#   - 1 Application Insights resource.
+#
+# Các bước trên Portal:
+#   1. Connect App Insights
+#      New Foundry → Observability / Monitoring → connect Application Insights (tracing OFF mặc định,
+#      bật khi connect).
+#   2. Chạy agent
+#      Chạy agent/model → traces xuất tự động (OpenTelemetry).
+#   3. Xem trace
+#      Tab Tracing → xem span: token, latency, tool calls, safety signals.
+#
+# Nghiệm thu: Trace của run hiện trong Foundry / Application Insights.
+#
+# Lưu ý thi: Tracing dùng OpenTelemetry; bật bằng connect App Insights (GA cho prompt/hosted agent).
+# Dữ liệu nằm ở App Insights.
+#
+# Tham khảo:
+#   - Trace agent setup (App Insights)
+#     https://learn.microsoft.com/azure/foundry/observability/how-to/trace-agent-setup
+#   - Agent tracing & observability
+#     https://learn.microsoft.com/azure/foundry/observability/concepts/trace-agent-concept

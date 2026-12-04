@@ -82,3 +82,36 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Tạo fine-tuning job trên New Foundry Portal.
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Fine-tune 1 model cho domain riêng: upload dữ liệu JSONL → chạy job → deploy model đã
+# customize.
+#
+# Chuẩn bị:
+#   - Foundry project.
+#   - File train/validation định dạng JSONL (mỗi dòng 1 ví dụ hội thoại).
+#
+# Các bước trên Portal:
+#   1. Mở Fine-tuning
+#      Bật New Foundry → pane trái tìm Fine-tuning (trải nghiệm mới từ Ignite 2025).
+#   2. Tạo job
+#      Create / + Fine-tune → chọn base model hỗ trợ fine-tune (vd gpt-4o-mini, Llama, Mistral).
+#   3. Upload dữ liệu
+#      Tải file training (+ validation) JSONL → chọn kỹ thuật (SFT / DPO / RFT nếu hỗ trợ) → Submit.
+#   4. Theo dõi & deploy
+#      Chờ job Succeeded → Deploy model fine-tuned → lấy tên deployment để gọi.
+#
+# Nghiệm thu: Job trạng thái Succeeded; model fine-tuned deploy được và chat thử trong Playground.
+#
+# Lưu ý thi: Fine-tune ≠ RAG ≠ prompt. Cần JSONL. Model fine-tuned có chi phí HOSTING riêng theo giờ.
+# Một số AI-service fine-tune còn ở classic (toggle OFF).
+#
+# Tham khảo:
+#   - Fine-tuning overview (Foundry)
+#     https://learn.microsoft.com/azure/ai-foundry/concepts/fine-tuning-overview
+#   - Migrate from classic — vị trí nút toggle
+#     https://learn.microsoft.com/en-us/azure/foundry/how-to/navigate-from-classic

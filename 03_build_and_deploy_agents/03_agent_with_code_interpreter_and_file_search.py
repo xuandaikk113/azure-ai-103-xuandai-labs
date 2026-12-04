@@ -134,3 +134,33 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Gắn built-in tools cho agent trong New Foundry.
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Gắn Code Interpreter (tính toán/biểu đồ) + File Search (tra file) cho agent.
+#
+# Chuẩn bị:
+#   - 1 agent (03/01).
+#   - File để File Search index.
+#
+# Các bước trên Portal:
+#   1. Mở agent
+#      Build → Agents → chọn agent → khu Tools.
+#   2. Thêm Configured tools
+#      Nhóm Configured → bật Code Interpreter và File Search (upload file → vector store).
+#   3. Test
+#      Hỏi câu cần tính + câu cần tra file → xem agent dùng tool.
+#
+# Nghiệm thu: Agent chạy code + trích dữ liệu từ file.
+#
+# Lưu ý thi: Code Interpreter / File Search là Configured (built-in) tools; File Search cần vector
+# store.
+#
+# Tham khảo:
+#   - Agent tools overview
+#     https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/overview
+#   - Tạo agent trong Foundry portal
+#     https://learn.microsoft.com/en-us/training/modules/develop-first-agent/3b-foundry-agent

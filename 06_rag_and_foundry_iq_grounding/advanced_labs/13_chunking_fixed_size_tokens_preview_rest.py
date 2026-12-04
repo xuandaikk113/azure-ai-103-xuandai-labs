@@ -243,3 +243,31 @@ if __name__ == "__main__":
 # - characters: mỗi chunk <= 300 ký tự. azureOpenAITokens: mỗi chunk <= 128 token, số ký tự thay đổi theo ngôn ngữ.
 # - allowedSpecialTokens coi [START]/[END] là 1 token liền, ở văn bản ngắn này kết quả gần như không đổi.
 # - Số chunk theo token là ước lượng (không có tiktoken khi soạn); thứ tự chunk khi search '*' không cố định.
+
+# ── HƯỚNG DẪN STORAGE (làm trên portal.azure.com) ────────
+# Chỉ cần có storage account. Lab TỰ tạo container tạm, tải file mẫu lên, rồi xoá container ở cuối.
+#
+# A. Tạo storage account (bỏ qua nếu đã có)
+#   1. Vào portal.azure.com → tìm "Storage accounts" → Create.
+#   2. Subscription, Resource group: chọn cùng resource group với service của lab này.
+#   3. Storage account name: 3-24 ký tự, chỉ chữ thường và số, không trùng với ai trên thế giới.
+#   4. Region: cùng region với Search service.
+#   5. Primary service: Azure Blob Storage or Azure Data Lake Storage Gen 2.
+#   6. Performance: Standard.
+#   7. Redundancy: Locally-redundant storage (LRS): rẻ nhất, đủ để học.
+#   8. Review + create → Create.
+#
+# B. Lấy connection string cho .env
+#   1. Storage account → Security + networking → Access keys → Show → copy "Connection string".
+#   2. Dán vào .env: BLOB_CONNECTION_STRING=...
+#      Đây là mật khẩu của cả storage account: không commit, không gửi cho ai.
+#
+# Lưu ý thi: muốn bỏ key thì bật managed identity trên Search service, rồi gán "Storage Blob Data
+# Reader" cho identity đó. Chỉ khi service phải GHI ra blob (knowledge store, enrichment cache,
+# debug session) mới cần "Storage Blob Data Contributor".
+#
+# Dọn dẹp: xoá storage account (hoặc cả resource group học tập) khi xong để khỏi tốn tiền.
+#
+# Tham khảo:
+#   - https://microsoftlearning.github.io/mslearn-ai-information-extraction/Instructions/Exercises/04-knowledge-mining.html
+#   - https://learn.microsoft.com/en-us/azure/search/search-howto-managed-identities-storage

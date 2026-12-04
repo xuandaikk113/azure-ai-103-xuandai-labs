@@ -124,3 +124,36 @@ if __name__ == "__main__":
 # - BookFlight, Destination, TravelDate do bạn tự đặt khi train CLU; project của bạn sẽ ra tên khác.
 # - Bài chỉ có 2 câu nên extractive (mặc định tối đa 3 câu) có thể lấy nguyên cả 2. Abstractive thì viết lại bằng lời mới.
 # - Lab không truyền language nên SDK gửi 'en' cho văn bản tiếng Việt: bản tóm tắt có thể ra tiếng Anh hoặc kém chất lượng.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Tạo project CLU (intent/entity) + summarization trên Language Studio / New Foundry.
+#
+# Trước tiên: Language Studio tại language.cognitive.azure.com — các tính năng đã có đầy đủ trong New
+# Foundry; Language Studio sẽ migrate sang Foundry 20/03/2027.
+#
+# Mục tiêu: Vòng đời CLU: build schema → label → train → deploy; + thử summarization.
+#
+# Chuẩn bị:
+#   - Foundry resource + project (CLU cần Foundry resource).
+#   - Dữ liệu utterance mẫu.
+#
+# Các bước trên Portal:
+#   1. Tạo CLU project
+#      Language Studio/Foundry → Conversational Language Understanding → Create project.
+#   2. Build schema + label
+#      Định nghĩa intent + entity → gán nhãn các utterance mẫu.
+#   3. Train + deploy
+#      Train model → xem evaluation → Deploy.
+#   4. Test + Summarization
+#      Test prediction; thử Summarization (extractive/abstractive).
+#
+# Nghiệm thu: Model CLU deploy được + trả top intent/entity.
+#
+# Lưu ý thi: CLU thay LUIS; vòng đời schema→label→train→deploy→predict. 2 kiểu summarization. CLU
+# retire 31/03/2029.
+#
+# Tham khảo:
+#   - CLU quickstart
+#     https://learn.microsoft.com/azure/ai-services/language-service/conversational-language-understanding/quickstart
+#   - Language Studio → Foundry migration
+#     https://learn.microsoft.com/azure/ai-services/language-service/migration-studio-to-foundry

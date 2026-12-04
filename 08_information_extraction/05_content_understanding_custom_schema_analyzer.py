@@ -142,3 +142,74 @@ if __name__ == "__main__":
 # - extract (PartyName, EffectiveDate) lấy từ tài liệu; generate (Summary) tự viết; classify (RiskLevel) chỉ chọn low/medium/high.
 # - EffectiveDate được SDK đổi thành datetime.date, in ra dạng YYYY-MM-DD.
 # - LƯU Ý: Learn chỉ cho dùng chữ, số, dấu chấm, gạch dưới trong analyzerId. ID 'ai103-contract-analyzer' có gạch ngang nên có thể bị từ chối.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Tạo analyzer tuỳ chỉnh với schema riêng trên Content Understanding Studio.
+#
+# Trước tiên: Content Understanding Studio — nhớ chọn "try the new Content Understanding experience"
+# để có đa phương thức. Foundry portal chỉ có vài prebuilt; custom analyzer làm ở Studio. Model mặc
+# định: gpt-4.1 retire 10/2026 → chuyển gpt-5.2.
+#
+# Mục tiêu: Định nghĩa schema field (extract/generate/classify) rồi build + test analyzer tuỳ chỉnh.
+#
+# Chuẩn bị:
+#   - CU resource + default model.
+#   - Tài liệu mẫu đại diện.
+#
+# Các bước trên Portal:
+#   1. Tạo custom project
+#      CU Studio (từ resource page) → Customize → Create custom project → đặt tên → mở Advanced
+#      settings.
+#   2. Định nghĩa schema
+#      Thêm field, chọn method: extract / generate / classify (enum).
+#   3. Build & test
+#      Build analyzer → test trên tài liệu mẫu → tinh chỉnh schema.
+#   4. Dùng/triển khai
+#      Lấy analyzerId để gọi qua SDK/REST (begin_create_analyzer / PUT analyzers/{id}).
+#
+# Nghiệm thu: Analyzer build xong, test ra đúng field theo schema.
+#
+# Lưu ý thi: Phân biệt extract (có sẵn) vs generate (model sinh) vs classify (phân loại). Custom
+# schema theo nghiệp vụ.
+#
+# Tham khảo:
+#   - Tạo custom analyzer (CU Studio)
+#     https://learn.microsoft.com/azure/ai-services/content-understanding/tutorial/create-custom-analyzer
+#   - Customize analyzer (CU Studio)
+#     https://learn.microsoft.com/azure/ai-services/content-understanding/how-to/customize-analyzer-content-understanding-studio
+
+# ── HƯỚNG DẪN STORAGE (làm trên portal.azure.com) ────────
+# Dùng để có URL cho Content Understanding tải file về.
+#
+# A. Tạo storage account (bỏ qua nếu đã có)
+#   1. Vào portal.azure.com → tìm "Storage accounts" → Create.
+#   2. Subscription, Resource group: chọn cùng resource group với service của lab này.
+#   3. Storage account name: 3-24 ký tự, chỉ chữ thường và số, không trùng với ai trên thế giới.
+#   4. Region: cùng region với service sẽ đọc file.
+#   5. Primary service: Azure Blob Storage or Azure Data Lake Storage Gen 2.
+#   6. Performance: Standard.
+#   7. Redundancy: Locally-redundant storage (LRS): rẻ nhất, đủ để học.
+#   8. Review + create → Create.
+#
+# B. Tạo container (giống "thư mục gốc" chứa file)
+#   1. Mở storage account → Storage browser → Blob containers → + Container (hoặc Data storage → Containers).
+#   2. Tên: documents.
+#   3. Anonymous access level: Private (no anonymous access).
+#   4. Upload 1 file PDF hợp đồng mẫu.
+#
+# C. Tạo SAS URL (đường link có quyền tạm thời, có hạn dùng)
+#   1. Mở storage account → Containers → chọn container → chọn FILE vừa tải → Generate SAS.
+#   2. Signing method: User delegation key (an toàn hơn Account key).
+#      Cách này cần tài khoản của bạn có role "Storage Blob Data Contributor".
+#   3. Permissions: Read.
+#   4. Expiry: đặt ngày hết hạn. Hết hạn thì lab báo lỗi 403, phải tạo lại.
+#   5. Generate SAS token and URL → copy "Blob SAS URL" ngay, vì chỉ hiện một lần.
+#   6. Ghi vào .env:
+#      CU_DOCUMENT_URL=<SAS URL của file>
+#
+# BẪY: phải là SAS của FILE (link có tên file), không phải SAS của container.
+#
+# Dọn dẹp: xoá storage account (hoặc cả resource group học tập) khi xong để khỏi tốn tiền.
+#
+# Tham khảo:
+#   - https://learn.microsoft.com/en-us/azure/storage/common/storage-sas-overview

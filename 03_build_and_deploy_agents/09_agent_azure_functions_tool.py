@@ -110,3 +110,63 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Gắn Azure Function (serverless) làm tool cho agent trong New Foundry.
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Agent kích hoạt logic serverless qua Azure Function (input/output queue).
+#
+# Chuẩn bị:
+#   - 1 agent.
+#   - 1 Azure Function (queue trigger) + storage queue input/output.
+#
+# Các bước trên Portal:
+#   1. Chuẩn bị Function + queue
+#      Deploy Azure Function + tạo storage queue input/output.
+#   2. Thêm tool
+#      Build → Agents → agent → Tools → Azure Functions → khai báo function + queue endpoints.
+#   3. Test
+#      Hỏi câu kích hoạt function → nhận kết quả qua output queue.
+#
+# Nghiệm thu: Agent kích hoạt function và nhận kết quả.
+#
+# Lưu ý thi: Khác custom function (in-process): Azure Functions tool chạy serverless, async qua queue.
+#
+# Tham khảo:
+#   - Agent tools overview
+#     https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/overview
+
+# ── HƯỚNG DẪN STORAGE (làm trên portal.azure.com) ────────
+# Lab này dùng QUEUE (hàng đợi tin nhắn), không dùng blob container.
+#
+# A. Tạo storage account (bỏ qua nếu đã có)
+#   1. Vào portal.azure.com → tìm "Storage accounts" → Create.
+#   2. Subscription, Resource group: chọn cùng resource group với service của lab này.
+#   3. Storage account name: 3-24 ký tự, chỉ chữ thường và số, không trùng với ai trên thế giới.
+#   4. Region: cùng region với service sẽ đọc file.
+#   5. Primary service: Azure Blob Storage or Azure Data Lake Storage Gen 2.
+#   6. Performance: Standard.
+#   7. Redundancy: Locally-redundant storage (LRS): rẻ nhất, đủ để học.
+#   8. Review + create → Create.
+#
+# B. Tạo 2 queue
+#   1. Storage account → Data storage → Queues → + Queue.
+#   2. Tạo agent-input (agent gửi yêu cầu) và agent-output (function gửi kết quả).
+#   3. Ghi vào .env:
+#      STORAGE_QUEUE_SERVICE_ENDPOINT=https://<tên account>.queue.core.windows.net
+#      STORAGE_INPUT_QUEUE_NAME=agent-input
+#      STORAGE_OUTPUT_QUEUE_NAME=agent-output
+#
+# C. Cấp quyền: storage account → Access Control (IAM) → role "Storage Queue Data Contributor" cho:
+#   - managed identity của Foundry project (gửi yêu cầu, đọc kết quả),
+#   - managed identity của Function app (đọc yêu cầu, ghi kết quả),
+#   - tài khoản của bạn, nếu chạy function trên máy mình với queue trên Azure.
+#
+# BẪY THI: queue cần role "Storage QUEUE Data ...". Role "Storage BLOB Data ..." không có tác dụng.
+#
+# Dọn dẹp: xoá storage account (hoặc cả resource group học tập) khi xong để khỏi tốn tiền.
+#
+# Tham khảo:
+#   - https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/azure-functions

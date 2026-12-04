@@ -432,3 +432,31 @@ if __name__ == "__main__":
 # - Dòng "Bạn :" là bản chép lời chạy song song, có thể hiện muộn hơn câu trả lời.
 # - "[câu trả lời bị ngắt]" chỉ hiện khi khách nói chen ngang lúc model chưa tạo xong câu trả lời.
 # - File WAV là 24 kHz, mono, 16-bit: khoảng 48 KB mỗi giây.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Thử hội thoại giọng nói thời gian thực trong New Foundry.
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Thử speech-to-speech realtime (nói vào → nghe model trả lời bằng giọng).
+#
+# Chuẩn bị:
+#   - Foundry project + model realtime (vd gpt-realtime).
+#
+# Các bước trên Portal:
+#   1. Mở playground
+#      New Foundry → Playground → chọn Voice Live / Audio (realtime).
+#   2. Cấu hình
+#      Chọn model realtime + voice + modality audio.
+#   3. Nói & nghe
+#      Bật micro → nói → nghe model trả lời bằng giọng (speech-to-speech).
+#
+# Nghiệm thu: Hội thoại giọng nói 2 chiều hoạt động.
+#
+# Lưu ý thi: Voice Live hợp nhất STT+LLM+TTS realtime; SDK async (azure-ai-voicelive).
+#
+# Tham khảo:
+#   - Foundry playgrounds (image/video/audio)
+#     https://learn.microsoft.com/azure/foundry/concepts/concept-playgrounds
+#   - Voice Live
+#     https://learn.microsoft.com/azure/ai-services/speech-service/voice-live

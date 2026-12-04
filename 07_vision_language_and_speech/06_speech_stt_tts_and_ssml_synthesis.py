@@ -109,3 +109,31 @@ if __name__ == "__main__":
 # - SSML dùng chung synthesizer nên audio cũng đi vào file đó. Lab không kiểm tra kết quả SSML, nên dòng 'Đã tổng hợp SSML.' luôn in ra.
 # - sample_audio.wav chỉ là tiếng 'tuýt' 440 Hz dài 2 giây, không có lời nói. Thường ra NoMatch, hoặc 'STT: ' với chuỗi rỗng.
 # - Có lời nói thật thì in 'STT: <câu>'. Không đặt speech_recognition_language nên mặc định nghe tiếng Anh en-US.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Thử speech-to-text, text-to-speech, SSML trên Speech Studio.
+#
+# Trước tiên: Speech Studio tại speech.microsoft.com (STT/TTS/SSML/custom voice). Foundry cũng có
+# audio/speech playground.
+#
+# Mục tiêu: Thử STT, TTS và tuỳ biến ngữ điệu bằng SSML.
+#
+# Chuẩn bị:
+#   - 1 Speech / Foundry resource.
+#   - (STT) file audio.
+#
+# Các bước trên Portal:
+#   1. Mở Speech Studio
+#      speech.microsoft.com → chọn resource.
+#   2. Text to speech
+#      Mục Text to speech → chọn neural voice → gõ text → Play; chỉnh SSML (rate/pitch/break).
+#   3. Speech to text
+#      Mục Speech to text → upload/record audio → xem transcript.
+#
+# Nghiệm thu: Nghe được TTS; SSML đổi ngữ điệu; STT ra transcript.
+#
+# Lưu ý thi: SSML điều khiển ngữ điệu; chọn neural voice. Có real-time & batch STT.
+#
+# Tham khảo:
+#   - Speech Studio overview
+#     https://learn.microsoft.com/azure/ai-services/speech-service/speech-studio-overview

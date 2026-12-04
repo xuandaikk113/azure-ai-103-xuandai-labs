@@ -86,6 +86,7 @@ def main() -> None:
         # web_search là built-in hosted tool, khai báo THẲNG {"type": "web_search"}
         # trong request và chạy server-side — không cần tạo agent, gọi trực tiếp
         # trên model deployment. (web_search_preview là tên cũ, không khuyến nghị.)
+        # Từ 11/2026 web_search gọi thẳng như dưới đây chạy bằng Web IQ (xem 03/10, 03/11).
         # ════════════════════════════════════════════════════════════
         with project.get_openai_client() as openai_client:
             web_search_response = openai_client.responses.create(
@@ -115,3 +116,34 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Gắn Bing web search cho agent trong New Foundry.
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Cho agent trả lời có dữ liệu web mới + citation.
+#
+# Chuẩn bị:
+#   - 1 agent.
+#   - 1 connection 'Grounding with Bing Search' trong project.
+#
+# Các bước trên Portal:
+#   1. Tạo connection Bing
+#      [BẢN MỚI] Manage → Project details → Connected resources → Add connection → Grounding with Bing Search.
+#      [BẢN CŨ - classic] Management Center → Connected resources → New connection → Grounding with Bing Search.
+#   2. Thêm tool
+#      Build → Agents → agent → Tools → Catalog → Bing Web Search → chọn connection.
+#   3. Test
+#      Hỏi tin mới → xem trả lời + url_citation.
+#
+# Nghiệm thu: Agent trả lời kèm nguồn web.
+#
+# Lưu ý thi: Bing grounding có chi phí & điều khoản riêng; dữ liệu rời ranh giới tuân thủ. Khác RAG
+# nội bộ (AI Search).
+#
+# Tham khảo:
+#   - Grounding with Bing tool
+#     https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/bing-tools
+#   - Agent tools overview
+#     https://learn.microsoft.com/azure/ai-foundry/agents/how-to/tools/overview

@@ -77,3 +77,32 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         sys.exit(f"[LỖI] {type(exc).__name__}: {exc}")
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Tạo & test prompt agent trong New Foundry Agents playground.
+#
+# Trước tiên: Bật công tắc "New Foundry" ở banner trên cùng của portal (ON) trước khi làm.
+#
+# Mục tiêu: Tạo 1 prompt agent (model + instructions) và test trong Agents playground.
+#
+# Chuẩn bị:
+#   - Foundry project + model deployed.
+#
+# Các bước trên Portal:
+#   1. Mở Agents
+#      New Foundry → Build → Agents → Create.
+#   2. Cấu hình agent
+#      Đặt name (KHÔNG đổi được sau) + description + chọn model + nhập instructions.
+#   3. Test playground
+#      Chat thử; chỉnh instructions tới khi ưng.
+#   4. Save version
+#      Save để tạo version bất biến (sửa sau = version mới).
+#
+# Nghiệm thu: Agent trả lời theo instructions trong playground.
+#
+# Lưu ý thi: Agent playground = prompt agent (model + instructions + tools). Save tạo immutable
+# version.
+#
+# Tham khảo:
+#   - Tạo agent trong Foundry portal
+#     https://learn.microsoft.com/en-us/training/modules/develop-first-agent/3b-foundry-agent

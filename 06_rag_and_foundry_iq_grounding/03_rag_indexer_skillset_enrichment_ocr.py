@@ -184,3 +184,73 @@ if __name__ == "__main__":
 # - Output chỉ báo đã tạo xong. Indexer chạy ngầm, chưa chắc đã nạp xong dữ liệu.
 # - Muốn biết kết quả nạp, xem trạng thái indexer 'ai103-indexer' (success / transientFailure) trên portal.
 # - Index ở đây có key là chunk_id. Nếu tên index đã dùng cho 06/01b (key là id), lệnh tạo sẽ lỗi; hãy dùng tên khác.
+
+# ── HƯỚNG DẪN PORTAL (làm tay trên web, cùng việc với code ở trên) ────────
+# Dựng pipeline ingest (data source → skillset → indexer) trên Azure AI Search.
+#
+# Trước tiên: ℹ️ Đây là Azure Portal (portal.azure.com), KHÔNG phải Foundry portal — không có nút
+# toggle "New Foundry". Làm theo điều hướng Azure Portal bên dưới.
+#
+# Mục tiêu: Tự động ingest từ Blob: OCR ảnh/scan + chia chunk + (tuỳ) vector, qua indexer + skillset.
+#
+# Chuẩn bị:
+#   - Search service + Blob container 'documents' có tài liệu.
+#
+# Các bước trên Portal:
+#   1. Chạy wizard
+#      search service → Import data (new) → chọn Blob làm data source.
+#   2. Bật enrichment
+#      Wizard tự tạo skillset (chunk + embedding). Cần OCR ảnh/PDF scan → dùng 'Import data' cổ điển +
+#      OCR skill + Split skill.
+#   3. Tạo indexer
+#      Wizard tạo indexer nối data source → skillset → index và chạy theo lịch.
+#   4. Kiểm tra
+#      Tab Indexers xem trạng thái execution; Search Explorer kiểm tra dữ liệu đã vào index.
+#
+# Nghiệm thu: Indexer chạy Success; index có dữ liệu đã enrich.
+#
+# Lưu ý thi: Indexer = tự động kéo dữ liệu; Skillset = AI enrichment (OCR / split / embedding). OCR
+# dùng cho scan/ảnh.
+#
+# Tham khảo:
+#   - Import data wizard (skillset/OCR)
+#     https://learn.microsoft.com/azure/search/search-import-data-portal
+#   - Import and vectorize data wizard
+#     https://learn.microsoft.com/azure/search/search-get-started-portal-import-vectors
+
+# ── HƯỚNG DẪN STORAGE (làm trên portal.azure.com) ────────
+# A. Tạo storage account (bỏ qua nếu đã có)
+#   1. Vào portal.azure.com → tìm "Storage accounts" → Create.
+#   2. Subscription, Resource group: chọn cùng resource group với service của lab này.
+#   3. Storage account name: 3-24 ký tự, chỉ chữ thường và số, không trùng với ai trên thế giới.
+#   4. Region: cùng region với Search service.
+#   5. Primary service: Azure Blob Storage or Azure Data Lake Storage Gen 2.
+#   6. Performance: Standard.
+#   7. Redundancy: Locally-redundant storage (LRS): rẻ nhất, đủ để học.
+#   8. Review + create → Create.
+#
+# B. Tạo container (giống "thư mục gốc" chứa file)
+#   1. Mở storage account → Storage browser → Blob containers → + Container (hoặc Data storage → Containers).
+#   2. Tên: documents (code của lab đọc đúng tên này).
+#   3. Anonymous access level: Private (no anonymous access).
+#
+# C. Tải file lên
+#   1. Mở container documents → Upload → chọn PDF hoặc ảnh scan.
+#   2. Bài tập của Microsoft dùng bộ brochure du lịch:
+#      https://github.com/microsoftlearning/mslearn-ai-information-extraction/raw/main/Labfiles/knowledge/documents.zip
+#      Giải nén rồi tải các file .pdf lên. Nhớ: skill AI miễn phí chỉ xử lý tối đa 20 tài liệu.
+#
+# D. Lấy connection string cho .env
+#   1. Storage account → Security + networking → Access keys → Show → copy "Connection string".
+#   2. Dán vào .env: BLOB_CONNECTION_STRING=...
+#      Đây là mật khẩu của cả storage account: không commit, không gửi cho ai.
+#
+# Lưu ý thi: muốn bỏ key thì bật managed identity trên Search service, rồi gán "Storage Blob Data
+# Reader" cho identity đó. Chỉ khi service phải GHI ra blob (knowledge store, enrichment cache,
+# debug session) mới cần "Storage Blob Data Contributor".
+#
+# Dọn dẹp: xoá storage account (hoặc cả resource group học tập) khi xong để khỏi tốn tiền.
+#
+# Tham khảo:
+#   - https://microsoftlearning.github.io/mslearn-ai-information-extraction/Instructions/Exercises/04-knowledge-mining.html
+#   - https://learn.microsoft.com/en-us/azure/search/search-howto-managed-identities-storage
