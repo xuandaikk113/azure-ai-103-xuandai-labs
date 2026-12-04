@@ -15,7 +15,7 @@
 <li><b>CLU</b> (Conversational Language Understanding, cũ: <i>LUIS</i>) = intent + entity; cần project + deployment. <b>Summarization</b>: extractive (chọn câu gốc) vs abstractive (viết lại) — đều long-running (<code>begin_*</code>).</li>
 <li><b>Translator</b>: text (nhanh, đồng bộ) vs <b>document translation</b> (dịch file, giữ layout). Document có 2 kiểu: <b>batch</b> (async, blob nguồn→đích, cần cấp quyền blob, vd SAS) và <b>single</b> (1 file, đồng bộ, không cần blob).</li>
 <li><b>Speech</b>: STT (<code>SpeechRecognizer</code>), TTS (<code>SpeechSynthesizer</code>), <b>SSML</b> chỉnh rate/pitch/break/voice. <b>Voice Live</b> = realtime speech-to-speech, SDK <b>async-only</b> (websocket), gộp STT+LLM+TTS.</li>
-<li><b>Image/Video generation</b> (tạo ảnh/video) qua OpenAI <code>images.generate</code>/<code>images.edit</code> — <b>khác hẳn</b> phân tích ảnh; video generation là <b>async job</b>.</li>
+<li><b>Image/Video generation</b> (tạo ảnh/video) qua OpenAI <code>images.generate</code>/<code>images.edit</code> — <b>khác hẳn</b> phân tích ảnh; video generation là <b>async job</b>. ⚠ Sora deprecated: <code>sora-2</code> trên Foundry ngừng ngày <b>02/11/2026</b>.</li>
 </ul></div>
 
 <h2>2. Cú pháp cần nhớ</h2>

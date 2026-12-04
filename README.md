@@ -20,6 +20,7 @@ python _smoke_check.py                     # nghiệm thu: biên dịch mọi la
 - **`COVERAGE.md`** — bản đồ lab ↔ 5 nhóm kỹ năng thi (skills measured) + gap còn lại.
 - **`GLOSSARY.html`** — tra 130 thuật ngữ (có ô search live) · **`MINDMAP.html`** — sơ đồ quan hệ hệ sinh thái.
 - **`ENDPOINTS.md`** — bảng tra endpoint/URL/token-scope theo dịch vụ (portal, resource endpoint, scope keyless, SDK).
+- **`MSLEARN_SEARCH.md`** — cách tra Microsoft Learn khi thi: luật phòng thi, từ khóa đã thử, tên cũ → tên mới.
 - Mỗi lab Portal-relevant có **`<tên>.html`** cạnh file `.py` — hướng dẫn step-by-step trên Portal (modern Foundry UI).
 - Mỗi chương có **`_REVIEW.html`** — ôn nhanh: tóm tắt, cú pháp cần nhớ, **chỗ dễ nhầm với service khác**, exam tips/bẫy (00 + bảng built-in roles, 01 + bảng SKU/Deployment Types).
 - **`_template.py`** — khung chuẩn để copy khi tạo lab mới (đã ép stdout UTF-8 cho Windows).

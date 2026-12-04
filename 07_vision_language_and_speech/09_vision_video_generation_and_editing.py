@@ -6,6 +6,8 @@ Dịch vụ      : Azure OpenAI / Foundry (model video, vd Sora)
 Biến .env    : AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_KEY, AZURE_OPENAI_VIDEO_DEPLOYMENT (v1: bỏ api_version)
 SDK tiền nhiệm: không.
 Chạy         : uv run 07_vision_language_and_speech/09_vision_video_generation_and_editing.py
+⚠ Deprecated  : Microsoft ghi sora-2 trên Foundry ngừng ngày 02/11/2026, không có model thay thế.
+               https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/retired-models
 ⚠ Lưu ý      : Tạo video là tác vụ LONG-RUNNING (job). API video có thể khác giữa các bản —
                đối chiếu tài liệu Sora/Video trên Microsoft Learn; khung dưới minh hoạ luồng job.
 ====================================================================
@@ -56,7 +58,7 @@ def main() -> None:
     video = client.videos.create_and_poll(
         model=cfg["AZURE_OPENAI_VIDEO_DEPLOYMENT"],
         prompt="Một con thuyền nhỏ trôi trên hồ lúc hoàng hôn",
-        seconds="5",              # độ dài video
+        seconds="4",              # độ dài video: chỉ nhận "4" | "8" | "12" (chuỗi, không phải số)
         size="1280x720",          # độ phân giải
     )
     print(f"Video job {video.id}: status={video.status}")
@@ -83,7 +85,7 @@ if __name__ == "__main__":
 # Đã tải video: assets\output\video_00000000.mp4
 #
 # ── Đọc output ──
-# - Output trên là kết quả mong muốn khi seconds hợp lệ. Code đang để '5', nhưng SDK chỉ liệt kê '4', '8', '12' nên có thể lỗi 400.
+# - Output trên là kết quả khi model còn hoạt động. seconds chỉ nhận '4', '8', '12'; giá trị khác (vd '5') không hợp lệ.
 # - status: queued -> in_progress -> completed hoặc failed. create_and_poll tự chờ đến completed/failed.
 # - File tạo ra: <id>.mp4, 1280x720, dài bằng seconds, vài MB. id thật là chuỗi dài hơn.
 # - Khi chạy còn có DeprecationWarning trên stderr: SDK OpenAI báo Sora API ngừng ngày 24/09/2026.

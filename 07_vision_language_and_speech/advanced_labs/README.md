@@ -174,6 +174,8 @@ Cấu hình qua `connection.session.update(session=RequestSession(...))` của g
 
 ### 3.9 Sinh ảnh & video (Azure OpenAI)
 
+> ⚠️ **Sora deprecated:** Microsoft ghi `sora-2` trên Foundry ngừng ngày **02/11/2026**, không có model thay thế ([nguồn](https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/retired-models)).
+
 Dùng `OpenAI(base_url="https://<res>.openai.azure.com/openai/v1/")` (SDK OpenAI, không cần `api_version`).
 
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |

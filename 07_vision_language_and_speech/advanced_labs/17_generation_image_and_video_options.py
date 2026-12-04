@@ -127,8 +127,9 @@ def main() -> None:
                 print(f"     LỖI (model có thể chưa hỗ trợ input_fidelity): {error}")
 
     # ── 3) Video (sora-2) ───────────────────────────────────────
+    # ⚠ Deprecated: Microsoft ghi sora-2 trên Foundry ngừng ngày 02/11/2026, không có model thay thế.
     # seconds : '4' | '8' | '12' (chuỗi!). size: '1280x720' ngang | '720x1280' dọc (Reels/TikTok)
-    #           | '1792x1024' | '1024x1792' (độ phân giải cao hơn, sora-2-pro).
+    #           ('1792x1024' | '1024x1792' là của sora-2-pro bên OpenAI; Microsoft Learn chỉ ghi 2 size 720p ở trên cho sora-2).
     # input_reference: ảnh khung đầu (image-to-video) — ảnh phải ĐÚNG kích thước size.
     # Long-running: create -> poll (status queued/in_progress/completed/failed) -> download_content.
     # download_content(variant=): 'video' (mp4) | 'thumbnail' (ảnh bìa) | 'spritesheet' (lưới khung hình xem nhanh).
