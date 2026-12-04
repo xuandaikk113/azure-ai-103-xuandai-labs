@@ -518,6 +518,14 @@
 - **Các bước:** (1) `recognize_entities`. (2) `recognize_pii_entities` → dùng `redacted_text`. (3) `analyze_sentiment(show_opinion_mining=True)`.
 - **Thi nhớ:** PII trả text đã che; sentiment theo câu + opinion.
 
+### `03b_language_pii_pseudonymize_restore_multi_doc.py`
+
+- **Mục tiêu:** RAG nhiều tài liệu: thay PII bằng placeholder `[DOC_n_CATEGORY_k]` → gửi LLM → khôi phục giá trị gốc cho UI.
+- **SDK:** `azure-ai-textanalytics` (`recognize_pii_entities` → `offset`/`length`) + `openai` (endpoint `/openai/v1/`).
+- **ENV:** `LANGUAGE_ENDPOINT`, `LANGUAGE_API_KEY`, `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_CHAT_DEPLOYMENT`.
+- **Các bước:** (1) đánh số tài liệu theo nguồn. (2) PII batch, thay từ cuối lên đầu, giữ map ở server. (3) LLM trả lời với placeholder. (4) `restore_text` trước khi trả UI.
+- **Thi nhớ:** `redacted_text` là che một chiều; muốn đảo ngược phải tự thay theo offset + giữ bảng map.
+
 ### `04_language_clu_intent_and_summarization.py`
 
 - **Mục tiêu:** CLU (intent/entity) + summarization (extractive & abstractive).
@@ -641,17 +649,16 @@
 
 ## Tài liệu ôn nhanh mỗi chương
 
-- Mỗi chương `NN_*/` có **`_REVIEW.html`** (CSS chung `assets/review.css`): tóm tắt · cú pháp cần nhớ ·
+- Mỗi chương `NN_*/` có **`_REVIEW.md`** (1 chỗ ôn duy nhất của chương): tóm tắt · cú pháp cần nhớ ·
   **dễ nhầm với service khác** · exam tips/bẫy. Chương 00 kèm **bảng built-in roles**; chương 01 kèm **bảng SKU/Deployment Types**.
 
 ## Advanced labs (đào sâu option/tham số SDK)
 
 - Lý do: đề thi thử (78%, 2026-11-30) hỏi **giá trị option cụ thể** (vd `query_type` simple/full/semantic,
   Speech base vs custom model cho môi trường ồn) mà lab chính (happy path) không thể hiện.
-- Mỗi chương có `NN_*/advanced_labs/`: **`README.md`** = cheat sheet các option hay thi: Source (class · method · param), use case, điều cần nhớ,
+- Mỗi chương có `NN_*/advanced_labs/` (nhiều lab nhỏ). Cheat sheet option nằm luôn trong **`_REVIEW.md`** của chương (mục 4–8): Source (class · method · param), use case, điều cần nhớ,
   ⚠️ bẫy đề thi, bảng "Tình huống → chọn gì" (Chủ đề · Tình huống · Chọn gì · Vì sao); không liệt kê MỌI tham số.
-  `_REVIEW.html` của chương có bảng tóm tắt và link sang README này
-  + nhiều lab nhỏ, mỗi file 1 nhóm option (chạy lần lượt từng giá trị) + vài lab **combo**.
+  Lab: mỗi file 1 nhóm option (chạy lần lượt từng giá trị) + vài lab **combo**.
 - Đợt 1 (xong): `06` (17 lab, gồm 6 lab **chunking strategies** 12–17), `07` (17 lab), `08` (13 lab).
   Đợt sau: các chương còn lại.
 - `_smoke_check.py` chỉ quét `NN_*.py` cấp chương → kiểm advanced bằng

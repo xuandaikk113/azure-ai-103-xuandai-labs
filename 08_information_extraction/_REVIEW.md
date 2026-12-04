@@ -1,19 +1,93 @@
-# 08 · Information Extraction — Advanced Labs (cheat sheet ôn thi)
+# Review 08 · Information Extraction
 
-Chạy lab: `uv run 08_information_extraction/advanced_labs/<file>.py` (đứng ở thư mục gốc repo).
+> Document Intelligence (layout/prebuilt/custom) vs Content Understanding (đa phương thức: doc/audio/video/image, analyzer + schema, extract/generate/classify). Ôn nhanh + bẫy thi.
 
----
+`Document Intelligence` `Content Understanding` `prebuilt vs custom` `Multimodal`
 
-## 1. Chương này đề thi hỏi gì
+## 1. Tóm tắt
+
+- **Document Intelligence** (cũ: *Form Recognizer*, SDK `azure-ai-formrecognizer` → `azure-ai-documentintelligence`) = chỉ **tài liệu**. Gọi `begin_analyze_document(model_id, ...)`.
+- **Models DI:** `prebuilt-layout` (trang/đoạn/**bảng**/toạ độ) · `prebuilt-invoice`, `prebuilt-idDocument` (field chuẩn hoá + **confidence**) · **custom** (train model riêng theo mẫu form).
+- **Content Understanding** (mới, GA 2025) = **đa phương thức**: document/audio/video/image dùng **chung 1 API** `begin_analyze(analyzer_id, ...)`, chỉ đổi analyzer.
+- **CU analyzer:** prebuilt (vd `prebuilt-documentSearch`, `prebuilt-audioSearch`, `prebuilt-videoSearch`) hoặc **custom** với **schema field** tự định nghĩa (`begin_create_analyzer`).
+- **3 kiểu field trong CU schema:** **extract** (lấy giá trị có sẵn) · **generate** (model sinh/suy luận giá trị) · **classify** (phân loại).
+- Tất cả đều **long-running** (poller). CU trước khi có SDK phải gọi REST tay — nay dùng `azure-ai-contentunderstanding`.
+
+## 1b. Danh mục prebuilt Document Intelligence (2024-11-30 GA / v4.0)
+
+> Toàn bộ `model_id` truyền vào `begin_analyze_document(model_id, ...)`. Nguồn: [Model overview v4.0](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/model-overview?view=doc-intel-4.0.0).
+
+| Nhóm | Model ID | Dùng cho |
+|---|---|---|
+| General | `prebuilt-read` | OCR: dòng/từ/vị trí, ngôn ngữ, chữ viết tay. |
+| General | `prebuilt-layout` | Cấu trúc: text, **bảng**, selection marks, section heading (+ add-on `keyValuePairs`, query fields). |
+| Tài chính | `prebuilt-invoice` | Hoá đơn B2B: billing, due date, amount due, line items. |
+| Tài chính | `prebuilt-receipt` | Biên lai bán lẻ POS: merchant, ngày, total; in + viết tay. |
+| Tài chính | `prebuilt-creditCard` | Thẻ tín dụng/ghi nợ. |
+| Tài chính | `prebuilt-check.us` | Séc ngân hàng Mỹ. |
+| Tài chính | `prebuilt-bankStatement` | Sao kê ngân hàng Mỹ. Lưu ý: model này **không** có hậu tố `.us`, khác với `prebuilt-check.us` và `prebuilt-payStub.us`. |
+| Tài chính | `prebuilt-payStub.us` | Phiếu lương. |
+| US tax | `prebuilt-tax.us` | Unified (tự nhận loại). Biến thể: `.w2` `.w4` `.1040` `.1095A` `.1095C` `.1098` `.1098E` `.1098T` `.1099` `.1099SSA`. |
+| US mortgage | `prebuilt-mortgage.us.*` | `.1003` (URLA) · `.1004` (thẩm định) · `.1005` (xác minh việc làm) · `.1008` (summary) · `.closingDisclosure`. |
+| Cá nhân | `prebuilt-idDocument` | Bằng lái Mỹ + trang info hộ chiếu. |
+| Cá nhân | `prebuilt-healthInsuranceCard.us` | Thẻ bảo hiểm y tế Mỹ. |
+| Cá nhân | `prebuilt-marriageCertificate.us` | Giấy đăng ký kết hôn Mỹ. |
+| Pháp lý | `prebuilt-contract` | Hợp đồng: parties, jurisdiction, contract ID, title. |
+| ⚠ Bỏ ở v4.0 | ~~prebuilt-document~~ | General key-value đã gỡ → dùng `prebuilt-layout` + `keyValuePairs`. |
+| ⚠ Bỏ ở v4.0 | ~~prebuilt-businessCard~~ | Deprecated trong 2024-11-30 (chỉ còn ở v3.x). |
+
+## 2. Cú pháp cần nhớ
+
+```python
+# DOCUMENT INTELLIGENCE — layout (bảng/cấu trúc):
+from azure.ai.documentintelligence import DocumentIntelligenceClient
+poller = client.begin_analyze_document("prebuilt-layout", body=f)
+result = poller.result()
+for table in result.tables:      # cells + bounding regions
+    ...
+
+# DI — prebuilt field có confidence (đổi model_id):
+client.begin_analyze_document("prebuilt-invoice", body=f)       # VendorName, Total...
+client.begin_analyze_document("prebuilt-idDocument", body=f)    # field + .confidence
+
+# CONTENT UNDERSTANDING — chung 1 API, đổi analyzer_id cho mỗi modality:
+from azure.ai.contentunderstanding import ContentUnderstandingClient
+poller = client.begin_analyze(analyzer_id="prebuilt-documentSearch", ...)  # document
+poller = client.begin_analyze(analyzer_id="prebuilt-audioSearch", ...)     # audio
+poller = client.begin_analyze(analyzer_id="prebuilt-videoSearch", ...)     # video
+
+# CU — custom analyzer với schema (extract/generate/classify):
+analyzer_definition = {
+    "baseAnalyzerId": "prebuilt-document",   # chỉ 4 base: prebuilt-document / -image / -audio / -video
+    "models": {"completion": "gpt-4.1", "embedding": "text-embedding-3-large"},
+    "fieldSchema": {"fields": {              # mỗi field có "method": extract | generate | classify
+        "PartyName": {"type": "string", "method": "extract",
+                      "estimateSourceAndConfidence": True},            # extract BẮT BUỘC có dòng này
+        "Summary":   {"type": "string", "method": "generate"},
+        "RiskLevel": {"type": "string", "method": "classify",
+                      "enum": ["low", "medium", "high"]}}}}            # classify chọn 1 giá trị trong enum
+client.begin_create_analyzer(analyzer_id="my-analyzer", resource=analyzer_definition).result()  # tham số 'resource'
+client.begin_analyze(analyzer_id="my-analyzer", ...)
+client.delete_analyzer(analyzer_id="my-analyzer")              # dọn tài nguyên test
+```
+
+## 3. Dễ nhầm với service khác
+
+| Cặp dễ nhầm | Phân biệt |
+|---|---|
+| Document Intelligence vs Content Understanding | DI = **chỉ document** (PDF/ảnh form). CU = **đa phương thức** (document + audio + video + image) chung 1 API. Đề có audio/video → CU, không phải DI. |
+| prebuilt-layout vs prebuilt-invoice/idDocument | Layout = cấu trúc chung (trang/đoạn/**bảng**/toạ độ), không field nghiệp vụ. prebuilt-invoice/idDocument = **field chuẩn hoá** cho loại tài liệu cụ thể + confidence. |
+| prebuilt vs custom model | prebuilt = dùng ngay (hoá đơn/ID/receipt...). Custom = **train** trên mẫu form riêng của bạn khi prebuilt không khớp. |
+| extract vs generate vs classify (CU) | extract = lấy giá trị có trong tài liệu. generate = model **suy luận/tóm tắt** ra giá trị mới. classify = gán **nhãn/loại**. |
+| Form Recognizer (tên cũ) | Form Recognizer = tên cũ của Document Intelligence; SDK cũ `azure-ai-formrecognizer`. Đề/đáp án nhắc Form Recognizer = ngữ cảnh cũ. |
+| Document Intelligence vs Image Analysis READ | DI = cấu trúc + field tài liệu (bảng, key-value). Image Analysis READ = OCR chữ thuần trong ảnh. Đề "bảng/field hoá đơn" → DI; "đọc chữ trên biển hiệu" → READ. |
+
+## 4. Đề thi hỏi option gì (advanced labs)
 
 Đề thi hỏi bạn **chọn đúng công cụ và đúng model** để rút thông tin từ tài liệu (và audio/video):
 dùng **Document Intelligence** (DI, tiền nhiệm *Form Recognizer*) với model nào (read / layout / prebuilt / custom),
 bật add-on gì, train custom kiểu template hay neural, gộp nhiều loại tài liệu bằng classifier + composed model.
 Phần còn lại là **Content Understanding** (CU): định nghĩa field bằng lời mô tả (LLM), xử lý đa phương thức và route tài liệu theo category.
-
----
-
-## 2. Bản đồ khái niệm
 
 | Thành phần | Dùng để làm gì | Khi nào chọn |
 |---|---|---|
@@ -25,14 +99,12 @@ Phần còn lại là **Content Understanding** (CU): định nghĩa field bằn
 | **CU `ContentUnderstandingClient`** | Phân tích document / image / audio / video bằng analyzer | Đa phương thức, field mô tả bằng lời, không cần train |
 | **CU analyzer** (prebuilt / custom) | "Công thức" phân tích: base + config + field schema | Custom kế thừa từ 4 base analyzer |
 
----
-
-## 3. Các chủ đề chính
+## 5. Từng chủ đề
 
 > Cột **Source** chỉ chỗ option nằm trong code Python (tên lấy từ các lab).
 > Với CU, nhiều lab truyền analyzer dạng **JSON dict** → ghi theo đường dẫn JSON (vd `config.tableFormat`).
 
-### 3.1 DI — chọn model: read vs layout vs prebuilt vs custom
+### 5.1 DI — chọn model: read vs layout vs prebuilt vs custom
 
 Bắt đầu từ model rẻ nhất đủ dùng; chỉ train custom khi prebuilt không có field cần.
 
@@ -46,7 +118,7 @@ Bắt đầu từ model rẻ nhất đủ dùng; chỉ train custom khi prebuilt
 | `begin_analyze_document(model_id="prebuilt-tax.us")` (hoặc `prebuilt-tax.us.w2`…) | `prebuilt-tax.us` (+ W-2, 1040, 1099…) | Công ty dịch vụ thuế ở Mỹ nhận một xấp form W-2, 1099, 1040 lẫn lộn từ khách và muốn trích hết một lần. | Bản *unified* `prebuilt-tax.us` **tự phân loại** rồi route sang đúng form, không cần classifier. `queryFields` **không** dùng được với tax models, nên đừng chọn nó để thêm field cho form thuế. |
 | `begin_analyze_document(model_id="prebuilt-businessCard")` | `prebuilt-businessCard` | Đội sales muốn số hoá danh thiếp thu được ở hội chợ. | Model này **đã deprecated ở v4.0**. Thay bằng `prebuilt-layout` + `queryFields`, hoặc dùng CU; chọn businessCard trong đề v4.0 là sai. |
 
-### 3.2 DI — add-on features
+### 5.2 DI — add-on features
 
 Bật thêm khả năng cho analyze; một số **tính thêm tiền**.
 
@@ -62,7 +134,7 @@ Bật thêm khả năng cho analyze; một số **tính thêm tiền**.
 
 `prebuilt-read` không hỗ trợ `keyValuePairs`/`queryFields`.
 
-### 3.3 DI — output: text vs markdown (và PDF/figures)
+### 5.3 DI — output: text vs markdown (và PDF/figures)
 
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -73,7 +145,7 @@ Bật thêm khả năng cho analyze; một số **tính thêm tiền**.
 
 Kết quả analyze lưu trên service **24 giờ** (`delete_analyze_result(model_id=, result_id=)` để xoá sớm nếu dữ liệu nhạy cảm).
 
-### 3.4 DI — custom model: template vs neural
+### 5.4 DI — custom model: template vs neural
 
 Train bằng **≥ 5 mẫu đã gán nhãn** cùng loại (gán nhãn ở Studio / Foundry), dữ liệu lấy từ Blob (SAS Read + List).
 
@@ -84,7 +156,7 @@ Train bằng **≥ 5 mẫu đã gán nhãn** cùng loại (gán nhãn ở Studio
 
 Confidence thấp (vd < 0.8) → đưa **human-in-the-loop**; muốn tăng → thêm mẫu đa dạng, gán nhãn nhất quán.
 
-### 3.5 DI — classifier & split
+### 5.5 DI — classifier & split
 
 Classifier nhận diện **loại** tài liệu, **không cần gán nhãn field**; cần **≥ 2 loại × ≥ 5 mẫu mỗi loại**
 (build bằng `begin_build_classifier(BuildDocumentClassifierRequest(doc_types={...: ClassifierDocumentTypeDetails(...)}))`).
@@ -95,14 +167,14 @@ Classifier nhận diện **loại** tài liệu, **không cần gán nhãn field
 | `begin_classify_document(split=SplitMode.PER_PAGE)` | `perPage` | Máy scan chạy hàng loạt biên lai, mỗi biên lai đúng 1 trang, tất cả gộp vào một PDF. | **Mỗi trang = 1 tài liệu**. Không dùng khi một hồ sơ dài nhiều trang, vì nó sẽ bị cắt vụn từng trang. |
 | `begin_classify_document(split=SplitMode.AUTO)` | `auto` | Một PDF scan gộp lẫn lộn: hoá đơn 2 trang, rồi biên lai 1 trang, rồi hợp đồng 5 trang. | Service **tự tìm ranh giới** giữa các tài liệu. Đây là đáp án khi đề nói "một file gộp nhiều tài liệu có số trang khác nhau". |
 
-### 3.6 DI — compose & copy
+### 5.6 DI — compose & copy
 
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
 | `begin_compose_model(ComposeDocumentModelRequest(classifier_id=, doc_types={...: DocumentTypeDetails(model_id=, confidence_threshold=)}))` | **Composed model** | Công ty bảo hiểm muốn **1 endpoint** nhận mọi loại giấy tờ bồi thường; classifier đoán loại rồi chuyển sang đúng custom model. | Ở v4.0 **bắt buộc có classifier** và phải map `doc_types` → model; tối đa **500** model. Đặt `confidence_threshold` để tránh route sai khi classifier không chắc. Chi phí = classify **mọi trang** + extract các trang được route. |
 | `target_client.authorize_model_copy(AuthorizeCopyRequest(model_id=))` → `source_client.begin_copy_model_to(model_id, authorization)` | **Copy model** | Đội ML train xong ở resource dev và muốn đưa model lên prod, hoặc chép sang region khác để dự phòng thảm hoạ (DR). | Có 2 bước: **authorize ở resource ĐÍCH** trước, rồi gọi copy **từ resource NGUỒN**. Đảo thứ tự hoặc authorize sai chỗ thì copy thất bại. |
 
-### 3.7 CU — base analyzers & prebuilt
+### 5.7 CU — base analyzers & prebuilt
 
 Custom analyzer **chỉ** kế thừa từ 4 base; prebuilt dùng LLM nên cần map model → deployment ở cấp resource trước.
 
@@ -113,7 +185,7 @@ Custom analyzer **chỉ** kế thừa từ 4 base; prebuilt dùng LLM nên cần
 | `begin_analyze(analyzer_id="prebuilt-documentSearch", model_deployments=)` · `get_defaults().model_deployments` | `prebuilt-documentSearch` / `audioSearch` / `videoSearch` | Đội RAG muốn ingest tài liệu, ghi âm và video thành markdown, tóm tắt, chunk và cảnh video để đưa vào search. | **Cần LLM**: phải cấu hình default model deployments cho resource (hoặc truyền `model_deployments`), nếu không lệnh analyze sẽ lỗi. |
 | `begin_analyze_binary(analyzer_id="prebuilt-invoice")` · `get_analyzer(analyzer_id="prebuilt-invoice").field_schema` | `prebuilt-invoice`, `-receipt`, `-idDocument`, `-contract` | Phòng kế toán dùng CU đọc hoá đơn, biên lai, giấy tờ tuỳ thân, hợp đồng theo field chuẩn. | Khi lên **production**, hãy **copy** thành custom analyzer, vì Microsoft có thể đổi định nghĩa prebuilt và làm kết quả của bạn thay đổi bất ngờ. |
 
-### 3.8 CU — analyzer config (document)
+### 5.8 CU — analyzer config (document)
 
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -123,7 +195,7 @@ Custom analyzer **chỉ** kế thừa từ 4 base; prebuilt dùng LLM nên cần
 | JSON `config.estimateFieldSourceAndConfidence` | `estimateFieldSourceAndConfidence` | Quy trình kiểm toán bắt buộc mọi field trích ra phải có confidence và vị trí nguồn để người duyệt đối chiếu. | **Mặc định tắt**. Không bật thì field không có confidence, nên không làm được luật "confidence thấp → chuyển người duyệt". |
 | `begin_analyze_binary(processing_location=ProcessingLocation.GEOGRAPHY)` (cũng có ở `begin_analyze`) | `processingLocation` | Ngân hàng ở EU bị GDPR ràng buộc: dữ liệu khách hàng không được xử lý ngoài khu vực. | **Mặc định `global`** (xử lý ở bất kỳ đâu, capacity tốt nhất). Yêu cầu chặt thì chọn `geography` hoặc `dataZone`; để mặc định là vi phạm compliance. |
 
-### 3.9 CU — field schema: extract / generate / classify
+### 5.9 CU — field schema: extract / generate / classify
 
 Mỗi field có `description` đóng vai trò **mini-prompt** — càng cụ thể càng chính xác.
 
@@ -133,7 +205,7 @@ Mỗi field có `description` đóng vai trò **mini-prompt** — càng cụ th�
 | JSON `fieldSchema.fields.<Name>.method = "generate"` (`GenerationMethod.GENERATE`) | `generate` | Viết tóm tắt 1 câu, đếm số dòng hàng, hay trả lời "tổng tiền có trên 1000 không". | Giá trị **không cần có sẵn** trong tài liệu; LLM tự tạo ra. Vì là suy luận, nên kiểm tra lại với dữ liệu quan trọng. |
 | JSON `fieldSchema.fields.<Name>.method = "classify"` + `enum` (+ `enumDescriptions`) | `classify` | Gắn nhóm chi phí (phần cứng / phần mềm / dịch vụ) cho hoá đơn, hoặc mức rủi ro cho hợp đồng. | Kết quả luôn là **1 giá trị trong `enum`**. Thêm `enumDescriptions` để LLM hiểu rõ từng nhóm, và nên có giá trị `other` cho trường hợp không khớp. |
 
-### 3.10 CU — audio / video
+### 5.10 CU — audio / video
 
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -141,7 +213,7 @@ Mỗi field có `description` đóng vai trò **mini-prompt** — càng cụ th�
 | JSON `baseAnalyzerId = "prebuilt-video"` + `config.enableSegment` / `config.contentCategories` / `config.disableFaceBlurring` | Base `prebuilt-video` | Đài truyền hình muốn chia video thành cảnh, mô tả từng cảnh, lấy key frame và tách đoạn quảng cáo. | **Mặc định làm mờ khuôn mặt** (muốn tắt phải đặt `disableFaceBlurring`). Video chỉ cho **1** content category. |
 | `begin_analyze_binary(content_range="0-5000")` · `AnalysisInput(content_range=)` | `contentRange` | Chỉ muốn phân tích 5 giây đầu của cuộc gọi, hoặc trang 1 của tài liệu dài, để tiết kiệm chi phí. | Với document, đơn vị là **trang**; với audio/video, đơn vị là **millisecond**. Nhầm đơn vị thì xử lý sai đoạn. |
 
-### 3.11 CU — content categories (phân loại & route)
+### 5.11 CU — content categories (phân loại & route)
 
 Mô tả category bằng lời; mỗi category có thể route sang một analyzer (vd prebuilt-invoice). Không gắn analyzer = chỉ phân loại.
 
@@ -152,9 +224,19 @@ Mô tả category bằng lời; mỗi category có thể route sang một analyz
 | JSON `config.enableSegment = true` + `config.segmentPerPage = true` | `segmentPerPage=true` | Xấp biên lai scan, mỗi trang là một biên lai riêng. | Mỗi trang thành 1 segment, tương đương DI `perPage`. Phải bật `enableSegment` kèm theo thì mới có tác dụng. |
 | JSON `config.contentCategories.other = {"description": ...}` (không có `analyzerId`) | Category `"other"` | Hứng mọi tài liệu lạ không khớp category nào (thư rác, tờ rơi…). | **Luôn thêm** category này. Không có nó thì nội dung lạ bị **ép** vào một category khác và route sai analyzer. |
 
----
+## 6. ⚠️ Bẫy đề thi
 
-## 4. ⚠️ Bẫy đề thi
+### 6.1 Chọn dịch vụ
+
+- Đề nói **"trích bảng + cấu trúc + toạ độ từ PDF"** → **prebuilt-layout**.
+- Đề nói **"lấy field chuẩn (VendorName/Total) có độ tin cậy"** → **prebuilt-invoice** (hoặc prebuilt-idDocument cho CMND/hộ chiếu), đọc `.confidence`.
+- Đề nói **"mẫu form riêng của công ty, prebuilt không khớp"** → **custom model** (DI) hoặc custom analyzer (CU).
+- Đề nói **"định nghĩa field tự do, có field do model sinh ra"** → CU custom analyzer, field kiểu **generate**; field có sẵn → **extract**; gán loại → **classify**.
+- Đề nói **"Form Recognizer"** trong đáp án = dấu hiệu tên cũ; service hiện tại là **Document Intelligence**.
+- Mọi call đều **long-running** → dùng poller (`begin_analyze_document` / `begin_analyze`), nhớ `.result()`.
+- Dọn tài nguyên test: xoá custom analyzer/model sau khi thử (`delete_analyzer`).
+
+### 6.2 Chọn option
 
 - **`prebuilt-document` đã bị bỏ ở v4.0.** Đề cho một form chung cần lấy cặp key-value và gợi ý `prebuilt-document`. Đáp án dễ chọn là `prebuilt-document`, nhưng đúng là **`prebuilt-layout` + feature `keyValuePairs`**, vì model cũ không còn trong v4.0. Tương tự, `prebuilt-businessCard` đã deprecated, nên thay bằng layout + `queryFields` hoặc CU.
 - **Searchable PDF chỉ đến từ `prebuilt-read`.** Đề muốn biến kho scan thành PDF tìm kiếm được, đáp án gây nhiễu là `prebuilt-layout`. Đúng là **`prebuilt-read` với `output=pdf`**. Ngược lại, khi đề cần **markdown output** thì read **không** làm được, phải dùng layout.
@@ -171,9 +253,7 @@ Mô tả category bằng lời; mỗi category có thể route sang một analyz
 - **CU prebuilt dùng LLM cần model deployment.** Đề báo `prebuilt-documentSearch` hay `prebuilt-invoice` của CU bị lỗi trên resource mới. Lý do thường là chưa map model → deployment (xem `get_defaults().model_deployments`). `prebuilt-read` / `prebuilt-layout` của CU thì không cần LLM nên vẫn chạy.
 - **Kết quả analyze không lưu mãi.** Kết quả DI lưu trên service **24 giờ**. Với dữ liệu nhạy cảm, đáp án đúng là chủ động xoá sớm bằng `delete_analyze_result` thay vì chờ hết hạn.
 
----
-
-## 5. Tình huống → chọn gì
+## 7. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |
 |---|---|---|---|
@@ -198,24 +278,28 @@ Mô tả category bằng lời; mỗi category có thể route sang một analyz
 
 **DI vs CU tóm gọn:** Document Intelligence (DI) chỉ xử lý tài liệu (PDF, ảnh, Office); muốn field riêng thì phải train bằng mẫu đã gán nhãn, và đổi lại kết quả rất ổn định, có confidence. Content Understanding (CU) xử lý được cả tài liệu, ảnh, audio và video; field được mô tả bằng lời và do LLM trích ra, nên không cần train, nhưng phải map model deployment cho resource trước.
 
----
+## 8. Lab advanced nào học gì
 
-## 6. Lab nào học gì
+Chạy: `uv run 08_information_extraction/advanced_labs/<file>.py` (đứng ở thư mục gốc repo).
 
 | File | Chủ đề |
 |---|---|
-| `01_di_model_id_read_layout_prebuilt.py` | So sánh read / layout / invoice / idDocument, liệt kê model |
-| `02_di_analysis_features_add_ons.py` | Các add-on features, queryFields, chi phí |
-| `03_di_input_pages_locale_index_format.py` | Cách gửi input, chọn trang, locale, text vs markdown |
-| `04_di_output_pdf_figures_result_lifecycle.py` | Searchable PDF, cắt figures, vòng đời kết quả |
-| `05_di_custom_model_template_vs_neural.py` | Train custom template vs neural, confidence |
-| `06_di_custom_classifier_split_modes.py` | Train classifier, 3 chế độ split |
-| `07_di_compose_and_copy_models.py` | Composed model + copy model sang resource khác |
-| `08_cu_analyze_inputs_location_deployments.py` | CU analyze, processing location, model deployments |
-| `09_cu_document_analyzer_config_options.py` | Config analyzer document (table format, figure…) |
-| `10_cu_field_schema_types_methods.py` | Field schema: extract / generate / classify |
-| `11_cu_audio_video_locales_segments.py` | CU audio/video, locales, segment, làm mờ mặt |
-| `12_combo_di_layout_markdown_rag_chunks.py` | Combo: layout + markdown → chunk RAG |
-| `13_combo_cu_classify_route_to_prebuilt.py` | Combo: CU content categories → route sang prebuilt |
+| `advanced_labs/01_di_model_id_read_layout_prebuilt.py` | So sánh read / layout / invoice / idDocument, liệt kê model |
+| `advanced_labs/02_di_analysis_features_add_ons.py` | Các add-on features, queryFields, chi phí |
+| `advanced_labs/03_di_input_pages_locale_index_format.py` | Cách gửi input, chọn trang, locale, text vs markdown |
+| `advanced_labs/04_di_output_pdf_figures_result_lifecycle.py` | Searchable PDF, cắt figures, vòng đời kết quả |
+| `advanced_labs/05_di_custom_model_template_vs_neural.py` | Train custom template vs neural, confidence |
+| `advanced_labs/06_di_custom_classifier_split_modes.py` | Train classifier, 3 chế độ split |
+| `advanced_labs/07_di_compose_and_copy_models.py` | Composed model + copy model sang resource khác |
+| `advanced_labs/08_cu_analyze_inputs_location_deployments.py` | CU analyze, processing location, model deployments |
+| `advanced_labs/09_cu_document_analyzer_config_options.py` | Config analyzer document (table format, figure…) |
+| `advanced_labs/10_cu_field_schema_types_methods.py` | Field schema: extract / generate / classify |
+| `advanced_labs/11_cu_audio_video_locales_segments.py` | CU audio/video, locales, segment, làm mờ mặt |
+| `advanced_labs/12_combo_di_layout_markdown_rag_chunks.py` | Combo: layout + markdown → chunk RAG |
+| `advanced_labs/13_combo_cu_classify_route_to_prebuilt.py` | Combo: CU content categories → route sang prebuilt |
 
 Biến `.env` cho lab 05–07: xem `.env.example` (container SAS train/classifier, file test, endpoint đích để copy).
+
+Chương: [◀ 07](../07_vision_language_and_speech/_REVIEW.md) [09 ▶](../09_observability_and_tracing/_REVIEW.md)
+
+> Tài liệu ôn tập — không phải nguồn chính thức; luôn đối chiếu Microsoft Learn 2026 (analyzer id/SDK CU còn đổi).

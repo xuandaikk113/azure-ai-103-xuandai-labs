@@ -276,6 +276,6 @@ ngày ngừng On Your Data, ngày đóng Language Studio, và từ khóa spillov
 Sau đó tải từng trang để kiểm cụm `Ctrl+F`. Chưa thử được bên trong phần mềm thi thật.
 
 Xem thêm: [COVERAGE.md](COVERAGE.md) (lab ↔ kỹ năng thi) · [ENDPOINTS.md](ENDPOINTS.md) (endpoint, scope) · bẫy đề ở
-[06](06_rag_and_foundry_iq_grounding/advanced_labs/README.md),
-[07](07_vision_language_and_speech/advanced_labs/README.md),
-[08](08_information_extraction/advanced_labs/README.md).
+[06](06_rag_and_foundry_iq_grounding/_REVIEW.md),
+[07](07_vision_language_and_speech/_REVIEW.md),
+[08](08_information_extraction/_REVIEW.md).

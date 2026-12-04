@@ -22,7 +22,7 @@ python _smoke_check.py                     # nghiệm thu: biên dịch mọi la
 - **`ENDPOINTS.md`** — bảng tra endpoint/URL/token-scope theo dịch vụ (portal, resource endpoint, scope keyless, SDK).
 - **`MSLEARN_SEARCH.md`** — cách tra Microsoft Learn khi thi: luật phòng thi, từ khóa đã thử, tên cũ → tên mới.
 - Hướng dẫn làm tay trên Portal nằm trong comment **cuối file `.py`**: tìm `HƯỚNG DẪN PORTAL`. Lab cần storage account / container / queue: tìm `HƯỚNG DẪN STORAGE`.
-- Mỗi chương có **`_REVIEW.html`** — ôn nhanh: tóm tắt, cú pháp cần nhớ, **chỗ dễ nhầm với service khác**, exam tips/bẫy (00 + bảng built-in roles, 01 + bảng SKU/Deployment Types).
+- Mỗi chương có **`_REVIEW.md`** — 1 chỗ ôn duy nhất: tóm tắt, cú pháp cần nhớ, **chỗ dễ nhầm với service khác**, exam tips/bẫy (00 + bảng built-in roles, 01 + bảng SKU/Deployment Types). Chương 06–08 có thêm phần option của `advanced_labs/`.
 - **`_template.py`** — khung chuẩn để copy khi tạo lab mới (đã ép stdout UTF-8 cho Windows).
 - **`_smoke_check.py`** — kiểm tra nhanh toàn bộ lab.
 - **`.env.example`** — biến môi trường mẫu · **`assets/`** — dữ liệu mẫu (xem `assets/README.md`).
@@ -57,7 +57,7 @@ python _smoke_check.py                     # nghiệm thu: biên dịch mọi la
 10. **Vận hành** → `09` (tracing, monitoring). Đối chiếu `COVERAGE.md` để không bỏ sót.
 11. **Best practices production** → `10_production_assistant_agent` (handoff orchestration, chia module, test, deploy) — gộp nhiều kỹ năng vào 1 repo chạy được.
 
-> Mỗi chương có thể ôn nhanh bằng **`_REVIEW.html`** (tóm tắt + chỗ dễ nhầm + exam tips).
+> Mỗi chương có thể ôn nhanh bằng **`_REVIEW.md`** (tóm tắt + chỗ dễ nhầm + exam tips).
 
 > Trạng thái kỳ thi: AI-103 đang **beta** (tính đến 11/2026). Luôn đối chiếu
 > [Study guide chính thức](https://learn.microsoft.com/credentials/certifications/resources/study-guides/ai-103)

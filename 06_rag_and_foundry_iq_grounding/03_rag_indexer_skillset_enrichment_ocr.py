@@ -121,7 +121,7 @@ def main() -> None:
     # Split: chia 'mergedText' thành các chunk (có overlap để giữ ngữ cảnh ở ranh giới).
     # Đây là chunking FIXED-SIZE theo ký tự. Các kiểu khác (theo token, structure-aware bằng
     # DocumentIntelligenceLayoutSkill, semantic, recursive, parent-child) -> xem
-    # advanced_labs/README.md mục "Chunking strategies" và các lab chunking trong advanced_labs/.
+    # _REVIEW.md mục 5.9 "Chunking" và các lab chunking trong advanced_labs/.
     split = SplitSkill(
         text_split_mode="pages", maximum_page_length=2000, page_overlap_length=200,
         inputs=[InputFieldMappingEntry(name="text", source="/document/mergedText")],

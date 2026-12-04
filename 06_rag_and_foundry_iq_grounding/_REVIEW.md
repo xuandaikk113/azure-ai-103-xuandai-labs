@@ -1,16 +1,105 @@
-# 06 · advanced_labs: Azure AI Search, Foundry IQ và chunking (ôn AI-103)
+# Review 06 · RAG & Foundry IQ Grounding
 
-> Chạy lab: `uv run 06_rag_and_foundry_iq_grounding/advanced_labs/<file>.py`.
-> Mỗi lab tự tạo tài nguyên tạm và tự xoá khi chạy xong. Biến `.env` cần dùng được ghi ở header từng file.
+> Azure AI Search: vector + hybrid (BM25), semantic ranker, indexer/skillset enrichment, Foundry IQ knowledge base & agentic retrieval. Ôn nhanh + bẫy thi.
 
-## 1. Chương này đề thi hỏi gì
+`Implement RAG` `Azure AI Search` `Hybrid & Semantic` `Foundry IQ`
+
+## 1. Tóm tắt
+
+- **Azure AI Search** (cũ: *Azure Cognitive Search*) = engine retrieval cho RAG. Index chứa field text + field **vector**.
+- **3 kiểu truy vấn:** **keyword/BM25** (`search_text`) · **vector** (`vector_queries`, ngữ nghĩa) · **hybrid** = cả hai cùng lúc (hợp nhất bằng RRF).
+- **Semantic Ranker** = lớp **L2 rerank** trên top kết quả, thêm `@search.reranker_score` + **captions** & **answers**. Cần cấu hình semantic trên index.
+- **Indexer + Skillset** = pipeline ingest tự động: data source (blob) → indexer kéo dữ liệu → skillset AI enrichment (OCR/Split/Embedding) → index. Khác với tự `push` document bằng tay.
+- **Foundry IQ** (mới 2026) = **knowledge base** + **agentic retrieval** chạy trên AI Search: truy vấn đa nguồn (mức `low`/`medium` có LLM lập kế hoạch), hỗ trợ lọc theo quyền (phải cấu hình), có citation + activity log.
+- **Reasoning effort** của agentic retrieval đổi cost/latency; mức **minimal không dùng LLM lập kế hoạch**: chỉ nhận `intents`, từ chối `messages`.
+
+## 1b. Giải phẫu Foundry IQ (metaphor thư viện)
+
+> 5 thành phần lồng nhau: **Foundry IQ ⊃ { Knowledge base ⊃ Knowledge source*, Agentic retrieval } → chạy trên Azure AI Search**. Nhớ cái nào trả lời câu hỏi gì là phân biệt được ngay.
+
+| Thành phần | Ví như | Vai trò / trả lời câu hỏi gì |
+|---|---|---|
+| **Azure AI Search** | Kho sách + hệ thống mục lục | Lõi: lưu trữ, đánh index vector/keyword, thực thi search nền tảng. Foundry IQ chạy **trên** nó. |
+| **Knowledge source** | Từng kệ sách / nguồn | 1 nguồn dữ liệu đơn lẻ (1 index · 1 Blob · 1 thư mục SharePoint · file). "*Dữ liệu đến từ đâu?*" |
+| **Knowledge base** | Cổng đọc chung gom nhiều kệ | Gom nhiều source sau 1 endpoint. Hỗ trợ lọc theo quyền, nhưng phải cấu hình (mục 1c). "*Lấy tri thức từ đâu?*" |
+| **Agentic retrieval** | Thủ thư thông minh | Tách câu hỏi → nhiều subquery (mức `low`/`medium`), truy đa nguồn, gộp kết quả có citation. Lọc quyền nếu đã cấu hình. "*Truy xuất & ghép thông tin thế nào?*" |
+| **Foundry IQ** | Cả hệ thống thư viện | Gói **knowledge base + agentic retrieval** trên AI Search. Không thay AI Search — dựng nhanh lớp tri thức chuẩn cho agent. |
+
+<a id="chon-retrieval"></a>  ## 1c. Chọn cách cấp tri thức nào? (Foundry IQ và 3 lựa chọn khác)
+
+> Xếp từ **tự kiểm soát nhiều nhất** đến **làm sẵn nhiều nhất**.
+
+| Lựa chọn | Bản chất | Bạn phải làm gì | Nguồn dữ liệu | Chọn khi |
+|---|---|---|---|---|
+| **1. AI Search thuần** `SearchClient.search()` | Động cơ tìm kiếm, bạn tự viết luồng RAG. | Dựng index, chọn chunking và kiểu truy vấn, tự gọi LLM. | Mỗi lần gọi tìm trên 1 index. Muốn gộp nhiều index thì tự code. | Cần kiểm soát ranking, chunking, chi phí, hoặc không dùng agent. |
+| **2. Agent + Azure AI Search tool** `AzureAISearchTool` | Agent tự gọi 1 index khi cần (lab 06/05). | Dựng index trước, tạo connection, chọn `query_type`. | 1 index cho mỗi tool. | Đã có index tốt và chỉ cần agent tra index đó. |
+| **3. Foundry IQ** knowledge base | Lớp tri thức nhiều nguồn, chạy trên AI Search (lab 06/04). | Khai báo knowledge source, gom vào knowledge base, cấu hình quyền. | Nhiều nguồn sau 1 endpoint: index, Blob, SharePoint, Web... | Agent cần nhiều nguồn, câu hỏi nhiều vế, có trích dẫn. |
+| **4. File Search** `FileSearchTool` | Tool có sẵn của agent, dùng vector store (lab 03/03). | Upload file. Việc chunk và embed được làm sẵn. | Chỉ các file trong vector store. | Làm thử nhanh, chỉ hỏi đáp trên file đã upload. |
+
+**Foundry IQ không có nghĩa là "không phải làm gì".**
+
+| Việc | Ai lo? | Cần nhớ |
+|---|---|---|
+| Chọn nguồn, tạo knowledge base, nối vào agent | Bạn | Agent nối qua MCP tool `knowledge_base_retrieve`. |
+| Tách câu hỏi, chọn nguồn | Azure, ở mức `low`/`medium` | Cần LLM. Mức `minimal` không tách câu hỏi: nó chạy các `intents` bạn gửi. |
+| Tìm trên các nguồn, xếp hạng lại, gộp kết quả | Azure | Nếu nguồn là index có sẵn, index đó phải có semantic configuration. |
+| Viết câu trả lời | Bạn chọn | Mặc định chỉ trả đoạn trích (`extractiveData`). Muốn có câu trả lời thì bật `answerSynthesis` và cần LLM. |
+| Phân quyền từng tài liệu | Bạn cấu hình, Azure lọc | Không tự bật. Nguồn có index: lưu quyền lúc nạp (`ingestionPermissionOptions`). Lúc hỏi: gửi token người dùng (header `x-ms-query-source-authorization`, preview). |
+
+LLM là **tùy chọn**: `minimal` + `extractiveData` chạy được mà không cần LLM.
+
+## 2. Cú pháp cần nhớ
+
+```python
+# HYBRID = search_text (BM25) + vector_queries (ngữ nghĩa) cùng 1 call:
+from azure.search.documents import SearchClient
+from azure.search.documents.models import VectorizedQuery
+vector_query = VectorizedQuery(vector=embedding, k_nearest_neighbors=5, fields="contentVector")
+results = search_client.search(
+    search_text=query,                 # phần keyword (BM25)
+    vector_queries=[vector_query])     # phần vector (ngữ nghĩa)
+
+# SEMANTIC RANKER (L2 rerank + captions/answers):
+from azure.search.documents.models import QueryType
+results = search_client.search(
+    search_text="Làm sao để đổi trả hàng?",
+    query_type=QueryType.SEMANTIC,                 # bật semantic ranking
+    semantic_configuration_name="my-semantic-config")
+for doc in results:
+    print(doc["@search.reranker_score"])           # điểm L2 (0-4), khác @search.score (BM25)
+
+# FOUNDRY IQ — agentic retrieval từ 1 knowledge base:
+client = KnowledgeBaseRetrievalClient(endpoint, knowledge_base_name="kb1",
+                                      credential=DefaultAzureCredential())
+result = client.retrieve(retrieval_request=request)   # 'retrieval_reasoning_effort' cao -> kỹ hơn, tốn/chậm hơn
+
+# INDEXER + SKILLSET (control plane, azure.search.documents.indexes):
+#   SearchIndexerSkillset(skills=[OcrSkill, MergeSkill, SplitSkill, AzureOpenAIEmbeddingSkill],
+#                         index_projection=...)   # projection: 1 chunk -> 1 document con
+#   SearchIndexer(..., parameters=IndexingParameters(configuration=IndexingParametersConfiguration(
+#       image_action=BlobIndexerImageAction.GENERATE_NORMALIZED_IMAGES)))   # BẮT BUỘC để OCR có ảnh
+#   projection_mode=SKIP_INDEXING_PARENT_DOCUMENTS -> chỉ index chunk con, không index cả file
+```
+
+## 3. Dễ nhầm với service khác
+
+| Cặp dễ nhầm | Phân biệt |
+|---|---|
+| Vector vs Hybrid vs Semantic Ranker | Vector = tìm theo embedding (ngữ nghĩa). Hybrid = vector + BM25 keyword gộp (RRF). Semantic Ranker = **rerank L2** *sau* truy vấn + captions/answers — là bước thêm, không thay hybrid. |
+| Indexer/Skillset vs manual push | Indexer = tự **pull** từ data source theo lịch + enrich bằng skillset. Manual push = app tự đẩy document qua `upload_documents` (tự lo chunking/embedding). |
+| Knowledge source vs Knowledge base | **Source** = 1 nguồn lẻ (1 index / 1 Blob / 1 thư mục SharePoint). **Base** = gom nhiều source sau 1 endpoint. 1 base chứa nhiều source (tối đa tùy tier, xem mục 4). |
+| Knowledge base vs Agentic retrieval | **Base** trả lời "*lấy tri thức từ đâu?*" (các nguồn). **Agentic retrieval** trả lời "*truy xuất & tổng hợp thế nào?*" (tách subquery, đa nguồn, citation). Hai mảnh ghép khác nhau của Foundry IQ. |
+| 4 loại IQ: Work / Fabric / Foundry / Web | **Work IQ** = mail, lịch, Teams, file Microsoft 365. **Fabric IQ** = dữ liệu kinh doanh (doanh thu, khách hàng). **Foundry IQ** = chính sách, tài liệu công ty. **Web IQ** = web công khai. Work IQ chỉ chạy thay mặt người dùng, không có app-only (lab 06/06-09). |
+| Foundry IQ agentic retrieval vs plain query | Plain query = 1 câu → 1 lần search. Agentic retrieval = LLM **tách câu hỏi thành nhiều subquery**, chạy nhiều lượt, tổng hợp có citation. Mức `minimal` bỏ bước LLM tách câu hỏi: app tự gửi truy vấn qua `intents`. |
+| AI Search RAG vs Bing grounding | AI Search = tri thức **nội bộ** bạn tự index (riêng tư). Grounding with Bing = tri thức **web công khai, mới** (lab 03/07). Đề "dữ liệu nội bộ công ty" → AI Search; "tin tức/web mới nhất" → Bing. |
+| Semantic Ranker vs Semantic/vector search | Semantic Ranker (L2 rerank, tốn thêm tier) ≠ "semantic" nghĩa chung của vector search. Reranker_score thang 0-4; score BM25 không giới hạn. |
+
+## 4. Đề thi hỏi option gì (advanced labs)
 
 Đề thường cho một tình huống tìm kiếm hoặc RAG rồi hỏi nên **chọn option nào**: loại truy vấn
 (simple/full/semantic), chế độ khớp (any/all), lọc vector trước hay sau, có cần semantic ranker không,
 nên chunk tài liệu theo cách nào, và nên chọn mức reasoning effort nào cho Foundry IQ. Phần này
 không cần thuộc SDK, chỉ cần hiểu **cái gì dùng cho việc gì** và các bẫy hay gặp.
-
-## 2. Bản đồ khái niệm
 
 | Thành phần | Dùng để làm gì | Khi nào chọn |
 |---|---|---|
@@ -25,12 +114,12 @@ không cần thuộc SDK, chỉ cần hiểu **cái gì dùng cho việc gì** v
 | **Foundry IQ** (knowledge base, agentic retrieval) | LLM lập kế hoạch truy vấn trên nhiều nguồn, trả dữ liệu hoặc câu trả lời có trích dẫn | Câu hỏi hội thoại phức tạp, nhiều nguồn tri thức |
 | **Chunking** | Chia tài liệu dài thành đoạn để embed và truy xuất | Mọi pipeline RAG có tài liệu dài |
 
-## 3. Từng chủ đề
+## 5. Từng chủ đề
 
 > Cột **Source** cho biết option nằm ở đâu trong code Python (`azure-search-documents`). Ví dụ
 > `SearchClient.search(query_type=)` nghĩa là tham số `query_type` của hàm `search()` trên `SearchClient`.
 
-### 3.1 Query type
+### 5.1 Query type
 
 Hiện có đúng **3 giá trị**: `simple` (mặc định), `full` (Lucene) và `semantic`. Giá trị `semantic` dùng parser
 simple và thêm bước rerank L2, và bắt buộc index phải có **semantic configuration**.
@@ -41,14 +130,14 @@ simple và thêm bước rerank L2, và bắt buộc index phải có **semantic
 | `SearchClient.search(query_type=QueryType.FULL)` | `full` | Khách hay gõ sai chính tả ("laptp"), hoặc admin muốn tìm đúng trong field `title`, hay muốn một từ quan trọng hơn từ khác. | Bật cú pháp Lucene: tìm theo field `title:x`, fuzzy `laptp~1`, proximity `"a b"~5`, boost `^`, regex `/.../`, wildcard. Không chọn `full` thì các ký hiệu này bị coi là chữ thường. |
 | `SearchClient.search(query_type=QueryType.SEMANTIC)` | `semantic` | Người dùng hỏi cả câu tự nhiên như "chính sách đổi trả laptop thế nào?" và muốn kết quả đúng ý nhất nằm trên cùng. | Index phải có semantic config (`SemanticSearch`), nếu không sẽ lỗi. Không có giá trị "vector" hay "hybrid" trong `QueryType`. Semantic dùng parser simple nên không hiểu cú pháp Lucene. |
 
-### 3.2 Search mode
+### 5.2 Search mode
 
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
 | `SearchClient.search(search_mode=SearchMode.ANY)` | `any` (mặc định) | Trang tìm kiếm chung muốn trả về càng nhiều kết quả càng tốt, chỉ cần tài liệu khớp một từ là được. | Recall cao nhưng dễ sai khi có dấu trừ: `wireless -bluetooth` với `any` thành "wireless OR NOT bluetooth", nên trả về gần như toàn bộ tài liệu. |
 | `SearchClient.search(search_mode=SearchMode.ALL)` | `all` | Khách lọc kỹ "tai nghe wireless nhưng không phải bluetooth", mọi từ khoá đều phải khớp. | Dùng `all` khi câu truy vấn có toán tử loại trừ `-`, nếu không kết quả bị loại sẽ vẫn lọt vào. Có thể thay bằng cách viết `+wireless -bluetooth`. |
 
-### 3.3 Filter, facet, sort
+### 5.3 Filter, facet, sort
 
 Filter viết bằng OData và chỉ chạy trên field được đánh dấu **filterable**. Tương tự, facet cần field
 **facetable**, sort cần field **sortable**.
@@ -61,7 +150,7 @@ Filter viết bằng OData và chỉ chạy trên field được đánh dấu **
 | `SearchClient.search(order_by=)` | `order_by` | Khách bấm "sắp theo giá tăng dần" hoặc "mới nhất trước". | Field phải `sortable=True`. Field kiểu collection (mảng như `tags`) không sort được vì có nhiều giá trị. |
 | `SearchClient.search(top=, skip=)` | `top` / `skip` | Hiện kết quả theo trang, mỗi trang 20 sản phẩm. | `skip` tối đa 100.000, nên không dùng để duyệt toàn bộ index lớn. `include_total_count` chỉ là số gần đúng và tốn thêm chi phí. |
 
-### 3.4 Semantic ranker
+### 5.4 Semantic ranker
 
 Semantic ranker xếp hạng lại **top 50** kết quả L1, cho điểm `reranker_score` từ 0 đến 4. Ranker chỉ chạy khi `query_type=semantic`.
 
@@ -71,7 +160,7 @@ Semantic ranker xếp hạng lại **top 50** kết quả L1, cho điểm `reran
 | `SearchClient.search(query_answer=QueryAnswerType.EXTRACTIVE, query_answer_count=, query_answer_threshold=)` | Answer `extractive` | Trang hỗ trợ muốn hiện ngay một câu trả lời trực tiếp ở đầu trang, giống "featured snippet" của Google. | Kết quả có thể rỗng nếu không câu nào đủ tin cậy. Chỉnh bằng count (mặc định 1) và threshold (mặc định 0,7): threshold cao thì khắt khe, dễ không có answer. |
 | `SearchClient.search(semantic_error_mode=SemanticErrorMode.PARTIAL, semantic_max_wait_in_milliseconds=)` | Error mode `partial` | Chatbot có SLA chặt, phải trả lời dưới 1 giây dù semantic ranker đang chậm. | Dùng kèm max wait (tối thiểu 700 ms): nếu L2 chạy quá lâu hoặc lỗi thì vẫn trả kết quả L1. Mặc định là `FAIL`, tức L2 lỗi thì cả request lỗi. |
 
-### 3.5 Vector và hybrid
+### 5.5 Vector và hybrid
 
 **Hybrid** là gửi cả từ khoá lẫn vector trong cùng truy vấn. Hai danh sách kết quả được gộp bằng **RRF**, nên điểm cuối rất nhỏ (khoảng 0,01–0,03).
 
@@ -86,7 +175,7 @@ Semantic ranker xếp hạng lại **top 50** kết quả L1, cho điểm `reran
 | `VectorSearch(algorithms=[HnswAlgorithmConfiguration \| ExhaustiveKnnAlgorithmConfiguration])` | HNSW / Exhaustive KNN | HNSW cho index hàng triệu vector cần trả lời nhanh. Exhaustive KNN cho tập nhỏ cần chính xác tuyệt đối. | HNSW là ANN (gần đúng) nhanh; Exhaustive chính xác 100%. Embedding OpenAI dùng metric cosine. |
 | `VectorSearch(compressions=[ScalarQuantizationCompression \| BinaryQuantizationCompression])` + `VectorizedQuery(oversampling=)` | Scalar / Binary quantization | Index có hàng chục triệu vector 3072 chiều, chi phí bộ nhớ quá cao, cần nén lại. | Scalar nhỏ hơn khoảng 4 lần, binary khoảng 28–32 lần. Nén làm giảm độ chính xác, nên bật thêm rescoring và oversampling. `oversampling` chỉ hợp lệ trên field có compression, nếu không sẽ lỗi 400. |
 
-### 3.6 Scoring profile và analyzer
+### 5.6 Scoring profile và analyzer
 
 Scoring profile chỉ tác động lên **điểm text**. Analyzer quyết định cách tách từ và chỉ đặt được lúc tạo field.
 
@@ -99,7 +188,7 @@ Scoring profile chỉ tác động lên **điểm text**. Analyzer quyết đị
 | `SimpleField(normalizer_name=)` + `CustomNormalizer` / `LexicalNormalizerName.LOWERCASE` | Normalizer `lowercase` | Filter thương hiệu `brand eq 'samsung'` phải khớp cả "Samsung" và "SAMSUNG". | Filter không đi qua analyzer nên phải dùng normalizer. Normalizer áp cho filter, sort và facet, không áp cho full-text. |
 | `SearchIndexClient.create_synonym_map(SynonymMap(synonyms=))` + `SearchableField(synonym_map_names=)` | `SynonymMap` | Khách gõ "notebook" nhưng sản phẩm trong index lại ghi "laptop", vẫn phải tìm ra. | `a, b, c` là tương đương hai chiều; `a => b` là một chiều. Synonym map phải tạo trước khi index tham chiếu tới nó, mỗi field tối đa 1 map. |
 
-### 3.7 Indexer và skillset
+### 5.7 Indexer và skillset
 
 Indexer kéo dữ liệu từ nguồn vào index theo lịch. Thứ tự xử lý: **field mappings** chạy trước skill,
 còn **output field mappings** chạy sau skill.
@@ -113,7 +202,7 @@ còn **output field mappings** chạy sau skill.
 | `SearchIndexerSkillset(cognitive_services_account=AIServicesAccountIdentity \| AIServicesAccountKey)` | Gắn AI Services account | Pipeline dùng skill tính phí (OCR, Document Layout...) để xử lý hàng nghìn tài liệu mỗi ngày. | Không gắn thì chỉ được 20 tài liệu miễn phí mỗi indexer mỗi ngày, sau đó bị chặn. Nên gắn bằng managed identity (keyless) thay vì key. |
 | `SearchIndexerSkillset → WebApiSkill(uri=)` | `WebApiSkill` (custom skill) | Cần logic riêng mà không có skill dựng sẵn, ví dụ gọi một Azure Function để chia chunk theo cách tự viết. | Đây là cách mở rộng khi không có skill dựng sẵn: Search gọi API của bạn qua HTTP cho từng nhóm tài liệu. |
 
-### 3.8 Foundry IQ (agentic retrieval)
+### 5.8 Foundry IQ (agentic retrieval)
 
 Knowledge base gom nhiều knowledge source lại với nhau. Khi nhận câu hỏi, LLM lập kế hoạch truy vấn rồi chạy truy vấn
 trên các nguồn. KB trả về **dữ liệu trích xuất** (`extractiveData`) hoặc **câu trả lời tổng hợp** (`answerSynthesis`).
@@ -130,7 +219,7 @@ Bản GA chỉ có 3 mức trên, mức `auto` mới là preview. Quyền RBAC: 
 **Search Service Contributor** để tạo hoặc sửa KB.
 
 LLM là tùy chọn: `minimal` + `extractiveData` chạy được mà không cần LLM. Để so sánh Foundry IQ với AI Search thuần,
-Azure AI Search tool và File Search, xem [mục 1c trong _REVIEW.html](../_REVIEW.html#chon-retrieval).
+Azure AI Search tool và File Search, xem [mục 1c](#chon-retrieval).
 
 **Phân quyền và nối với agent** (các mục này nằm ở REST hoặc cấu hình agent, lab 11 không chạy phần này):
 
@@ -140,7 +229,7 @@ Azure AI Search tool và File Search, xem [mục 1c trong _REVIEW.html](../_REVI
 | Header `x-ms-query-source-authorization` | Lọc quyền lúc hỏi | Chatbot nội bộ, nhân viên và quản lý hỏi cùng một câu nhưng được xem tài liệu khác nhau. | Gửi token của **người dùng**, lấy với scope `https://search.azure.com/.default`. Đang preview. Thiếu token thì kết quả **không được lọc**. |
 | `MCPTool(allowed_tools=["knowledge_base_retrieve"], project_connection_id=)` | Nối KB với Foundry agent | Agent Foundry cần tra cứu một KB có nhiều nguồn. | Connection loại `RemoteTool` (preview), xác thực bằng managed identity của project. Identity này cần role **Search Index Data Reader**. |
 
-### 3.9 Chunking
+### 5.9 Chunking
 
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -152,7 +241,21 @@ Azure AI Search tool và File Search, xem [mục 1c trong _REVIEW.html](../_REVI
 | Không có skill dựng sẵn → `SplitSkill` (pages + overlap) hoặc `WebApiSkill` (tự viết) | Recursive / sliding window | File Markdown, code hoặc văn bản dài liên tục, muốn ưu tiên cắt ở ranh giới đoạn văn trước rồi mới cắt nhỏ hơn. | Không có skill dựng sẵn trong AI Search. Gần đúng bằng SplitSkill có overlap, hoặc đóng gói thuật toán của bạn thành custom skill. |
 | `SearchIndexerIndexProjection(selectors=[SearchIndexerIndexProjectionSelector(parent_key_field_name=)], parameters=SearchIndexerIndexProjectionsParameters(projection_mode=IndexProjectionMode...))` | **Parent-child** (small-to-big) | Tìm trên chunk nhỏ cho chính xác, nhưng đưa cả văn bản cha cho LLM để đủ ngữ cảnh khi trả lời. | Dùng index projections: **SKIP** chỉ đưa chunk vào index, **INCLUDE** đưa cả tài liệu cha vào cùng index. Field `parent_key_field_name` phải là string filterable và không phải key. |
 
-## 4. ⚠️ Bẫy đề thi
+## 6. ⚠️ Bẫy đề thi
+
+### 6.1 Chọn dịch vụ
+
+- Đề nói **"kết hợp từ khoá chính xác + hiểu ngữ nghĩa"** → **Hybrid search** (search_text + vector_queries).
+- Đề nói **"cải thiện thứ hạng kết quả, lấy câu trả lời trực tiếp/captions"** → bật **Semantic Ranker** (query_type=SEMANTIC + semantic config).
+- Đề nói **"tự động ingest PDF scan từ blob, OCR rồi chunk + embed"** → **Indexer + Skillset** (OCR skill, Split skill, Embedding skill), không viết tay.
+- **Bẫy OCR:** OcrSkill đọc `/document/normalized_images/*` → indexer PHẢI đặt `image_action = generateNormalizedImages`, nếu không normalized_images rỗng và OCR vô tác dụng.
+- Đề nói **"agent tự quyết định truy vấn nhiều nguồn, permission-aware, có citation"** → **Foundry IQ knowledge base + agentic retrieval**.
+- Đề nói **"dữ liệu nội bộ riêng tư"** → AI Search; **"thông tin web mới"** → Bing grounding. Đừng lẫn.
+- Vector search cần index có **field vector** đã chứa embedding của tài liệu. Lúc truy vấn có 2 cách: app tự embed rồi gửi `VectorizedQuery`, hoặc gửi chữ bằng `VectorizableTextQuery` để **vectorizer** của index tự embed. Cả hai phía phải dùng cùng model embedding.
+- Least privilege để agent chỉ **đọc** index RAG → role **Search Index Data Reader** (không phải Search Service Contributor).
+- Số knowledge source tối đa mỗi knowledge base **tùy tier**: Free 3; Basic 10 (service Basic tạo trước 03/04/2024 chỉ 5); Standard và Storage Optimized 10.
+
+### 6.2 Chọn option
 
 - **`QueryType` không có "vector".** Đề hỏi giá trị `query_type` nào để chạy hybrid trên `SearchClient.search()`, và cho sẵn đáp án "vector" hay "hybrid". Đáp án đúng: `QueryType` chỉ có `simple`, `full`, `semantic`; hybrid là truyền `search_text` cùng `vector_queries`. Riêng trong **agent tool** AI Search (`AISearchIndexResource(query_type=AzureAISearchQueryType...)`) thì `vector` và `vector_semantic_hybrid` mới là giá trị hợp lệ.
 - **Semantic cần semantic configuration.** Đề cho index chưa cấu hình gì thêm rồi hỏi vì sao truy vấn `semantic` báo lỗi. Đáp án dễ chọn nhầm là "chưa bật vector". Đáp án đúng: index thiếu semantic configuration (`SemanticSearch`), vì ranker cần biết field nào là title, field nào là content.
@@ -173,7 +276,7 @@ Azure AI Search tool và File Search, xem [mục 1c trong _REVIEW.html](../_REVI
 - **Foundry IQ không tự bật phân quyền.** Đề nói người dùng thấy tài liệu không được phép xem dù nguồn đã bật quyền. Đáp án đúng: kiểm tra xem request có gửi token người dùng qua `x-ms-query-source-authorization` không. Thiếu token thì kết quả không được lọc. Với nguồn có index, còn phải lưu quyền lúc nạp bằng `ingestionPermissionOptions`.
 - **Foundry IQ `minimal` không nhận `messages`.** Đề muốn agentic retrieval rẻ nhất nhưng vẫn gửi lịch sử chat. Đáp án đúng: `minimal` chỉ nhận `intents`; gửi `messages` sẽ bị từ chối. Muốn gửi hội thoại thì phải dùng `low` hoặc `medium`. Ngoài ra bản GA không có mức `auto`, đó chỉ là preview.
 
-## 5. Tình huống → chọn gì
+## 7. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |
 |---|---|---|---|
@@ -194,24 +297,30 @@ Azure AI Search tool và File Search, xem [mục 1c trong _REVIEW.html](../_REVI
 | Chunking | Muốn tìm trên chunk nhỏ cho chính xác, nhưng đưa cả văn bản cha cho LLM để đủ ngữ cảnh khi trả lời. | Dùng parent-child (small-to-big) với **index projections** (mode `SKIP` hoặc `INCLUDE`). | Chunk nhỏ giúp tìm trúng, văn bản cha giúp LLM đủ ngữ cảnh. Field `parent_key_field_name` phải là string filterable và không phải key. |
 | Agent tool | Agent Foundry dùng tool Azure AI Search để làm RAG và cần chất lượng truy xuất tốt nhất. | Đặt `query_type` của tool là `AzureAISearchQueryType.VECTOR_SEMANTIC_HYBRID`. | Mức này gộp từ khoá, vector và semantic ranker nên cho kết quả tốt nhất. Giá trị này chỉ có ở agent tool, `SearchClient.search()` không có `query_type` "vector" hay "hybrid". |
 
-## 6. Lab nào học gì
+## 8. Lab advanced nào học gì
+
+Chạy: `uv run 06_rag_and_foundry_iq_grounding/advanced_labs/<file>.py` (đứng ở thư mục gốc repo).
 
 | File | Chủ đề |
 |---|---|
-| `01_query_type_simple_full_semantic.py` | So sánh 3 query type trên cùng truy vấn |
-| `02_search_mode_any_all_simple_syntax.py` | Any vs all, cú pháp simple |
-| `03_full_lucene_fuzzy_proximity_boost_regex_highlight.py` | Cú pháp Lucene đầy đủ và highlight |
-| `04_filter_facets_orderby_select_paging.py` | Filter OData, facet, sort, phân trang |
-| `05_semantic_ranker_captions_answers_options.py` | Semantic ranker, caption, answer |
-| `06_vector_query_knn_exhaustive_weight_filter_mode.py` | Vector query, HNSW, quantization, pre/post filter |
-| `07_hybrid_vector_semantic_filter_combo.py` | Kết hợp hybrid, semantic và filter |
-| `08_scoring_profiles_functions_statistics.py` | Scoring profile và BM25 |
-| `09_analyzers_normalizers_synonyms.py` | Analyzer, normalizer, synonym |
-| `10_indexer_datasource_skillset_options_offline.py` | Tuỳ chọn indexer, data source, skillset (offline) |
-| `11_foundry_iq_retrieval_effort_output_mode_source_params.py` | Reasoning effort và output mode của Foundry IQ |
-| `12_chunking_fixed_size_characters_split_skill.py` | SplitSkill pages/sentences, overlap |
-| `13_chunking_fixed_size_tokens_preview_rest.py` | Chia theo token (preview, REST) |
-| `14_chunking_structure_aware_document_layout_skill.py` | Document Layout skill, chia theo markdown header |
-| `15_chunking_semantic_embedding_breakpoints.py` | Semantic chunking |
-| `16_chunking_recursive_character_local.py` | Recursive và sliding window (offline) |
-| `17_chunking_parent_child_small_to_big_projection_modes.py` | Parent-child, projection SKIP vs INCLUDE |
+| `advanced_labs/01_query_type_simple_full_semantic.py` | So sánh 3 query type trên cùng truy vấn |
+| `advanced_labs/02_search_mode_any_all_simple_syntax.py` | Any vs all, cú pháp simple |
+| `advanced_labs/03_full_lucene_fuzzy_proximity_boost_regex_highlight.py` | Cú pháp Lucene đầy đủ và highlight |
+| `advanced_labs/04_filter_facets_orderby_select_paging.py` | Filter OData, facet, sort, phân trang |
+| `advanced_labs/05_semantic_ranker_captions_answers_options.py` | Semantic ranker, caption, answer |
+| `advanced_labs/06_vector_query_knn_exhaustive_weight_filter_mode.py` | Vector query, HNSW, quantization, pre/post filter |
+| `advanced_labs/07_hybrid_vector_semantic_filter_combo.py` | Kết hợp hybrid, semantic và filter |
+| `advanced_labs/08_scoring_profiles_functions_statistics.py` | Scoring profile và BM25 |
+| `advanced_labs/09_analyzers_normalizers_synonyms.py` | Analyzer, normalizer, synonym |
+| `advanced_labs/10_indexer_datasource_skillset_options_offline.py` | Tuỳ chọn indexer, data source, skillset (offline) |
+| `advanced_labs/11_foundry_iq_retrieval_effort_output_mode_source_params.py` | Reasoning effort và output mode của Foundry IQ |
+| `advanced_labs/12_chunking_fixed_size_characters_split_skill.py` | SplitSkill pages/sentences, overlap |
+| `advanced_labs/13_chunking_fixed_size_tokens_preview_rest.py` | Chia theo token (preview, REST) |
+| `advanced_labs/14_chunking_structure_aware_document_layout_skill.py` | Document Layout skill, chia theo markdown header |
+| `advanced_labs/15_chunking_semantic_embedding_breakpoints.py` | Semantic chunking |
+| `advanced_labs/16_chunking_recursive_character_local.py` | Recursive và sliding window (offline) |
+| `advanced_labs/17_chunking_parent_child_small_to_big_projection_modes.py` | Parent-child, projection SKIP vs INCLUDE |
+
+Chương: [◀ 05](../05_multi_agent_orchestration_patterns/_REVIEW.md) [07 ▶](../07_vision_language_and_speech/_REVIEW.md)
+
+> Tài liệu ôn tập — không phải nguồn chính thức; luôn đối chiếu Microsoft Learn 2026 (API Foundry IQ/agentic retrieval còn đổi).
