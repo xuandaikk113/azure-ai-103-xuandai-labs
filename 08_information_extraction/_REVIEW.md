@@ -135,6 +135,24 @@ Bật thêm khả năng cho analyze; một số **tính thêm tiền**.
 
 `prebuilt-read` không hỗ trợ `keyValuePairs`/`queryFields`.
 
+**`keyValuePairs` vs `queryFields`: khác ở chỗ ai quyết định lấy field nào.**
+
+| | `keyValuePairs` | `queryFields` |
+|---|---|---|
+| Ai chọn field | **Tài liệu** chọn: service tự quét mọi cặp "nhãn: giá trị" có sẵn trên giấy. | **Bạn** chọn: truyền tên field muốn lấy, vd `["ContractNumber", "SignDate"]`. |
+| Tên key trả về | Đúng chữ in trên giấy (`"Ngày sinh:"`, `"DOB"`…), nên mỗi form một kiểu và code phải xử lý nhiều tên. | Đúng tên bạn đặt (`DateOfBirth`), ổn định dù form ghi kiểu gì. |
+| Tài liệu không ghi nhãn | Không bắt được. | Vẫn có thể tìm ra, vì service đoán theo ý nghĩa. |
+| Chi phí | Miễn phí. | Tính tiền riêng. |
+| Hợp với | Form lạ, chưa biết có gì, muốn "quét hết xem sao" (thay `prebuilt-document`). | Biết rõ cần vài field cụ thể mà không có prebuilt nào hợp và không muốn train. |
+
+**Layout không bắt buộc đi kèm add-on nào.** Chạy layout **một mình** là cách dùng phổ biến nhất: RAG (output markdown), trích bảng, checkbox, toạ độ. Chỉ bật thêm khi **cần field**:
+- Form lạ, chấp nhận key lộn xộn → `keyValuePairs`.
+- Biết rõ cần vài field → `queryFields`.
+- Có prebuilt hợp (invoice, receipt, idDocument) → dùng prebuilt đó, bỏ layout.
+- Cần nhiều field, form cố định, có mẫu để train → custom model (DI) hoặc custom analyzer (CU).
+
+Mẹo đề: "cặp key-value chung / thay `prebuilt-document`" → layout + `keyValuePairs`. "Vài field cụ thể, không prebuilt, không train" → layout + `queryFields`. "Bảng / cấu trúc / RAG / markdown" → layout một mình.
+
 ### 5.3 DI — output: text vs markdown (và PDF/figures)
 
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
