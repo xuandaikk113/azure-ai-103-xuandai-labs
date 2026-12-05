@@ -68,6 +68,10 @@ agent = Agent(client=cc, context_providers=[memory],
 - Stateless: luôn giữ **system message** khi trim; chỉ cắt các lượt user/assistant cũ.
 - Bỏ `previous_response_id`/`conversation` = model mất trí nhớ lượt trước (lỗi logic, không phải lỗi quyền).
 
+### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+
+- **Bộ nhớ dài hạn phải "scalable" và "semantic".** Đề nói agent cần nhớ qua rất nhiều phiên, nhồi cả lịch sử thì vượt context window. Đáp án dễ nhầm là "định kỳ tóm tắt thành một đoạn văn bản rồi chèn đầu mỗi phiên". Sai, vì đoạn tóm tắt đó vẫn **dài dần theo thời gian** và cuối cùng vẫn vượt context. Đáp án đúng là **lưu tóm tắt các lần trao đổi vào vector index, mỗi phiên chỉ lấy top-K đoạn liên quan nhất**. Như vậy phần chèn vào prompt luôn có kích thước cố định, dù lịch sử dài bao nhiêu. Lấy toàn bộ lịch sử thô từ SQL thì tốn token; tăng context window chỉ đẩy vấn đề ra xa hơn và đắt hơn.
+
 Chương: [◀ 03](../03_build_and_deploy_agents/_REVIEW.md) [05 ▶](../05_multi_agent_orchestration_patterns/_REVIEW.md)
 
 > Tài liệu ôn tập — không phải nguồn chính thức; luôn đối chiếu Microsoft Learn 2026 (API conversation/memory đổi thường xuyên).

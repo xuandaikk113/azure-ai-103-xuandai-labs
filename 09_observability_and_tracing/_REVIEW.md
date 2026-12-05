@@ -58,6 +58,18 @@ groundedness(query=q, response=r, context=c)
 - **APPLICATIONINSIGHTS_CONNECTION_STRING** chỉ cần khi app tự gửi trace mà không lấy chuỗi từ project.
 - Tracing dùng chuẩn mở **OpenTelemetry** (không phải logging tự chế) → tương thích công cụ APM khác.
 
+### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+
+- **Chậm ở span nào thì sửa ở đó.** Đề cho P95 latency tăng vọt thỉnh thoảng; trace cho thấy bước vector search thường 200 ms nhưng có lúc 3 giây. Đáp án dễ nhầm là "model provider bị outage". Sai, vì outage làm call **lỗi**, không làm call **chậm**, và chỗ chậm cũng không phải bước gọi model. Đáp án đúng là **xem lại scale của AI Search (replica và partition)**. Số chiều vector làm chậm **đều đặn** chứ không chậm **thỉnh thoảng**; throttling ở model thì làm chậm bước LLM chứ không phải bước search.
+- **Chứng minh với cơ quan quản lý là model không phân biệt giới tính, dù model không nhận giới tính làm input.** Đáp án đúng là **demographic parity trên output của model**: so tỉ lệ được duyệt giữa các nhóm, nhờ vậy lộ ra biến proxy (vd mã bưu chính tương quan với giới tính). Đáp án dễ nhầm là equalized odds, nhưng nó so tỉ lệ **lỗi** (TPR/FPR) và cần nhãn đúng. Individual fairness chỉ so từng cặp người giống nhau, không chứng minh được ở cấp nhóm. Kiểm tra dữ liệu train cân bằng cũng không chứng minh được hành vi của model.
+- **Chính sách bắt buộc mọi câu trả lời phải có confidence score, mà model không tự sinh ra.** Đáp án đúng là **dùng một model nhỏ riêng làm evaluator, chấm điểm sau khi sinh** (giống cách `RelevanceEvaluator` / `GroundednessEvaluator` ở lab 06 trả về con số). Nhờ model tự nói "tôi chắc chắn" thì không ra con số ổn định. Điểm của Content Safety đo mức **độc hại**, không đo câu trả lời **đúng hay sai**. Cho người dùng chấm thì điểm có sau khi đã trả lời, không đi kèm câu trả lời.
+
+| Thước đo fairness | Đo cái gì | Khi nào chọn |
+|---|---|---|
+| **Demographic parity** | Tỉ lệ kết quả (vd được duyệt) có bằng nhau giữa các nhóm không. | Cơ quan quản lý hỏi về disparate impact, hoặc nghi có biến proxy. |
+| **Equalized odds** | Tỉ lệ đúng/sai (TPR, FPR) có bằng nhau giữa các nhóm không. | Quan tâm lỗi của model có công bằng không, và có sẵn nhãn đúng. |
+| **Individual fairness** | Hai người giống nhau có nhận điểm giống nhau không. | Kiểm tra tính nhất quán theo từng người, không phải theo nhóm. |
+
 Chương: [◀ 08](../08_information_extraction/_REVIEW.md)
 
 > Tài liệu ôn tập — không phải nguồn chính thức; luôn đối chiếu Microsoft Learn 2026 (API evaluation/monitoring còn đổi).

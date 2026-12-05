@@ -62,6 +62,9 @@ credential = ClientSecretCredential(tenant_id, client_id, client_secret)
 | System-assigned vs User-assigned MI | System: gắn 1 tài nguyên, xoá theo tài nguyên. User: độc lập, chia sẻ nhiều tài nguyên. |
 | Control plane vs Data plane | Tạo deployment = control (actions). Gọi model = data (dataActions). Có quyền control chưa chắc gọi được inference. |
 | *Azure AI Developer* vs *Foundry User* | Với Foundry project mới dùng **Foundry User**; đừng chọn Azure AI Developer (chỉ cho Azure ML workspace / hub đời cũ). Cũng tránh role *Cognitive Services …* cho Foundry, trừ *Usages Reader*. |
+| *Owner/Contributor* vs *Foundry Owner* | Owner và Contributor chung chung **có kèm quyền đọc Cost Management** (xem billing) ở scope được gán. Foundry Owner cho build + deploy model trong Foundry mà **không** kèm quyền xem billing. |
+| Private Endpoint vs Service Endpoint vs IP firewall vs RBAC | **Private Endpoint** cho dịch vụ một IP riêng trong VNet; kết hợp tắt public access thì chỉ VNet vào được. **Service Endpoint** là cách cũ, không có IP riêng, không phải cách được khuyên dùng cho Foundry. **IP firewall** chỉ lọc IP nhưng endpoint vẫn public. **RBAC** là phân quyền (ai được làm gì), hoàn toàn **không chặn mạng**. |
+| Conditional Access vs APIM vs Entra External ID | **Entra ID Conditional Access** xét thiết bị, vị trí, rủi ro đăng nhập **trước khi cấp token**. APIM chỉ kiểm tra token đã có, không tự biết thiết bị. Entra External ID dành cho khách hàng/đối tác, không có tín hiệu thiết bị công ty. |
 
 ## 5. Exam tips & bẫy
 
@@ -71,6 +74,13 @@ credential = ClientSecretCredential(tenant_id, client_id, client_secret)
 - Gặp lỗi **401/403 khi keyless** → thiếu **data-plane role** đúng cho principal, không phải lỗi code.
 - Chọn **scope thấp nhất đủ dùng** (resource > resource group > subscription) — least privilege.
 - `PrincipalNotFound` khi tạo role assignment trên principal mới → set `principal_type` (chờ nhân bản Entra).
+
+### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+
+- **Câu hỏi về mạng thì đáp án phải là control mạng.** Đề yêu cầu Foundry chỉ truy cập được từ một VNet, tắt hết public. Đáp án dễ nhầm là "tắt public access + gán role Cognitive Services OpenAI User cho managed identity", vì nghe rất an toàn. Đáp án đúng là **tắt public access + tạo Private Endpoint trong VNet + Private DNS zone của Foundry**. Lý do: role chỉ quyết định ai được làm gì, không tạo đường mạng nào cho app trong VNet đi vào.
+- **Dev cần deploy model nhưng không được xem billing.** Đáp án dễ nhầm là Contributor, vì Contributor tạo được tài nguyên. Đáp án đúng là **Foundry Owner**. Lý do: Owner và Contributor chung chung có kèm quyền đọc Cost Management; Foundry Owner có quyền build và quản lý model mà không kèm quyền đó. Reader thì không deploy được gì.
+- **Chặn theo loại thiết bị gọi AI endpoint.** Đáp án đúng là **Microsoft Entra ID Conditional Access**, vì nó xét trạng thái thiết bị trước khi cấp token. APIM có thể kiểm tra token nhưng phải dựa vào Conditional Access mới biết thiết bị; Defender for Cloud Apps chỉ giám sát phiên SaaS.
+- **Finance muốn xem chi phí theo từng Foundry project, không làm export riêng.** Đáp án dễ nhầm là "mỗi project một resource group với billing account riêng". Sai, vì billing account ở cấp subscription, không gắn được vào resource group. Đáp án đúng là **gắn cost allocation tag ở cấp Foundry project** rồi xem theo tag trong Cost Management. Tách mỗi project một subscription thì chạy được nhưng quá nặng tay.
 
 Chương: [01 ▶](../01_foundry_setup_and_deployments/_REVIEW.md)
 

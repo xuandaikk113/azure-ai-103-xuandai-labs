@@ -52,6 +52,9 @@ for item in result.categories_analysis:  # severity 0/2/4/6 theo 4 category
 | Content Safety (SDK riêng) vs Content Filter / RAI policy | Content Safety = API phân tích text/ảnh độc lập. RAI policy = bộ lọc gắn vào **deployment** Azure OpenAI (chặn tự động). Override bằng code: `mgmt.rai_policies.create_or_update(...)` với `RaiPolicyContentFilter(severity_threshold=Low/Medium/High, source=Prompt/Completion)`, rồi gắn qua `deployment.properties.rai_policy_name` (xem lab 01/05). |
 | Fine-tune vs RAG vs Prompt engineering | Fine-tune: đổi trọng số (cần JSONL, tốn hosting). RAG: thêm tri thức lúc chạy. Prompt: chỉ đổi chỉ dẫn. Đề hỏi "thêm kiến thức mới thường xuyên" → RAG, không fine-tune. |
 | PTU vs Standard | PTU = capacity reserved, latency ổn định. Standard = per-token, co giãn theo quota. |
+| Streaming Default vs Asynchronous Filter | **Default**: gom (buffer) từng đoạn output, lọc an toàn xong mới gửi, nên chậm hơn một chút. **Asynchronous Filter**: token gửi ngay, không buffer, việc lọc chạy nền; tín hiệu kiểm duyệt đến trong khoảng **1.000 ký tự đầu**. Chọn bằng `mode` của RAI policy. |
+| Foundry resource vs Foundry project | **Resource** là ranh giới quản trị cấp trên: giữ model deployment, policy bảo mật, network, connection **dùng chung**. **Project** là tài nguyên con để tách phần phát triển; với **standard agent setup** mỗi project mang storage riêng (BYO storage), nên file, hội thoại, log của agent tách riêng theo project. |
+| Traffic split AML vs Foundry | Managed online endpoint của **Azure Machine Learning** có sẵn chia traffic theo % giữa các deployment. Model deployment của **Foundry** (kiểu Azure OpenAI) **không có** tính năng này; muốn chia % phải đặt **APIM AI gateway** phía trước. |
 
 ## 5. Exam tips & bẫy
 
@@ -62,6 +65,13 @@ for item in result.categories_analysis:  # severity 0/2/4/6 theo 4 category
 - Đề nói **"không hard-code secret"** → keyless `DefaultAzureCredential` + role data-plane.
 - Content Safety: nội dung **severity 0 (safe) không bao giờ bị chặn**, chỉ được annotate. Prompt Shields chống jailbreak (khác 4 category).
 - `azure-ai-inference` đã **retire 2026-08-26** → dùng OpenAI SDK /v1. Đề nhắc ChatCompletionsClient = dấu hiệu đáp án cũ.
+
+### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+
+- **Streaming từng token mà vẫn cần Content Safety.** Đáp án sai hay gặp: chấm cả câu trả lời sau khi stream xong (mất ý nghĩa an toàn), hoặc chấm từng token trước khi gửi (lại chậm như không stream). Đáp án đúng là **Asynchronous Filter streaming mode**: token đi ngay, lọc chạy nền, tín hiệu kiểm duyệt có trong khoảng 1.000 ký tự đầu.
+- **Ba project dùng chung một deployment PTU, project A chiếm hết.** Đề muốn mỗi project có mức tối thiểu được bảo đảm. Đáp án dễ nhầm là tăng PTU của deployment chung, nhưng Foundry không tự chia đều cho các project. Đáp án đúng là **mỗi project một deployment PTU riêng**, vì PTU gắn với **deployment**. Azure Policy hay lời dặn "tiết kiệm token" trong system prompt đều không giới hạn được throughput.
+- **Canary: đưa model fine-tuned mới vào 5% traffic thật.** Đáp án dễ nhầm là "traffic split giữa 2 deployment trên cùng endpoint Foundry"; đó là tính năng của AML online endpoint, Foundry không có. Đáp án đúng là **APIM làm AI gateway với weighted backend pool** trỏ vào 2 deployment. Traffic Manager và Front Door dùng để chia theo vùng hoặc theo bản, không dành cho canary theo % trên cùng resource.
+- **Hai dự án dùng chung tenant, model, yêu cầu tuân thủ, nhưng cần storage và log riêng.** Đáp án đúng là **một Foundry resource, hai project**, mỗi project dùng **standard agent setup** với storage riêng, log chẩn đoán đẩy riêng theo project. Tạo hai Foundry resource thì phải lặp lại deployment và cấu hình tuân thủ. Gom chung một project rồi đặt tên phân biệt thì không tách được storage và log.
 
 ## 6. Connections & quyền: "địa chỉ nhà + chìa khoá"
 

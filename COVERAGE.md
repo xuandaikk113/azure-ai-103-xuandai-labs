@@ -16,13 +16,13 @@ Mục đích: biết mỗi kỹ năng thi được phủ bởi file nào, và **
 | Chọn memory/tool/knowledge cho agent | ✅ `03/*`, `04/05` |
 | Thiết kế hạ tầng, deployment options, cấu hình deployment | ✅ `01/02`, `01/03`, `01/04` |
 | Tích hợp CI/CD cho Foundry project | ✅ `.github/workflows/deploy-foundry.yml` + `foundations §6` |
-| Quota, scaling, rate limit, cost | 🟡 `01/02` |
+| Quota, scaling, rate limit, cost | 🟡 `01/02` + bẫy PTU-theo-deployment, cost tag, AI Search replica/partition trong `00`/`01`/`06` `_REVIEW.md` (chưa có lab) |
 | Monitor performance, drift, safety, grounding | 🟡 `09/02` (safety, dashboard), `09/06` (grounding offline); chưa có drift |
 | Monitor ingestion/search index health | 🟡 `06/03` |
 | Security: managed identity, keyless, RBAC | ✅ `01/01`, `00/02` + `foundations §2-3` (Web UI + code) |
-| Security: private networking | 🟡 `azure_foundations.html §4` (kiến thức + diagram) |
+| Security: private networking | 🟡 `azure_foundations.html §4` (kiến thức + diagram) + so sánh Private Endpoint / Service Endpoint / IP firewall / RBAC và Conditional Access trong `00/_REVIEW.md` (chưa có lab) |
 | Responsible AI: safety filter, guardrail, moderation | ✅ `01/05` |
-| Responsible AI: evaluators, safety evaluation | ✅ `01/05`, `09/02`, `09/06` |
+| Responsible AI: evaluators, safety evaluation | ✅ `01/05`, `09/02`, `09/06` · 🟡 fairness (demographic parity / equalized odds) chỉ có ghi chú trong `09/_REVIEW.md` |
 | Auditing: trace logging, provenance, approval workflow | 🟡 `09/01`, `09/03-05`, `03/02` (approval) |
 | Govern agent: oversight mode, tool-access control | 🟡 `03/02`, `03/04` |
 
@@ -93,12 +93,14 @@ Mục đích: biết mỗi kỹ năng thi được phủ bởi file nào, và **
 | Mục | Nhóm | Trạng thái |
 |-----|------|-----------|
 | CI/CD cho Foundry project | 1 | ✅ `.github/workflows/deploy-foundry.yml` + `foundations §6` |
-| Private networking / infra security | 1 | ✅ `azure_foundations.html §4` (kiến thức + diagram) |
+| Private networking / infra security | 1 | 🟡 `azure_foundations.html §4` + `00/_REVIEW.md` (chưa có lab code) |
 | Fundamentals (resource hierarchy, Entra) | 1 | ✅ `azure_foundations.html §1-2` |
 | RBAC Web UI + code | 1 | ✅ `foundations §3` + lab `00/02` |
 | Tạo blob storage (provisioning) | 1/5 | ✅ lab `00/01` + `foundations §5` |
 | Visual policy (watermark/symbol/brand) | 3 | 🟡 còn lại — gộp note vào `07/08` hoặc tách lab (bạn quyết) |
 | Alt-text/accessibility, visual QA, prompt-injection-in-image | 3 | 🟡 ở mức "note" trong `07/01`, `02/05` — nhấn mạnh khi viết |
+| Câu hỏi khó từ đề practice (18 câu, `review_questions/REVIEW_QUESTIONS.md`) | 1/2/RAG | ✅ đã thêm mục "Bẫy từ đề practice" + dòng tình huống vào `_REVIEW.md` của `00`, `01`, `04`, `06`, `07`, `09` (chỉ kiến thức, chưa có lab) |
+| Canary % traffic (APIM AI gateway), cost allocation tags, Conditional Access, fairness metrics | 1 | 🟡 chỉ ở mức ghi chú trong `_REVIEW.md`, chưa có lab |
 | Câu hỏi về giá trị option/tham số SDK (query type, Speech custom model, DI features, chunking…) | 3/4/5 + RAG | ✅ đợt 1: `06/advanced_labs`, `07/advanced_labs`, `08/advanced_labs` (README cheat sheet + lab option/combo) — 🟡 các chương khác chưa |
 
 > Nhận định: **5/5 nhóm kỹ năng đều có lab**; nhóm trọng số cao (1 và 2) phủ dày. Kiến thức hạ tầng
