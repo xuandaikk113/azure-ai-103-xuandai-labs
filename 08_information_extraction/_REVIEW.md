@@ -9,7 +9,7 @@
 - **Document Intelligence** (cũ: *Form Recognizer*, SDK `azure-ai-formrecognizer` → `azure-ai-documentintelligence`) = chỉ **tài liệu**. Gọi `begin_analyze_document(model_id, ...)`.
 - **Models DI:** `prebuilt-layout` (trang/đoạn/**bảng**/toạ độ) · `prebuilt-invoice`, `prebuilt-idDocument` (field chuẩn hoá + **confidence**) · **custom** (train model riêng theo mẫu form).
 - **Content Understanding** (mới, GA 2025) = **đa phương thức**: document/audio/video/image dùng **chung 1 API** `begin_analyze(analyzer_id, ...)`, chỉ đổi analyzer.
-- **CU analyzer:** prebuilt (vd `prebuilt-documentSearch`, `prebuilt-imageSearch`, `prebuilt-audioSearch`, `prebuilt-videoSearch`) hoặc **custom** với **schema field** tự định nghĩa (`begin_create_analyzer`).
+- **CU analyzer:** prebuilt (vd `prebuilt-documentSearch`, `prebuilt-imageSearch`, `prebuilt-audioSearch`, `prebuilt-videoSearch`) hoặc **custom** với **schema field** tự định nghĩa (`begin_create_analyzer`). ⚠ CU có **~92 prebuilt**, gồm cả bộ theo ngành **trùng tên với DI** (`invoice`, `receipt`, `idDocument`, `contract`, `tax.us.*`, `mortgage.us.*`…) + `callCenter` (xem 5.7).
 - **3 kiểu field trong CU schema:** **extract** (lấy giá trị có sẵn) · **generate** (model sinh/suy luận giá trị) · **classify** (phân loại).
 - Tất cả đều **long-running** (poller). CU trước khi có SDK phải gọi REST tay — nay dùng `azure-ai-contentunderstanding`.
 
@@ -76,7 +76,7 @@ client.delete_analyzer(analyzer_id="my-analyzer")              # dọn tài nguy
 
 | Cặp dễ nhầm | Phân biệt |
 |---|---|
-| Document Intelligence vs Content Understanding | DI = **chỉ document** (PDF/ảnh form). CU = **đa phương thức** (document + audio + video + image) chung 1 API. Đề có audio/video → CU, không phải DI. |
+| Document Intelligence vs Content Understanding | DI = **chỉ document** (PDF/ảnh form). CU = **đa phương thức** (document + audio + video + image) chung 1 API. Đề có audio/video → CU, không phải DI. ⚠ Prebuilt theo ngành (invoice, receipt, idDocument, tax…) thì **cả hai đều có**: DI chạy bằng model train sẵn (ổn định, không cần LLM); CU chạy bằng LLM + schema (dễ sửa field, cần model deployment). |
 | prebuilt-layout vs prebuilt-invoice/idDocument | Layout = cấu trúc chung (trang/đoạn/**bảng**/toạ độ), không field nghiệp vụ. prebuilt-invoice/idDocument = **field chuẩn hoá** cho loại tài liệu cụ thể + confidence. |
 | prebuilt vs custom model | prebuilt = dùng ngay (hoá đơn/ID/receipt...). Custom = **train** trên mẫu form riêng của bạn khi prebuilt không khớp. |
 | extract vs generate vs classify (CU) | extract = lấy giá trị có trong tài liệu. generate = model **suy luận/tóm tắt** ra giá trị mới. classify = gán **nhãn/loại**. |
@@ -197,6 +197,18 @@ Classifier nhận diện **loại** tài liệu, **không cần gán nhãn field
 
 Custom analyzer **chỉ** kế thừa từ 4 base; prebuilt dùng LLM nên cần map model → deployment ở cấp resource trước.
 
+**CU có ~92 prebuilt analyzer, chia 5 nhóm** (theo Microsoft Learn, 29/10/2026):
+
+| Nhóm | Số | Tên | Cần LLM? |
+|---|---|---|---|
+| Content extraction | 3 | `prebuilt-read`, `prebuilt-layout`, `prebuilt-digitalParse` | Không |
+| Base (để kế thừa) | 4 | `prebuilt-document` / `-image` / `-audio` / `-video` | (là nền) |
+| RAG | 4 | `prebuilt-documentSearch` / `-imageSearch` / `-audioSearch` / `-videoSearch` | Có |
+| Utility | 2 | `prebuilt-documentFieldSchema`, `prebuilt-documentFields` | |
+| Domain-specific | ~79 | Thuế Mỹ `tax.us.*` (54) · mua bán `invoice`, `receipt`, `purchaseOrder`… (8) · thế chấp `mortgage.us.*` (6) · tuỳ thân `idDocument`… (4) · tài chính `bankStatement.us`, `check.us`… · `payStub.us` · `contract` · `callCenter` | Có |
+
+⚠ **Không phải chỉ DI mới có prebuilt theo ngành.** Bộ domain-specific của CU gần như **trùng tên** với DI. Khác nhau ở engine: DI = model train sẵn (ổn định, rẻ, không cần LLM); CU = LLM đọc theo schema (sửa field bằng lời, cần model deployment, nên copy thành custom khi lên production). Thi chỉ cần nhớ 3 nhóm đầu + `invoice`, `receipt`, `idDocument`, `contract`, `callCenter`.
+
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
 | `ContentAnalyzer(base_analyzer_id="prebuilt-document")` → `begin_create_analyzer(analyzer_id=, resource=)` | Base: `prebuilt-document` / `-image` / `-audio` / `-video` | Nhóm dev muốn tạo analyzer riêng cho hoá đơn tiếng Việt, cho ảnh sản phẩm, cho cuộc gọi tổng đài hay cho video quảng cáo. | **Chỉ 4 base này** được kế thừa. Đặt base là một prebuilt khác (vd `prebuilt-invoice`) là sai. |
@@ -268,6 +280,7 @@ Mô tả category bằng lời; mỗi category có thể route sang một analyz
 - **CU custom chỉ kế thừa 4 base.** Đề gợi ý tạo custom analyzer với base là `prebuilt-invoice`. Sai: base chỉ được là `prebuilt-document`, `-image`, `-audio` hoặc `-video`. Muốn tuỳ biến invoice thì copy field schema của prebuilt vào analyzer có base `prebuilt-document`.
 - **Ba method của CU field schema.** `method=extract` cần `estimateSourceAndConfidence=true` và giá trị phải có nguyên văn trong tài liệu. `classify` luôn đi kèm `enum`. Khi phân loại và route, luôn có category `"other"`, nếu không nội dung lạ bị ép vào category sai.
 - **Đơn vị `contentRange` và giới hạn video.** Với document, `contentRange` tính theo **trang**; với audio/video tính theo **millisecond** — đề hay cho "0-5000" để bạn đoán là trang. Video chỉ có **1** content category, và **mặc định làm mờ khuôn mặt**.
+- **`prebuilt-invoice` không chỉ có ở DI.** Đề nhắc `prebuilt-invoice` / `prebuilt-receipt` / `prebuilt-idDocument` và bạn mặc định đó là DI. Cả DI lẫn CU đều có tên này. Nhìn tham số: `model_id` là DI, `analyzer_id` là CU. Đề nhắc LLM, model deployment hay sửa field bằng lời → CU; nhắc ổn định, rẻ, không cần LLM → DI.
 - **DI không xử lý audio/video.** Đề cho file ghi âm cuộc gọi hoặc video và đưa DI vào đáp án. DI chỉ xử lý **tài liệu** (PDF, ảnh, Office); audio/video phải dùng **CU**.
 - **CU prebuilt dùng LLM cần model deployment.** Đề báo `prebuilt-documentSearch` hay `prebuilt-invoice` của CU bị lỗi trên resource mới. Lý do thường là chưa map model → deployment (xem `get_defaults().model_deployments`). `prebuilt-read` / `prebuilt-layout` của CU thì không cần LLM nên vẫn chạy.
 - **Kết quả analyze không lưu mãi.** Kết quả DI lưu trên service **24 giờ**. Với dữ liệu nhạy cảm, đáp án đúng là chủ động xoá sớm bằng `delete_analyze_result` thay vì chờ hết hạn.
@@ -295,7 +308,7 @@ Mô tả category bằng lời; mỗi category có thể route sang một analyz
 | AI Search · Skillset | Đội search muốn mọi tài liệu mới được tự động OCR, tách cấu trúc và đưa vào index trong pipeline, không phải tự viết code gọi DI. | Dùng Azure AI Search **indexer + skillset** có **Document Layout skill** (dựa trên DI layout) hoặc **OCR skill**. Nếu cần RAG agentic thì dùng **Foundry IQ** (chạy trên Azure AI Search). | Skillset chạy tự động mỗi lần indexer chạy, nên không cần code riêng. Tự gọi DI rồi đẩy vào index chỉ cần khi muốn kiểm soát từng bước. |
 | Vision · OCR | Ứng dụng chỉ cần đọc chữ trên một ảnh đơn lẻ (vd biển hiệu, ảnh chụp ít chữ) và muốn nhận kết quả ngay bằng một lệnh gọi đồng bộ. | Dùng Azure AI **Vision** Image Analysis với feature **Read** (OCR). | Vision Read trả kết quả đồng bộ, hợp với ảnh lẻ. DI dùng lệnh gọi bất đồng bộ (poller), hợp với tài liệu nhiều trang. |
 
-**DI vs CU tóm gọn:** Document Intelligence (DI) chỉ xử lý tài liệu (PDF, ảnh, Office); muốn field riêng thì phải train bằng mẫu đã gán nhãn, và đổi lại kết quả rất ổn định, có confidence. Content Understanding (CU) xử lý được cả tài liệu, ảnh, audio và video; field được mô tả bằng lời và do LLM trích ra, nên không cần train, nhưng phải map model deployment cho resource trước.
+**DI vs CU tóm gọn:** Document Intelligence (DI) chỉ xử lý tài liệu (PDF, ảnh, Office); muốn field riêng thì phải train bằng mẫu đã gán nhãn, và đổi lại kết quả rất ổn định, có confidence. Content Understanding (CU) xử lý được cả tài liệu, ảnh, audio và video; field được mô tả bằng lời và do LLM trích ra, nên không cần train, nhưng phải map model deployment cho resource trước. Hai bên đều có prebuilt theo ngành trùng tên (invoice, receipt, idDocument, tax…); điểm khác là engine, không phải độ đa dạng.
 
 ## 8. Lab advanced nào học gì
 
