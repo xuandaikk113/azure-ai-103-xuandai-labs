@@ -63,6 +63,31 @@ for item in result.categories_analysis:  # severity 0/2/4/6 theo 4 category
 - Content Safety: nội dung **severity 0 (safe) không bao giờ bị chặn**, chỉ được annotate. Prompt Shields chống jailbreak (khác 4 category).
 - `azure-ai-inference` đã **retire 2026-08-26** → dùng OpenAI SDK /v1. Đề nhắc ChatCompletionsClient = dấu hiệu đáp án cũ.
 
+## 6. Connections & quyền: "địa chỉ nhà + chìa khoá"
+
+**Foundry resource là trung tâm.** Model deployment nằm sẵn bên trong, nên không cần connection. Mọi resource ngoài (Storage, AI Search, Cosmos DB, App Insights) thì nối bằng **connection tạo ở phía Foundry** (cấp resource thì mọi project dùng chung, cấp project thì chỉ project đó dùng).
+
+```
+  Foundry resource / project ──connection (địa chỉ)──► Storage / Search / Cosmos…
+                │                                            ▲
+                └──── managed identity ──── cần ROLE (chìa) ─┘  ← cấp ở IAM của resource ĐÍCH
+```
+
+**Mẹo nhớ:** connection = **địa chỉ nhà**, role = **chìa khoá cửa**. Có địa chỉ mà thiếu chìa thì đứng ngoài cửa (**403**). Có chìa mà thiếu địa chỉ thì không biết đi đâu. **Cần cả hai.**
+
+| | Tạo connection (ở Foundry) | Cấp quyền (ở resource đích → IAM) |
+|---|---|---|
+| Câu hỏi | "Đi **tới đâu**?" | "**Ai** được vào?" |
+| Dropdown liệt kê | Resource đích đúng loại, trong subscription **bạn** xem được. Tenant/sub khác thì nhập tay. | Các **identity** đã bật managed identity (Foundry, VM, Function…), lọc theo loại. **Không** phải "resource cha". |
+| Có kiểm tra không? | **Không** kiểm tra quyền: chọn được ≠ dùng được. | **Không** kiểm tra hợp lý: role nào gán cho ai cũng được. |
+| Key vs keyless | Key: portal tự lấy hoặc bạn paste vào form. Keyless (Entra ID): chỉ cần endpoint. | Chỉ cần khi keyless. Dùng key thì bỏ qua bước này. |
+
+**Cấp role keyless (portal):** mở resource **đích** → *Access control (IAM)* → *+ Add* → *Add role assignment* → tab Role chọn role data-plane (vd *Storage Blob Data Contributor*) → tab Members chọn *Managed identity* → *Select members* → chọn Foundry project/resource → *Review + assign* → **chờ 5–10 phút** rồi mới test.
+
+**Ai gọi, người đó cần role:** code → Foundry → đích thì **MI của Foundry** cần role trên đích. Code gọi thẳng đích bằng `DefaultAzureCredential()` thì **tài khoản của bạn** cần role (lỗi 403 hay gặp khi chạy local).
+
+⚠ Bẫy: (1) không thấy Foundry trong dropdown IAM → chưa bật **managed identity** (Foundry → *Identity* → System assigned = On). (2) Gán *Owner*/*Contributor* vẫn 403 khi đọc data → đó là role **control plane**; phải dùng role **data-plane** (`... Data Reader/Contributor`).
+
 Chương: [◀ 00](../00_azure_foundations/_REVIEW.md) [02 ▶](../02_genai_chat_alternatives/_REVIEW.md)
 
 > Tài liệu ôn tập — không phải nguồn chính thức; luôn đối chiếu Microsoft Learn 2026 (SKU/giá đổi thường xuyên).
