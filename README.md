@@ -20,6 +20,7 @@ python _smoke_check.py                     # nghiệm thu: biên dịch mọi la
 - **`COVERAGE.md`** — bản đồ lab ↔ 5 nhóm kỹ năng thi (skills measured) + gap còn lại.
 - **`GLOSSARY.html`** — tra 130 thuật ngữ (có ô search live) · **`MINDMAP.html`** — sơ đồ quan hệ hệ sinh thái.
 - **`ENDPOINTS.md`** — bảng tra endpoint/URL/token-scope theo dịch vụ (portal, resource endpoint, scope keyless, SDK).
+- **`ERROR_CODES.md`** — bảng mã lỗi (HTTP 4xx/5xx, `error.code`, trạng thái run agent) + giải thích dễ hiểu + cách xử lý.
 - **`MSLEARN_SEARCH.md`** — cách tra Microsoft Learn khi thi: luật phòng thi, từ khóa đã thử, tên cũ → tên mới.
 - Hướng dẫn làm tay trên Portal nằm trong comment **cuối file `.py`**: tìm `HƯỚNG DẪN PORTAL`. Lab cần storage account / container / queue: tìm `HƯỚNG DẪN STORAGE`.
 - Mỗi chương có **`_REVIEW.md`** — 1 chỗ ôn duy nhất: tóm tắt, cú pháp cần nhớ, **chỗ dễ nhầm với service khác**, exam tips/bẫy (00 + bảng built-in roles, 01 + bảng SKU/Deployment Types). Chương 06–08 có thêm phần option của `advanced_labs/`.

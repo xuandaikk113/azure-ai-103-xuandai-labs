@@ -84,8 +84,9 @@ flowchart TD
 flowchart LR
   APP["Ứng dụng / lab .py"] --> DAC["DefaultAzureCredential"]
   DAC -->|"1. biến môi trường"| ENV["EnvironmentCredential"]
-  DAC -->|"2. identity gắn VM/App"| MI["ManagedIdentityCredential"]
-  DAC -->|"3. đã az login"| CLI["AzureCliCredential"]
+  DAC -->|"2. pod AKS (federated)"| WI["WorkloadIdentityCredential"]
+  DAC -->|"3. identity gắn VM/App"| MI["ManagedIdentityCredential"]
+  DAC -->|"… sau đó: đã az login"| CLI["AzureCliCredential"]
   DAC --> TOK["Lấy access token (Entra ID)"]
   TOK --> SVC["Dịch vụ Azure<br/>kiểm tra RBAC rồi cho phép"]
   </div>

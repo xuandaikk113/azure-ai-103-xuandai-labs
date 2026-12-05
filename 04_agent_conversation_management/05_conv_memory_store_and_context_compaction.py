@@ -36,7 +36,7 @@ from agent_framework import (
 from agent_framework.openai import OpenAIChatClient   # client Agent Framework trỏ Azure OpenAI /v1
 
 MEMORY_DIR = os.path.join("assets", "output", "agent_memory")   # nơi lưu memory
-SESSION_ID = "user-dai"
+USER_ID = "user-dai"                                            # scope của memory: theo người dùng
 
 
 def require_env(*names: str) -> dict:
@@ -63,8 +63,15 @@ async def main() -> None:
     )
 
     # Bộ nhớ dài hạn: provider tự trích fact từ hội thoại và recall ở phiên sau.
-    memory = FileMemoryProvider(store=FileSystemAgentFileStore(MEMORY_DIR), source_id="user_memory")
+    # scope = "ngăn kéo" chứa memory. Đặt theo USER (không theo session) thì phiên khác vẫn nhớ.
+    # Bỏ scope -> mặc định lấy session_id -> mỗi phiên một ngăn, phiên mới KHÔNG nhớ gì.
+    # Thực tế: lấy scope từ danh tính đã xác thực ở server, KHÔNG lấy từ giá trị client gửi lên.
+    memory = FileMemoryProvider(
+        store=FileSystemAgentFileStore(MEMORY_DIR), source_id="user_memory", scope=USER_ID,
+    )
     # Nén ngữ cảnh: khi hội thoại vượt ngưỡng cửa sổ, framework tự nén (không cần tóm tắt tay).
+    # ⚠ Compaction CHỈ chạy khi lịch sử nằm ở phía CLIENT. OpenAIChatClient (Responses API) mặc định
+    #   store=True -> server giữ lịch sử -> compaction không có gì để nén. Vì vậy đặt store=False bên dưới.
     compaction = ContextWindowCompactionStrategy(max_context_window_tokens=8000, max_output_tokens=1000)
 
     agent = Agent(
@@ -73,15 +80,15 @@ async def main() -> None:
         instructions="Bạn là trợ lý tiếng Việt, ghi nhớ sở thích người dùng để cá nhân hoá.",
         context_providers=[memory],
         compaction_strategy=compaction,
+        default_options={"store": False},   # lịch sử do framework giữ (tự thêm InMemoryHistoryProvider)
     )
 
     # 1) Người dùng nêu sở thích -> memory TỰ ghi nhớ (không cần save_memory tay).
-    session = AgentSession(session_id=SESSION_ID)
-    first = await agent.run("Tôi thích uống trà sen.", session=session)
+    first = await agent.run("Tôi thích uống trà sen.", session=AgentSession(session_id="session-1"))
     print("Phiên 1:", first.text)
 
-    # 2) Phiên sau -> memory TỰ recall sở thích để gợi ý cá nhân hoá.
-    later = await agent.run("Gợi ý cho tôi 1 món đồ uống.", session=AgentSession(session_id=SESSION_ID))
+    # 2) Phiên KHÁC (session_id khác) -> memory vẫn recall vì cùng scope = USER_ID.
+    later = await agent.run("Gợi ý cho tôi 1 món đồ uống.", session=AgentSession(session_id="session-2"))
     print("Gợi ý cá nhân hoá:", later.text)
     # Context compaction đã bật ở trên: hội thoại dài sẽ tự được nén, giữ ý chính, giảm token.
 

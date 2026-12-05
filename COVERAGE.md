@@ -17,8 +17,8 @@ Mục đích: biết mỗi kỹ năng thi được phủ bởi file nào, và **
 | Thiết kế hạ tầng, deployment options, cấu hình deployment | ✅ `01/02`, `01/03`, `01/04` |
 | Tích hợp CI/CD cho Foundry project | ✅ `.github/workflows/deploy-foundry.yml` + `foundations §6` |
 | Quota, scaling, rate limit, cost | 🟡 `01/02` + bẫy PTU-theo-deployment, cost tag, AI Search replica/partition trong `00`/`01`/`06` `_REVIEW.md` (chưa có lab) |
-| Monitor performance, drift, safety, grounding | 🟡 `09/02` (safety, dashboard), `09/06` (grounding offline); chưa có drift |
-| Monitor ingestion/search index health | 🟡 `06/03` |
+| Monitor performance, drift, safety, grounding | 🟡 `09/02` (safety, dashboard), `09/06` (grounding offline); drift (scheduled eval), safety metric, alert chỉ có kiến thức trong `09/_REVIEW.md` §5.5–5.6 |
+| Monitor ingestion/search index health | 🟡 `06/03` + metric AI Search / trạng thái indexer trong `09/_REVIEW.md` §5.7 |
 | Security: managed identity, keyless, RBAC | ✅ `01/01`, `00/02` + `foundations §2-3` (Web UI + code) |
 | Security: private networking | 🟡 `azure_foundations.html §4` (kiến thức + diagram) + so sánh Private Endpoint / Service Endpoint / IP firewall / RBAC và Conditional Access trong `00/_REVIEW.md` (chưa có lab) |
 | Responsible AI: safety filter, guardrail, moderation | ✅ `01/05` |
@@ -37,7 +37,7 @@ Mục đích: biết mỗi kỹ năng thi được phủ bởi file nào, và **
 | Publish agent lên Teams/M365, ghim version, mở A2A (bổ sung, không phải dòng trong study guide) | ✅ `03/15-18` |
 | Agent: role/goal/conversation/tool schema | ✅ `03/01-02`, `04/*` |
 | Agent: retrieval + function-calling + memory | ✅ `03/02`, `06/05`, `04/05` |
-| Agent tools: API, knowledge, search, content understanding, custom fn | ✅ `03/02-04`, `03/07-14`, `06/05` |
+| Agent tools: API, knowledge, search, content understanding, custom fn | ✅ `03/02-04`, `03/07-14`, `06/05` · danh mục tool, auth (agent identity, OAuth passthrough), standard/VNet setup, guardrail agent: kiến thức trong `03/_REVIEW.md` |
 | Multi-agent orchestration | ✅ `05/01-05`, `03/12-14` (A2A) |
 | Autonomous/semi-auto workflow + approval | ✅ `03/02`, `05/*` |
 | Monitor agent, evaluate behavior, error analysis | ✅ `09/01-06` |

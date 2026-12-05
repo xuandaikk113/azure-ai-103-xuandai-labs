@@ -108,19 +108,21 @@ def main() -> None:
                 ),
             )
             try:
-                # 3) Hỏi câu cần tính toán (code interpreter)
-                calculation_response = openai_client.responses.create(
-                    extra_body={"agent_reference": {"name": agent.name, "type": "agent_reference"}},
-                    input="Tính tổng 123 + 456 rồi nhân 2.",
-                )
-                print("Tính toán:", calculation_response.output_text)
+                # Client gắn sẵn vào endpoint của agent: gọi responses là gọi agent,
+                # không cần extra_body={"agent_reference": ...} như cách cũ.
+                # (openai_client ở trên không gắn agent, chỉ dùng để quản lý vector store.)
+                with project.get_openai_client(agent_name=agent.name) as agent_client:
+                    # 3) Hỏi câu cần tính toán (code interpreter)
+                    calculation_response = agent_client.responses.create(
+                        input="Tính tổng 123 + 456 rồi nhân 2.",
+                    )
+                    print("Tính toán:", calculation_response.output_text)
 
-                # 4) Hỏi câu cần tra file (file search)
-                document_response = openai_client.responses.create(
-                    extra_body={"agent_reference": {"name": agent.name, "type": "agent_reference"}},
-                    input="Tóm tắt thông tin sản phẩm trong tài liệu.",
-                )
-                print("Tra tài liệu:", document_response.output_text)
+                    # 4) Hỏi câu cần tra file (file search)
+                    document_response = agent_client.responses.create(
+                        input="Tóm tắt thông tin sản phẩm trong tài liệu.",
+                    )
+                    print("Tra tài liệu:", document_response.output_text)
             finally:
                 project.agents.delete_version(agent_name=agent.name, agent_version=agent.version, force=True)
         finally:

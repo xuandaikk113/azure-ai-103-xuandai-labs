@@ -59,11 +59,15 @@ async def main() -> None:
             credential=credential,
         )
         # Gắn FileHistoryProvider -> agent TỰ lưu message ra file theo session_id (load_messages=True).
+        # store=False: FoundryChatClient (Responses API) mặc định để SERVER giữ lịch sử. Lab này học kiểu
+        # CLIENT giữ lịch sử (ra file), nên tắt lưu phía server để không giữ 2 nơi cùng lúc.
+        # (Muốn server giữ thì làm ngược lại: bỏ FileHistoryProvider, dùng conversation — lab 04/02.)
         agent = Agent(
             client=chat_client,
             name="ai103-persist-agent",
             instructions="Bạn là trợ lý tiếng Việt, nhớ ngữ cảnh đã trao đổi.",
             context_providers=[FileHistoryProvider(HISTORY_DIR)],
+            default_options={"store": False},
         )
 
         # ── Phiên 1: hỏi — framework TỰ lưu lịch sử (không cần serialize tay) ──

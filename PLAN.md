@@ -211,9 +211,9 @@
 ### `05_agent_framework_local_and_foundry_client.py`
 
 - **Mục tiêu:** Dựng agent bằng **Microsoft Agent Framework** với `FoundryChatClient` và client local/OpenAI.
-- **SDK:** `agent-framework-core` + `agent-framework-foundry` (`ChatAgent`, `FoundryChatClient`). *Tiền nhiệm:* **Semantic Kernel** + **AutoGen** hợp nhất thành Agent Framework.
+- **SDK:** `agent-framework-core` + `agent-framework-foundry` (`Agent`, `FoundryChatClient`; tên cũ `ChatAgent`). *Tiền nhiệm:* **Semantic Kernel** + **AutoGen** hợp nhất thành Agent Framework.
 - **ENV:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL` (hoặc OpenAI creds).
-- **Các bước:** (1) tạo `ChatAgent(chat_client=FoundryChatClient(...), instructions=...)`. (2) `agent.run("...")`. (3) đổi sang client local/OpenAI để thấy cùng API.
+- **Các bước:** (1) tạo `Agent(client=FoundryChatClient(...), instructions=...)`. (2) `agent.run("...")`. (3) đổi sang client local/OpenAI để thấy cùng API.
 - **Thi nhớ:** Agent Framework là lớp code-first; chạy nhiều provider chung 1 API.
 
 ### `06_deploy_hosted_agent_responses_host_server.py`
@@ -364,8 +364,8 @@
 
 ## 05 · multi_agent_orchestration_patterns
 
-> Dùng **Microsoft Agent Framework** (`agent-framework-core`: `ChatAgent` + `WorkflowBuilder`). *Tiền nhiệm:* AutoGen (orchestration) + Semantic Kernel (workflow) → hợp nhất.
-> **ENV chung cả nhóm:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL` (hoặc OpenAI creds). Mỗi file tạo vài `ChatAgent` rồi ghép theo pattern.
+> Dùng **Microsoft Agent Framework** (`agent-framework-core`: `Agent` + `WorkflowBuilder`). *Tiền nhiệm:* AutoGen (orchestration) + Semantic Kernel (workflow) → hợp nhất.
+> **ENV chung cả nhóm:** `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL` (hoặc OpenAI creds). Mỗi file tạo vài `Agent` rồi ghép theo pattern.
 
 ### `01_orch_sequential_pipeline_workflow.py`
 
@@ -391,14 +391,14 @@
 ### `04_orch_supervisor_as_tool_pattern.py`
 
 - **Mục tiêu:** Supervisor gọi agent con như **tool** qua `.as_tool()`.
-- **SDK/construct:** `agent.as_tool()` biến agent con thành tool của supervisor `ChatAgent`.
+- **SDK/construct:** `agent.as_tool()` biến agent con thành tool của supervisor `Agent`.
 - **Các bước:** (1) bọc agent con thành tool. (2) supervisor quyết định gọi tool nào. (3) tổng hợp.
 - **Thi nhớ:** "agent-as-tool" cho supervisor kiểm soát tập trung.
 
 ### `05_orch_group_chat_reflection_loop.py`
 
 - **Mục tiêu:** Group chat / vòng phản biện Generator ↔ Critic tới khi đạt tiêu chí.
-- **SDK/construct:** workflow vòng lặp (edge quay lại) hoặc group-chat pattern giữa 2 `ChatAgent`.
+- **SDK/construct:** workflow vòng lặp (edge quay lại) hoặc group-chat pattern giữa 2 `Agent`.
 - **Các bước:** (1) generator tạo bản nháp. (2) critic chấm/góp ý. (3) lặp tới khi đạt hoặc hết vòng.
 - **Thi nhớ:** reflection nâng chất lượng; cần điều kiện dừng.
 

@@ -100,7 +100,8 @@ if __name__ == "__main__":
 #
 # Chuẩn bị:
 #   - Có 1 Foundry project (chưa có: ai.azure.com → Create project).
-#   - Quyền Azure AI Developer (hoặc Owner/Contributor) trên resource.
+#   - Quyền tạo deployment trên Foundry resource: Foundry Account Owner hoặc Foundry Owner
+#     (Owner/Contributor chung cũng tạo được). KHÔNG dùng Azure AI Developer (role đó chỉ cho hub/AML).
 #   - Còn quota cho model ở region muốn deploy.
 #
 # Luồng tổng quan (modern):

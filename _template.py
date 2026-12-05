@@ -27,7 +27,8 @@ from dotenv import load_dotenv
 
 # ── xác thực Azure (keyless / Entra ID) ─────────────────────────
 # azure-identity: DefaultAzureCredential tự thử chuỗi credential
-# EnvironmentCredential -> ManagedIdentity -> AzureCliCredential ...
+# Environment -> WorkloadIdentity -> ManagedIdentity -> ... -> AzureCli -> ...
+# (Production trên Azure: Microsoft khuyên thay bằng ManagedIdentityCredential cho rõ ràng.)
 # (Tiền nhiệm: trước đây hay hard-code API key — nay ưu tiên keyless.)
 from azure.identity import DefaultAzureCredential
 
