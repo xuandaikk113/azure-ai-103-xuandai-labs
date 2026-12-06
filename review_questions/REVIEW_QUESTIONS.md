@@ -16,13 +16,13 @@
 | Đợt | Ngày | Nguồn | Số câu | Sai |
 |---|---|---|---|---|
 | [01](#đợt-01) | 2026-12-04/05 | Practice 40 câu + practice 25 câu | 18 | 8 |
-| [02](#đợt-02) | 2026-12-06 | Bộ đề 3 (50 câu) + bộ đề 4 (exam mode 50 câu); ảnh không có lời giải | 30 | 7 (+2 bỏ trống, 1 chưa chắc) |
+| [02](#đợt-02) | 2026-12-06 | Bộ đề 3 (50 câu) + bộ đề 4 (exam mode 50 câu); ảnh không có lời giải | 30 | 8 (+2 bỏ trống) |
 
 ---
 
 # Bài học rút ra (mọi đợt)
 
-> Tổng hợp từ **48 câu** (đợt 01: 18 · đợt 02: 30). Sai 15, bỏ trống 2. Chi tiết từng câu ở các đợt bên dưới.
+> Tổng hợp từ **48 câu** (đợt 01: 18 · đợt 02: 30). Sai 16, bỏ trống 2. Chi tiết từng câu ở các đợt bên dưới.
 
 ## 1. Cách đọc đề (hay mất điểm nhất)
 
@@ -511,7 +511,7 @@ Neutral **không** làm thành Mixed. Mixed chỉ khi có **cả tích cực l�
 | P3-42 | gpt-image-1 — base64 nằm ở đâu | 🟢 |
 | P3-45 | Chọn model KHÔNG hỗ trợ tool calling | ❌ |
 | P3-46 | Quyền xem trace agent | 🟢 |
-| P3-47 | Trace + feedback cho prompt flow deployment | ⚠ chưa chắc |
+| P3-47 | Trace + feedback cho prompt flow deployment | ❌ (đã xác minh B) |
 | P3-48 | Model router chỉ dùng model đã duyệt | ❌ |
 | P4-10 | Knowledge store table projection | 🟢 |
 | P4-12 | Lấy connection của project qua SDK | 🟢 |
@@ -521,7 +521,7 @@ Neutral **không** làm thành Mixed. Mixed chỉ khi có **cả tích cực l�
 | P4-44 | AI Search replica khi QPS tăng | 🟢 |
 | P4-48 | Tính TPM cho Standard deployment | ⬜ bỏ trống |
 
-**Sai 7/30, bỏ trống 2, chưa chắc 1** — tập trung ôn: Video Indexer (P3-10), OCR (P3-14), Content Safety vs train model (P3-24), pattern matching (P3-35), chọn model theo khả năng (P3-45), model router subset (P3-48), xử lý prompt injection (P3-9), custom evaluator (P3-41), tính TPM (P4-48).
+**Sai 8/30, bỏ trống 2** — tập trung ôn: prompt flow trace (P3-47), Video Indexer (P3-10), OCR (P3-14), Content Safety vs train model (P3-24), pattern matching (P3-35), chọn model theo khả năng (P3-45), model router subset (P3-48), xử lý prompt injection (P3-9), custom evaluator (P3-41), tính TPM (P4-48).
 
 ---
 
@@ -900,7 +900,7 @@ A Foundry agent's project has no connected telemetry resource. An operations eng
 
 ---
 
-## P3-47 — Bật trace + thu feedback cho prompt flow deployment ⚠
+## P3-47 — Bật trace + thu feedback cho prompt flow deployment ❌
 *Monitor generative AI apps · Medium*
 
 📷 [Ảnh gốc](batch_02/p3-q47.png)
@@ -908,11 +908,11 @@ A Foundry agent's project has no connected telemetry resource. An operations eng
 A generative AI app deployed with Microsoft Foundry uses a flow (prompt flow). You plan to collect trace data per request, aggregate metrics, and user feedback. You need to enable tracing and collect feedback for the deployment with minimal administrative effort.
 
 - A. Add environment variables to the YAML file of the deployment.
-- B. Add properties to the YAML file of the deployment. *(nghiêng về đáp án này)*
-- C. From Deployment, configure the Application Insights diagnostics settings. *(mình chọn)*
+- **B. ✅ Add properties to the YAML file of the deployment.**
+- C. ❌ From Deployment, configure the Application Insights diagnostics settings. *(mình chọn)*
 - D. Modify the YAML file of the flow deployment
 
-**Giải thích** *(tự soạn, ⚠ chưa chắc)*: Tài liệu "Enable trace and collect feedback for a flow deployment": deploy bằng UI thì bật **Application Insights diagnostics** trong *Advanced settings* của wizard; deploy bằng SDK/CLI thì **thêm property `app_insights_enabled: true`** vào YAML deployment. Biến môi trường (A) chỉ cần khi gửi tới **App Insights khác**. Feedback có sẵn endpoint `/feedback`. Đáp án đề hay chọn là **B**; C cũng có lý nếu hiểu là bật trong wizard. Ghi chú: **prompt flow sẽ retire 2027-04-20** → chuyển sang Agent Framework.
+**Giải thích** *(đã đối chiếu Microsoft Learn 2026-12-06)*: Tài liệu "Enable trace and collect feedback for a flow deployment": deploy bằng UI thì bật **Application Insights diagnostics** trong *Advanced settings* của wizard; deploy bằng SDK/CLI thì **thêm property `app_insights_enabled: true`** vào YAML deployment. Biến môi trường (A) chỉ cần khi gửi tới **App Insights khác**. Feedback có sẵn endpoint `/feedback`. Đáp án là **B**: app **đã deploy rồi**, chỉ cần 1 dòng property, tự gửi về App Insights đã liên kết → ít công nhất. C chỉ có trong wizard lúc **tạo** deployment trên portal. Trang Learn này chỉ áp dụng cho hub-based project (classic). Ghi chú: **prompt flow sẽ retire 2027-04-20** → chuyển sang Agent Framework.
 
 **Ghi nhớ:** Flow deployment: trace = `app_insights_enabled: true` (property) hoặc bật trong wizard. Biến môi trường chỉ khi dùng App Insights khác.
 
