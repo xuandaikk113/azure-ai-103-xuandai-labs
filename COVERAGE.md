@@ -38,10 +38,10 @@ Mục đích: biết mỗi kỹ năng thi được phủ bởi file nào, và **
 | Agent: role/goal/conversation/tool schema | ✅ `03/01-02`, `04/*` |
 | Agent: retrieval + function-calling + memory | ✅ `03/02`, `06/05`, `04/05` |
 | Agent tools: API, knowledge, search, content understanding, custom fn | ✅ `03/02-04`, `03/07-14`, `06/05` · danh mục tool, auth (agent identity, OAuth passthrough), standard/VNet setup, guardrail agent: kiến thức trong `03/_REVIEW.md` |
-| Multi-agent orchestration | ✅ `05/01-05`, `03/12-14` (A2A) |
-| Autonomous/semi-auto workflow + approval | ✅ `03/02`, `05/*` |
+| Multi-agent orchestration | ✅ `05/01-06`, `03/12-14` (A2A) · khi nào không chia agent, checkpoint, hosted workflow, migrate portal workflow: kiến thức trong `05/_REVIEW.md` |
+| Autonomous/semi-auto workflow + approval | ✅ `03/02`, `05/*` · human-in-the-loop (request_info, tool approval, plan review): kiến thức trong `05/_REVIEW.md` |
 | Monitor agent, evaluate behavior, error analysis | ✅ `09/01-06` |
-| Prompt engineering + model parameters | ✅ `02/06` |
+| Prompt engineering + model parameters | ✅ `02/06` · model reasoning, prompt caching, predicted outputs: kiến thức trong `02/_REVIEW.md` |
 | Reflection, chain-of-thought, self-critique | ✅ `05/05` |
 | Observability: tracing, token analytics, safety, latency | ✅ `09/01`, `09/02` (safety), `09/03-05` |
 | Orchestrate nhiều model / hybrid LLM + rules | 🟡 `05/*` |

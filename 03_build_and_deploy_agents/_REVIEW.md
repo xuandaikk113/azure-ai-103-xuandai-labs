@@ -248,6 +248,13 @@ result = await agent.run(q, options={"response_format": MyPydanticModel})   # re
 - **Một endpoint, một version, 100% traffic.** Muốn canary theo % thì phải đặt APIM phía trước (chương 01), không có traffic split trên agent endpoint.
 - **`tool_choice="required"`** khi đề muốn agent **luôn** gọi tool trước khi trả lời.
 
+### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+
+**Đợt 02:**
+
+- **P3-36 — Bảo đảm agent luôn có mã khách hàng và trả đúng JSON.** Đúng là **structured input bắt buộc gắn vào tham số OpenAPI tool** + **structured output** theo schema. Đáp án mồi là "dặn trong instructions": chỉ là lời nhờ, không bảo đảm. Tool choice ép gọi tool nhưng không ép có tham số.
+- **P3-19 — Memory + knowledge + action.** Nhớ sở thích theo user qua nhiều phiên → **memory của Agent Service**; tài liệu có quản trị → **Foundry IQ knowledge base**; gọi API ITSM → **tool** của Agent Service.
+
 ## 7. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |

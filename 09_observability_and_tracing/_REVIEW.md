@@ -238,6 +238,14 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 | **Equalized odds** | Tỉ lệ đúng/sai (TPR, FPR) có bằng nhau giữa các nhóm không. | Quan tâm lỗi của model có công bằng không, và có sẵn nhãn đúng. |
 | **Individual fairness** | Hai người giống nhau có nhận điểm giống nhau không. | Kiểm tra tính nhất quán theo từng người, không phải theo nhóm. |
 
+**Đợt 02:**
+
+- **P3-20 — Regression trên bộ test cố định sau khi catalog đổi.** Đúng là **scheduled evaluation + Azure Monitor alert**. Log, APIM logging, tracing chỉ ghi lại, không chấm đúng/sai.
+- **P3-41 — Chấm phần `<think>` đã lưu, không sinh câu trả lời mới.** Đúng là **dataset evaluation + custom evaluator** với rubric riêng (điểm + lý do từng dòng). Coherence không bắt được giả định sai; chạy lại model thì vi phạm yêu cầu.
+- **P3-46 — Kỹ sư vận hành xem trace (tool call, token, latency).** **Gắn Application Insights vào project** + **Log Analytics Reader** trên App Insights đó.
+- **P3-47 — Trace + feedback cho prompt flow deployment** ⚠ chưa chắc. Tài liệu: thêm property `app_insights_enabled: true` vào YAML deployment (SDK/CLI), hoặc bật Application Insights diagnostics trong wizard (UI). Biến môi trường chỉ khi gửi sang App Insights khác. Prompt flow retire 2027-04-20.
+- **P4-42 — Agent hiểu sai ý người dùng.** Đúng là evaluator **intent resolution**. Gọi tool sai → tool call accuracy; lạc nhiệm vụ → task adherence.
+
 ## 7. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |

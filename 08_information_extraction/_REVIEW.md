@@ -286,6 +286,12 @@ Mô tả category bằng lời; mỗi category có thể route sang một analyz
 - **CU prebuilt dùng LLM cần model deployment.** Đề báo `prebuilt-documentSearch` hay `prebuilt-invoice` của CU bị lỗi trên resource mới. Lý do thường là chưa map model → deployment (xem `get_defaults().model_deployments`). `prebuilt-read` / `prebuilt-layout` của CU thì không cần LLM nên vẫn chạy.
 - **Kết quả analyze không lưu mãi.** Kết quả DI lưu trên service **24 giờ**. Với dữ liệu nhạy cảm, đáp án đúng là chủ động xoá sớm bằng `delete_analyze_result` thay vì chờ hết hạn.
 
+### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+
+**Đợt 02:**
+
+- **P4-20 — Content Understanding phải tính lại tổng và đối chiếu với từng dòng.** Đúng là **agentic mode** (giống *pro mode* ở bản preview — tên gọi chưa kiểm chứng): lập luận nhiều bước, kiểm tra chéo, không chỉ trích field.
+
 ## 7. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |

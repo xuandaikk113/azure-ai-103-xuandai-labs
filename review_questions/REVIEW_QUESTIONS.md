@@ -15,6 +15,7 @@
 | Đợt | Ngày | Nguồn | Số câu | Sai |
 |---|---|---|---|---|
 | [01](#đợt-01) | 2026-12-04/05 | Practice 40 câu + practice 25 câu | 18 | 8 |
+| [02](#đợt-02) | 2026-12-06 | Bộ đề 3 (50 câu) + bộ đề 4 (exam mode 50 câu); ảnh không có lời giải | 30 | 7 (+2 bỏ trống, 1 chưa chắc) |
 
 ---
 
@@ -43,7 +44,7 @@
 | 37 | Cấu trúc Foundry resource/project | Medium | 🟢 |
 | P2-13 | Sentiment cấp document (Azure AI Language) | — | ❌ |
 
-> `P2-…` = câu từ bộ đề thứ 2 (practice 25 câu), không chung số với bộ 40 câu.
+> `P2-…` = câu từ bộ đề thứ 2 (practice 25 câu), không chung số với bộ 40 câu. `P3-…` = bộ đề thứ 3 (practice 50 câu, đợt 02). `P4-…` = bộ đề thứ 4 (exam mode 50 câu, đợt 02).
 
 **Sai 8/18** — tập trung ôn: networking (Q6), RBAC (Q21), fairness (Q13), agent tools (Q14), memory (Q16), AI Search scaling (Q23), cost tags (Q31), sentiment label (P2-13).
 
@@ -392,6 +393,591 @@ Neutral **không** làm thành Mixed. Mixed chỉ khi có **cả tích cực l�
 
 ---
 
+# Đợt 02
+
+## Tổng quan đợt 02
+
+> Bộ đề thứ 3 (practice 50 câu), số câu ghi tiền tố `P3-`; bổ sung 7 câu bộ đề thứ 4 (exam mode 50 câu), tiền tố `P4-`. Ảnh **không có lời giải** (chưa bấm *Show Solution*), nên đáp án ✅ là **mình tự xác định** theo Microsoft Learn; câu nào chưa chắc thì đánh dấu ⚠.
+> Câu dạng *dropdown*: ảnh chỉ thấy lựa chọn đã chọn, không thấy hết các lựa chọn khác.
+
+| # | Chủ đề (skill measured) | Kết quả |
+|---|---|---|
+| P3-2 | AI Search — skill trích nội dung file | 🟢 |
+| P3-9 | Prompt injection giấu trong ảnh OCR | 🟢 / ❌ (ý 2) |
+| P3-10 | Video Indexer — nhận diện nhiều ngôn ngữ | ❌ |
+| P3-12 | Metadata accessibility cho biểu đồ | 🟢 |
+| P3-14 | Azure Vision — đọc chữ viết tay | ❌ |
+| P3-15 | Content Safety — prompt + ảnh + chữ trong ảnh | 🟢 |
+| P3-19 | Agent: memory + Foundry IQ + tools | 🟢 |
+| P3-20 | Phát hiện regression của agent | 🟢 |
+| P3-21 | Model chạy on-prem trên GPU 8 GB | 🟢 |
+| P3-24 | Nội dung giáo dục không phù hợp | ❌ |
+| P3-27 | Content Safety — custom categories + blocklist | 🟢 |
+| P3-28 | Cách xác thực Azure AI Services | 🟢 |
+| P3-32 | Tính năng của Translator | 🟢 |
+| P3-33 | Cách train CLU | 🟢 |
+| P3-34 | CLU đa ngôn ngữ | 🟢 |
+| P3-35 | Pattern matching vs CLU | ❌ |
+| P3-36 | Agent: structured input + structured output | 🟢 |
+| P3-41 | Chấm phần suy luận `<think>` trong dataset | ⬜ bỏ trống |
+| P3-42 | gpt-image-1 — base64 nằm ở đâu | 🟢 |
+| P3-45 | Chọn model KHÔNG hỗ trợ tool calling | ❌ |
+| P3-46 | Quyền xem trace agent | 🟢 |
+| P3-47 | Trace + feedback cho prompt flow deployment | ⚠ chưa chắc |
+| P3-48 | Model router chỉ dùng model đã duyệt | ❌ |
+| P4-10 | Knowledge store table projection | 🟢 |
+| P4-12 | Lấy connection của project qua SDK | 🟢 |
+| P4-20 | Content Understanding agentic mode | 🟢 |
+| P4-26 | Content Credentials (C2PA) | 🟢 |
+| P4-42 | Evaluator intent resolution | 🟢 |
+| P4-44 | AI Search replica khi QPS tăng | 🟢 |
+| P4-48 | Tính TPM cho Standard deployment | ⬜ bỏ trống |
+
+**Sai 7/30, bỏ trống 2, chưa chắc 1** — tập trung ôn: Video Indexer (P3-10), OCR (P3-14), Content Safety vs train model (P3-24), pattern matching (P3-35), chọn model theo khả năng (P3-45), model router subset (P3-48), xử lý prompt injection (P3-9), custom evaluator (P3-41), tính TPM (P4-48).
+
+---
+
+## P3-2 — Skill trích nội dung từ file trong AI Search
+*Implement knowledge mining · Easy*
+
+📷 [Ảnh gốc](batch_02/p3-q02.png)
+
+You are building a knowledge mining solution that uses Azure AI Search. You need to extract content from a file within the enrichment pipeline by using AI enrichment. Which built-in skill should you use?
+
+- A. Microsoft.Skills.Text.KeyPhraseExtractionSkill
+- B. Microsoft.Skills.Text.SplitSkill
+- C. Microsoft.Skills.Text.V3.EntityRecognitionSkill
+- **D. ✅🟢 Microsoft.Skills.Util.DocumentExtractionSkill**
+
+**Giải thích** *(tự soạn)*: DocumentExtractionSkill lấy nội dung (text, ảnh) từ một file **bên trong** skillset, thường dùng khi file đến từ một field (vd file base64) chứ không qua bước "document cracking" của indexer. KeyPhrase, Split, EntityRecognition đều chạy trên **text đã có**, không đọc file.
+
+**Ghi nhớ:** "Trích nội dung **từ file** trong pipeline" → **DocumentExtractionSkill** (namespace `Util`, không phải `Text`).
+
+---
+
+## P3-9 — Prompt injection giấu trong ảnh chụp màn hình
+*Configure safety filters, guardrails, risk detection · Hard · dropdown*
+
+📷 [Ảnh gốc](batch_02/p3-q09.png)
+
+A Foundry agent drafts support ticket updates from uploaded screenshots; OCR text is added to the prompt. Some screenshots include webpage text that attempts to change the agent's instructions. You need to screen the OCR text before the model is invoked, prevent detected high-risk uploads from reaching the model, and retain original uploads that require a human decision.
+
+- Detection control: **✅🟢 Prompt Shields** (loại *document attack* — truyền OCR text vào `documents`, không phải vào user prompt)
+- Handling action: mình chọn *Allow and validate output* ❌ → **✅ Block (không gửi cho model) + giữ lại / quarantine bản gốc cho người duyệt**
+
+**Giải thích** *(tự soạn)*: Chữ trong ảnh là **tấn công gián tiếp** (indirect prompt injection), Prompt Shields phát hiện được. Đề đòi "không cho tới model" nên phải **chặn trước**; "Allow and validate output" vẫn để payload đi vào model. Đề cũng đòi "giữ bản gốc cho người quyết định" nên **không xoá**, mà cất vào chỗ chờ duyệt.
+
+**Ghi nhớ:** Đề có "prevent … from reaching the model" → chọn hành động **chặn trước khi gọi model**. "Retain for human decision" → **quarantine / human review**, không xoá.
+
+---
+
+## P3-10 — Video Indexer nhận diện nhiều ngôn ngữ
+*Implement computer vision solutions (video) · Medium*
+
+📷 [Ảnh gốc](batch_02/p3-q10.png)
+
+You are building a video processing app that will use Azure AI Video Indexer to extract insights from videos that contain multi-language content. You need to configure the API calls to enable multilingual identification. Which value should you set for the sourceLanguage parameter?
+
+- A. language detection
+- B. multi detection
+- **C. ✅ multi-language detection**
+- D. multi-lingual detection ❌ *(mình chọn)*
+
+**Giải thích** *(tự soạn)*: Tài liệu Video Indexer: khi index bằng API, chọn tuỳ chọn **multi-language detection** ở `sourceLanguage` (giá trị API là `multi`). Video chỉ có **một** ngôn ngữ nhưng không biết trước → *language detection* (giá trị `auto`). "multi-lingual detection" là tên bịa.
+
+**Ghi nhớ:** Video Indexer: **1 ngôn ngữ chưa biết → `auto` (language detection)**; **nhiều ngôn ngữ trong cùng video → `multi` (multi-language detection)**.
+
+---
+
+## P3-12 — Metadata accessibility cho biểu đồ
+*Implement responsible AI / image description · Medium*
+
+📷 [Ảnh gốc](batch_02/p3-q12.png)
+
+A Foundry workflow generates accessibility metadata for images. A CMS uses `altText` (alt attribute), `isDecorative` (true → `alt=""` and suppresses `extendedDescription`), `extendedDescription` (rendered after the image). A bar chart supports the sentence "Q3 revenue increased in all regions" and shows North America $4.2M, Europe $3.1M, Asia-Pacific $2.4M. Which output should you use?
+
+- A. altText chứa toàn bộ số liệu + "vertical blue", extendedDescription rỗng
+- B. altText rỗng, isDecorative true, extendedDescription có số liệu
+- C. altText "Chart of Q3 results.", extendedDescription "Revenue increased in all regions."
+- **D. ✅🟢 altText "Bar chart showing Q3 revenue by region.", isDecorative false, extendedDescription có đủ số liệu 3 vùng**
+
+**Giải thích** *(tự soạn)*: Biểu đồ mang thông tin nên **không phải decorative** (loại B; mà B còn bị ẩn luôn extendedDescription). Hướng dẫn accessibility: **alt text ngắn** cho biết đây là gì, **dữ liệu chi tiết** đặt ở mô tả dài. A nhồi hết vào alt và thêm chi tiết màu sắc vô ích. C không có số liệu, chỉ lặp lại câu đã có trên trang.
+
+**Ghi nhớ:** Ảnh có thông tin → alt **ngắn** + mô tả dài **có dữ liệu**. Decorative chỉ cho ảnh trang trí.
+
+---
+
+## P3-14 — Đọc chữ viết tay bằng Azure Vision
+*Implement computer vision solutions · Easy*
+
+📷 [Ảnh gốc](batch_02/p3-q14.png)
+
+You are building an app that will use Azure Vision in Foundry Tools to extract text from scanned images of handwritten text. Which feature should you use?
+
+- A. Azure AI Custom Vision
+- B. handwriting analysis
+- C. Image Analysis ❌ *(mình chọn)*
+- **D. ✅ optical character recognition (OCR)**
+- E. Spatial Analysis
+
+**Giải thích** *(tự soạn)*: Đọc chữ in **và chữ viết tay** là tính năng **OCR (Read)**. Image Analysis là tên nhóm tính năng chung (caption, tag, object…); trong SDK Image Analysis 4.0, OCR được gọi bằng `VisualFeatures.READ` — nhưng đề hỏi **tên tính năng** thì chọn **OCR**. "Handwriting analysis" không phải tên tính năng. Custom Vision để train phân loại/phát hiện vật thể; Spatial Analysis để theo dõi người trong video.
+
+**Ghi nhớ:** "Extract text / handwritten" → **OCR (Read)**. Tài liệu nhiều trang, có cấu trúc → Document Intelligence.
+
+---
+
+## P3-15 — Kiểm duyệt prompt + ảnh + chữ trong ảnh
+*Configure safety filters and content moderation · Medium*
+
+📷 [Ảnh gốc](batch_02/p3-q15.png)
+
+An app sends user prompts and uploaded reference images to an Azure OpenAI image-generation deployment. It moderates only the prompt text; screenshots can contain visible text and unsafe visual content. You need to classify the prompt, the image, and text extracted from the image before the request reaches the model. Which Content Safety feature should you use?
+
+- A. Protected material detection for text
+- **B. ✅🟢 Moderate multimodal content**
+- C. Prompt Shields
+- D. Groundedness detection
+
+**Giải thích** *(tự soạn)*: API **multimodal** của Content Safety chấm **ảnh + text cùng lúc**, kể cả chữ OCR trong ảnh, theo 4 nhóm tác hại. Prompt Shields tìm **tấn công** (jailbreak), không chấm độc hại. Protected material tìm nội dung có bản quyền. Groundedness kiểm tra câu trả lời có bám nguồn.
+
+**Ghi nhớ:** "Ảnh + text + chữ trong ảnh, chấm độc hại" → **multimodal moderation**.
+
+---
+
+## P3-19 — Memory + knowledge + action cho agent hỗ trợ
+*Build agents: memory, knowledge, tools · Medium · dropdown*
+
+📷 [Ảnh gốc](batch_02/p3-q19.png)
+
+A Foundry project hosts a customer support agent. Requirements: persist user preferences across sessions and devices, isolated by authenticated user; use governed product documentation for grounded answers, and invoke an external ITSM API only through approved agent integration endpoints.
+
+- User context integration: **✅🟢 Foundry Agent Service memory**
+- Knowledge and action integration: **✅🟢 Foundry IQ knowledge bases and Foundry Agent Service tools**
+
+**Giải thích** *(tự soạn)*: Memory của Agent Service lưu lâu dài, **scope theo user** đã xác thực (`{{$userId}}`), dùng được ở nhiều phiên, nhiều thiết bị. Tài liệu "governed" → **Foundry IQ knowledge base**; gọi API ngoài qua tool đã duyệt (OpenAPI/MCP tool của Agent Service). *(Ảnh không thấy các lựa chọn khác.)*
+
+**Ghi nhớ:** Nhớ lâu theo user → **memory store**. Tài liệu có quản trị → **Foundry IQ**. Gọi API ngoài → **tool** của Agent Service.
+
+---
+
+## P3-20 — Phát hiện regression của agent và báo động
+*Monitor and evaluate agents · Medium*
+
+📷 [Ảnh gốc](batch_02/p3-q20.png)
+
+A Foundry support agent uses an AI Search index for grounding and is evaluated before each release with a fixed test dataset (expected answers + task-completion checks). After product catalog updates, it regresses on previously validated questions. You need to detect these regressions and alert operations while minimizing manual review of production conversations.
+
+- A. Diagnostic settings that send Foundry logs and metrics to Log Analytics
+- **B. ✅🟢 Scheduled Foundry evaluations with Azure Monitor alert rules**
+- C. API Management request and response logging
+- D. Distributed tracing for LLM calls, tool calls, and agent decisions
+
+**Giải thích** *(tự soạn)*: Có **bộ test cố định** + muốn **tự động phát hiện** khi dữ liệu nguồn đổi → chạy **evaluation theo lịch** trên bộ test đó và đặt **alert** khi điểm giảm. Log, APIM logging, tracing chỉ ghi lại, không chấm đúng/sai, vẫn phải người đọc.
+
+**Ghi nhớ:** "Regression trên bộ test cố định + cảnh báo" → **scheduled evaluation + alert**. Chấm traffic thật → continuous evaluation.
+
+---
+
+## P3-21 — Model sinh văn bản chạy on-prem, GPU 8 GB
+*Select and deploy models · Hard*
+
+📷 [Ảnh gốc](batch_02/p3-q21.png)
+
+An Azure Local environment at a manufacturing site has one Ampere GPU with 8 GB of memory. Maintenance notes must be processed on-premises; internet is intermittent. You need a generative model that can summarize maintenance notes and answer technician questions via chat completions.
+
+- A. Phi-4-mini-reasoning by using Foundry Local
+- **B. ✅🟢 Mistral-7B-Instruct-v0.2 by using Foundry Local**
+- C. Meta-Llama-3.1-405B-Instruct by using Microsoft Foundry Models
+- D. gpt-5.5 by using Azure OpenAI in Microsoft Foundry
+- E. text-embedding-3-large by using Azure OpenAI in Microsoft Foundry
+
+**Giải thích** *(tự soạn)*: On-prem + mạng chập chờn → **Foundry Local** (loại C, D, E vì là dịch vụ cloud; E còn là model embedding). Mistral-7B-Instruct là model **chat đa dụng**, bản GPU khoảng 4 GB, vừa 8 GB. Phi-4-mini-reasoning chuyên **toán/lập luận**, không hợp tóm tắt và hỏi đáp chung.
+
+**Ghi nhớ:** On-prem/offline → **Foundry Local**. Chọn model theo **việc** (chat chung vs reasoning) và **bộ nhớ GPU**.
+
+---
+
+## P3-24 — Nội dung giáo dục không phù hợp
+*Implement responsible AI · Easy*
+
+📷 [Ảnh gốc](batch_02/p3-q24.png)
+
+An AI-powered e-learning platform generates personalized educational content from user inputs and reference documents. You need to ensure generated content complies with academic standards and avoids inappropriate material.
+
+- A. Enable Azure Translator.
+- **B. ✅ Implement Microsoft Foundry Content Safety.**
+- C. Train a custom model with additional datasets. ❌ *(mình chọn)*
+- D. Use Azure Language in Foundry Tools.
+
+**Giải thích** *(tự soạn)*: "Tránh nội dung không phù hợp" → **Content Safety** (lọc tác hại, có thể thêm custom categories/blocklist cho chuẩn riêng). Train model mới tốn kém và **không bảo đảm** chặn được nội dung xấu. Translator và Language không làm kiểm duyệt.
+
+**Ghi nhớ:** Đề hỏi "avoid inappropriate / harmful" → **Content Safety** trước tiên, không phải train lại model.
+
+---
+
+## P3-27 — Chặn tục tĩu, hate speech + mẫu riêng
+*Configure content moderation · Medium · chọn 2*
+
+📷 [Ảnh gốc](batch_02/p3-q27.png)
+
+A social messaging platform uses Foundry Content Safety. You need to identify and restrict harmful text including profanities and hate speech, while allowing customization for specific patterns. Which two actions?
+
+- **A. ✅🟢 Configure harmful patterns using the Custom Categories API.**
+- **B. ✅🟢 Enable built-in blocklists in Content Safety Studio.**
+- C. Enable encryption at rest with customer-managed keys.
+- D. Use the Analyze Image API for text analysis.
+
+**Giải thích** *(tự soạn)*: Blocklist có sẵn (vd profanity) bắt từ tục; **custom categories** dạy Content Safety nhận diện **mẫu riêng** của bạn. CMK là mã hoá dữ liệu, không lọc nội dung. Analyze Image dành cho ảnh.
+
+**Ghi nhớ:** Từ cụ thể → **blocklist**. Khái niệm/mẫu riêng → **custom categories**.
+
+---
+
+## P3-28 — Cách xác thực tới Azure AI Services
+*Plan and manage: security · Easy · chọn 2*
+
+📷 [Ảnh gốc](batch_02/p3-q28.png)
+
+You plan to build an app that will use Microsoft Foundry. Which two methods can you use to authenticate to Azure AI Services?
+
+- A. a SAML token
+- **B. ✅🟢 a subscription key**
+- **C. ✅🟢 Microsoft Entra ID**
+- D. Kerberos
+
+**Giải thích** *(tự soạn)*: Hai cách: **key** (header `api-key` / `Ocp-Apim-Subscription-Key`) và **token Entra ID** (keyless, khuyên dùng). SAML và Kerberos không dùng để gọi API này.
+
+**Ghi nhớ:** Key hoặc Entra ID. Production → Entra ID + managed identity.
+
+---
+
+## P3-32 — Tính năng của Translator
+*Implement natural language solutions · Easy · chọn 3*
+
+📷 [Ảnh gốc](batch_02/p3-q32.png)
+
+Which three features are available in the Azure Translator in Foundry Tools service?
+
+- **A. ✅🟢 Detect language**
+- **B. ✅🟢 Dictionary lookup**
+- C. Entity extraction
+- D. Intent recognition
+- **E. ✅🟢 Transliterate**
+
+**Giải thích** *(tự soạn)*: Translator có: translate, **detect**, **transliterate** (đổi chữ viết, vd Kanji → Latin), **dictionary lookup / examples**, document translation. Entity extraction thuộc Azure Language; intent recognition thuộc CLU.
+
+**Ghi nhớ:** Translator = dịch + nhận diện ngôn ngữ + đổi chữ viết + từ điển. Entity/intent → **Language/CLU**.
+
+---
+
+## P3-33 — Cách train model CLU
+*Implement natural language solutions · Easy*
+
+📷 [Ảnh gốc](batch_02/p3-q33.png)
+
+You are building a model that uses Conversational Language Understanding (CLU). Which training methods can you use?
+
+- A. advanced, deterministic, and standard
+- B. advanced only
+- C. deterministic only
+- **D. ✅🟢 standard and advanced only**
+- E. standard only
+
+**Giải thích** *(tự soạn)*: CLU có 2 chế độ train: **standard** (nhanh, miễn phí, chỉ tiếng Anh) và **advanced** (lâu hơn, chính xác hơn, đa ngôn ngữ). "Deterministic" không phải chế độ train.
+
+**Ghi nhớ:** CLU training = **standard** hoặc **advanced**. Cần đa ngôn ngữ → advanced.
+
+---
+
+## P3-34 — Tối ưu CLU đa ngôn ngữ, ít công sức
+*Implement natural language solutions · Medium*
+
+📷 [Ảnh gốc](batch_02/p3-q34.png)
+
+You create a CLU model that will serve multiple languages. You need to optimize performance with minimal development effort.
+
+- **A. ✅🟢 Add utterances for languages that are performing poorly in the model.**
+- B. Configure the app to only query utterances in the language that was used to train the model.
+- C. Create separate projects for each language.
+- D. Train the model by using utterances in multiple languages and only query the model by using the project language.
+
+**Giải thích** *(tự soạn)*: Project CLU đa ngôn ngữ: train bằng 1 ngôn ngữ vẫn hiểu các ngôn ngữ khác; ngôn ngữ nào kém thì **thêm utterance của ngôn ngữ đó**. Tách project theo ngôn ngữ thì tốn công gấp nhiều lần. B và D bỏ mất lợi ích đa ngôn ngữ.
+
+**Ghi nhớ:** CLU multilingual: **1 project**, ngôn ngữ nào yếu thì **bổ sung utterance** cho ngôn ngữ đó.
+
+---
+
+## P3-35 — Khi nào dùng pattern matching thay CLU
+*Implement speech / language solutions · Medium*
+
+📷 [Ảnh gốc](batch_02/p3-q35.png)
+
+An app recognizes intent and entities of user utterances in real time. You are evaluating intent recognition with Azure Speech and Azure Language, or simple pattern matching. When should you use pattern matching?
+
+- **A. ✅ You are only interested in matching strictly what the user said.**
+- B. You must manage the model by using a web app.
+- C. You must use a machine learned entity.
+- D. You must use a prebuilt entity. ❌ *(mình chọn)*
+
+**Giải thích** *(tự soạn)*: Tài liệu Speech: dùng **pattern matching** khi chỉ cần khớp **đúng nguyên văn** câu người dùng nói, không cần hiểu câu nói khác ý. Cần model học từ dữ liệu, entity machine-learned, prebuilt entity, quản lý trên web (Language Studio) → **CLU**.
+
+**Ghi nhớ:** "Strictly what the user said" → **pattern matching**. Cần hiểu biến thể câu nói → **CLU**.
+
+---
+
+## P3-36 — Agent bắt buộc có mã khách hàng + trả đúng JSON
+*Build agents: tools, structured I/O · Hard · chọn 2*
+
+📷 [Ảnh gốc](batch_02/p3-q36.png)
+
+Agent1 (Foundry Agent Service) uses an OpenAPI tool to call an order management API. Several tenants share the same agent version; the customer identifier varies by tenant and is known at invocation time. Agent1 sometimes calls the tool without the identifier and sometimes returns prose instead of the required JSON. The solution must ensure the identifier is required for each invocation, passed to the OpenAPI tool at run time, and the response matches the JSON schema.
+
+- A. An OpenAPI tool authentication definition that uses a project connection
+- B. A tool-choice setting that requires Agent1 to call the OpenAPI tool
+- C. An agent instruction that tells the model to ask for the customer identifier and respond in JSON
+- **D. ✅🟢 A structured output that specifies the required response JSON schema**
+- **E. ✅🟢 A required structured input for the customer identifier that is bound to the OpenAPI tool argument**
+
+**Giải thích** *(tự soạn)*: **Structured input** (bắt buộc, gắn vào tham số tool) bảo đảm mỗi lần gọi đều có mã khách hàng, truyền lúc chạy. **Structured output** ép câu trả lời đúng schema. Dặn trong instructions (C) chỉ là "nhờ", không bảo đảm. Tool choice ép gọi tool nhưng không bảo đảm có tham số. Auth không liên quan.
+
+**Ghi nhớ:** "Bảo đảm" (ensure) → dùng **cơ chế ép** (structured input/output), không dùng lời dặn trong prompt.
+
+---
+
+## P3-41 — Chấm phần suy luận đã lưu trong dataset
+*Evaluate models and agents · Hard*
+
+📷 [Ảnh gốc](batch_02/p3-q41.png)
+
+A Foundry project has DeepSeek-R1. A JSONL dataset stores prompts, planning constraints, and assistant messages with reasoning inside `<think>` tags before the final answer. Task-completion evaluation passes rows whose reasoning contains false routing assumptions. You need to evaluate the stored reasoning for false routing assumptions **without generating new responses**, returning a per-row score and explanation.
+
+- A. Dataset evaluation with the Coherence evaluator on the final answer
+- **B. ✅ Dataset evaluation with a custom evaluator that extracts the reasoning segment and applies a routing-assumption rubric** ⬜ *(mình bỏ trống)*
+- C. Model evaluation that reruns the prompts and compares task-completion scores
+- D. Agent trace evaluation that aggregates rows by low coherence score
+
+**Giải thích** *(tự soạn)*: Không sinh câu trả lời mới → **dataset evaluation** (chấm dữ liệu có sẵn, loại C). Cần soi **phần `<think>`** theo một tiêu chí riêng → **custom evaluator** (LLM-judge với rubric riêng), trả điểm + lý do từng dòng. Coherence chỉ đo câu trả lời có mạch lạc, không bắt được giả định sai.
+
+**Ghi nhớ:** Không chạy lại model → **dataset evaluation**. Tiêu chí riêng không có sẵn → **custom evaluator**.
+
+---
+
+## P3-42 — gpt-image-1: ảnh base64 nằm ở đâu
+*Build generative AI apps: image generation · Easy*
+
+📷 [Ảnh gốc](batch_02/p3-q42.png)
+
+An app calls the Azure OpenAI REST API for gpt-image-1 and displays thumbnails of the generated images. You need to find the base64-encoded image data in the JSON response.
+
+- A. the ids array element
+- B. the images array element
+- C. the imageURL array element
+- **D. ✅🟢 the data array element**
+
+**Giải thích** *(tự soạn)*: Response có mảng `data`, mỗi phần tử chứa `b64_json` (gpt-image-1 luôn trả base64; DALL-E có thể trả `url`).
+
+**Ghi nhớ:** Ảnh sinh ra → `data[i].b64_json`.
+
+---
+
+## P3-45 — Chọn model KHÔNG hỗ trợ tool calling
+*Select and deploy models · Hard · kéo thả*
+
+📷 [Ảnh gốc](batch_02/p3-q45.png)
+
+Pipelines: (1) bug-fix suggestion, text input up to 250,000 tokens, returns text; (2) field report summarization, text + image + audio input, returns text. The selected models must **not** support tool calling. Models: AI21-Jamba-1.5-Large, Codestral-2501, gpt-4o, Mistral-Large-2411, Phi-3.5-vision-instruct, Phi-4-multimodal-instruct.
+
+- Bug-fix suggestion: mình chọn gpt-4o ❌ → **✅ Codestral-2501**
+- Field report summarization: mình chọn gpt-4o ❌ → **✅ Phi-4-multimodal-instruct**
+
+**Giải thích** *(tự soạn)*: gpt-4o **có** tool calling nên loại ngay (đề đòi không hỗ trợ). Codestral-2501: model code, context ~262K (> 250K), **không** tool calling. Mistral-Large-2411 có tool calling, context chỉ 128K. Jamba-1.5-Large context 256K nhưng **có** tool calling. Phi-4-multimodal-instruct nhận **text + ảnh + audio**, không tool calling; Phi-3.5-vision không nhận audio.
+
+**Ghi nhớ:** Đọc kỹ điều kiện **phủ định** ("must NOT support"). Chọn model theo 3 cột: **context window**, **modality đầu vào**, **tool calling** (xem model card trong catalog).
+
+---
+
+## P3-46 — Cho kỹ sư vận hành xem trace của agent
+*Monitor agents · Medium · dropdown*
+
+📷 [Ảnh gốc](batch_02/p3-q46.png)
+
+A Foundry agent's project has no connected telemetry resource. An operations engineer has Foundry User on the project but no access to monitoring resources. You need to let the engineer inspect recent agent executions (tool calls, token usage, latency) without changing agent code.
+
+- Observability setup: **✅🟢 Connect Application Insights to the project**
+- Required role assignment: **✅🟢 Assign Log Analytics Reader on the connected Application Insights resource**
+
+**Giải thích** *(tự soạn)*: Trace của agent được lưu ở **Application Insights** gắn với project; xem trace trong portal cần quyền **đọc dữ liệu log** trên resource đó (Log Analytics Reader). Reader trên deployment hay Storage Blob Data Reader không cho xem trace.
+
+**Ghi nhớ:** Xem trace = **App Insights gắn vào project** + **Log Analytics Reader** trên App Insights.
+
+---
+
+## P3-47 — Bật trace + thu feedback cho prompt flow deployment ⚠
+*Monitor generative AI apps · Medium*
+
+📷 [Ảnh gốc](batch_02/p3-q47.png)
+
+A generative AI app deployed with Microsoft Foundry uses a flow (prompt flow). You plan to collect trace data per request, aggregate metrics, and user feedback. You need to enable tracing and collect feedback for the deployment with minimal administrative effort.
+
+- A. Add environment variables to the YAML file of the deployment.
+- B. Add properties to the YAML file of the deployment. *(nghiêng về đáp án này)*
+- C. From Deployment, configure the Application Insights diagnostics settings. *(mình chọn)*
+- D. Modify the YAML file of the flow deployment
+
+**Giải thích** *(tự soạn, ⚠ chưa chắc)*: Tài liệu "Enable trace and collect feedback for a flow deployment": deploy bằng UI thì bật **Application Insights diagnostics** trong *Advanced settings* của wizard; deploy bằng SDK/CLI thì **thêm property `app_insights_enabled: true`** vào YAML deployment. Biến môi trường (A) chỉ cần khi gửi tới **App Insights khác**. Feedback có sẵn endpoint `/feedback`. Đáp án đề hay chọn là **B**; C cũng có lý nếu hiểu là bật trong wizard. Ghi chú: **prompt flow sẽ retire 2027-04-20** → chuyển sang Agent Framework.
+
+**Ghi nhớ:** Flow deployment: trace = `app_insights_enabled: true` (property) hoặc bật trong wizard. Biến môi trường chỉ khi dùng App Insights khác.
+
+---
+
+## P3-48 — Model router chỉ dùng model đã duyệt
+*Select and deploy models · Medium*
+
+📷 [Ảnh gốc](batch_02/p3-q48.png)
+
+A Foundry Agent Service support agent: only gpt-4.1, gpt-4.1-mini, gpt-5, and o4-mini are approved. You plan to use a model router deployment. You need to prevent routing to unapproved models while preserving automatic failover.
+
+- A. Create a direct deployment of gpt-4.1-mini.
+- B. Create a model router deployment that uses all supported models. ❌ *(mình chọn)*
+- **C. ✅ Create a model router deployment that uses a custom subset containing gpt-4.1-mini and gpt-4.1.**
+- D. Create a model router deployment that uses only gpt-4.1-mini.
+
+**Giải thích** *(tự soạn)*: Model router cho chọn **custom subset** (danh sách model được phép). "All supported models" có thể định tuyến sang model chưa duyệt. Subset chỉ 1 model (D) hoặc deploy trực tiếp (A) thì **không còn model dự phòng** để failover. Subset ≥ 2 model đã duyệt thì đạt cả hai yêu cầu.
+
+**Ghi nhớ:** Model router: giới hạn model bằng **custom subset**; giữ failover → subset **ít nhất 2 model**.
+
+---
+
+## Bổ sung: bộ đề 4 (exam mode 50 câu)
+
+> Câu `P4-…` lấy từ bộ đề thứ 4, gửi thêm cùng ngày. Ảnh cũng không có lời giải.
+
+## P4-10 — Lưu enrichment ra bảng trong Storage
+*Implement knowledge mining · Easy*
+
+📷 [Ảnh gốc](batch_02/p4-q10.png)
+
+Your skillset enriches documents and you want to keep the enriched output (entities, key phrases, OCR text) as tables in Azure Storage for analytics. What should you configure?
+
+- **A. ✅🟢 A knowledge store with table projections**
+- B. A synonym map that stores enriched terms
+- C. A suggester that saves enriched fields
+- D. A scoring profile that exports enrichments
+
+**Giải thích** *(tự soạn)*: **Knowledge store** lưu kết quả của skillset ra Azure Storage: **table projection** → Azure Table (dùng cho Power BI/phân tích), **object projection** → blob JSON, **file projection** → ảnh. Synonym map, suggester, scoring profile đều là tính năng **truy vấn** của index.
+
+**Ghi nhớ:** Giữ enrichment ra Storage để phân tích → **knowledge store**; dạng bảng → **table projection**.
+
+---
+
+## P4-12 — Dùng connection của project, không hard-code
+*Set up Foundry projects and connections · Easy*
+
+📷 [Ảnh gốc](batch_02/p4-q12.png)
+
+Your app must use a connection that's defined in the Foundry project (for example to Azure AI Search) without hard-coding the target's details. What should the app do?
+
+- A. Create a new search service at startup
+- B. Copy the AI Search admin key into the source code
+- C. Read the connection from the model card
+- **D. ✅🟢 Retrieve the connection from the project through the SDK**
+
+**Giải thích** *(tự soạn)*: `project_client.connections.get(name)` (hoặc `get_default(type)`) trả endpoint và cách xác thực đã cấu hình trong project, nên code không chứa địa chỉ hay key. Model card chỉ mô tả model.
+
+**Ghi nhớ:** Dùng tài nguyên đã nối vào project → **`project.connections.get(...)`** qua SDK.
+
+---
+
+## P4-20 — Content Understanding: tính lại tổng, đối chiếu dòng chi tiết
+*Implement information extraction · Medium*
+
+📷 [Ảnh gốc](batch_02/p4-q20.png)
+
+A finance team needs Content Understanding to reason over evidence in a complex statement, such as recalculating totals and validating them against the line items, not just extract fields. Which analyzer option is designed for this?
+
+- A. A synonym map in Azure AI Search
+- B. Batch transcription of the statement
+- **C. ✅🟢 Agentic mode (workflow set to agentic)**
+- D. prebuilt-read with layout disabled
+
+**Giải thích** *(tự soạn)*: Chế độ trích xuất thường chỉ **lấy** giá trị field. Chế độ **agentic** (giống *pro mode* ở bản preview; tên gọi chưa kiểm chứng) cho analyzer **lập luận nhiều bước**: tính lại, đối chiếu chéo, kiểm tra nhất quán. Các lựa chọn khác không thuộc Content Understanding hoặc làm giảm khả năng.
+
+**Ghi nhớ:** Cần **suy luận / kiểm tra chéo** chứ không chỉ trích field → Content Understanding **agentic mode**.
+
+---
+
+## P4-26 — Chứng minh ảnh do AI tạo
+*Implement responsible AI · Easy*
+
+📷 [Ảnh gốc](batch_02/p4-q26.png)
+
+A publisher must be able to prove that an image was generated by AI in your Foundry app. Which platform feature helps?
+
+- A. Saving each image as a JPEG file
+- **B. ✅🟢 Content Credentials (C2PA) metadata**
+- C. A lower Top P for the image model
+- D. A larger image size for each output
+
+**Giải thích** *(tự soạn)*: Ảnh do model của Azure OpenAI/Foundry tạo được gắn **Content Credentials** theo chuẩn **C2PA**: metadata có ký số cho biết nguồn gốc AI, kiểm tra được bằng công cụ xác minh.
+
+**Ghi nhớ:** Chứng minh nguồn gốc AI → **Content Credentials (C2PA)**.
+
+---
+
+## P4-42 — Agent hiểu sai ý người dùng
+*Evaluate agents · Easy*
+
+📷 [Ảnh gốc](batch_02/p4-q42.png)
+
+An agent often misunderstands what users want and solves the wrong problem. Which agent evaluator targets this?
+
+- **A. ✅🟢 Intent resolution**
+- B. Similarity
+- C. Tool call accuracy
+- D. Fluency
+
+**Giải thích** *(tự soạn)*: Bộ evaluator cho agent: **Intent resolution** (hiểu đúng ý người dùng), **Tool call accuracy** (gọi đúng tool, đúng tham số), **Task adherence** (làm đúng nhiệm vụ/chỉ dẫn). Similarity so với đáp án mẫu; Fluency đo văn có trôi chảy.
+
+**Ghi nhớ:** Hiểu sai ý → **intent resolution**; gọi tool sai → **tool call accuracy**; lạc nhiệm vụ → **task adherence**.
+
+---
+
+## P4-44 — Query tăng gấp đôi, bị throttle
+*Implement knowledge mining · Easy*
+
+📷 [Ảnh gốc](batch_02/p4-q44.png)
+
+The number of queries per second sent to your Azure AI Search service has doubled, and some queries are now throttled. The index size and document count haven't changed. What should you add?
+
+- A. A new index
+- **B. ✅🟢 Replicas**
+- C. A synonym map
+- D. Partitions
+
+**Giải thích** *(tự soạn)*: **Replica** = bản sao để chia tải truy vấn (QPS) và tăng sẵn sàng. **Partition** = thêm dung lượng lưu trữ và tốc độ indexing. Dữ liệu không đổi, chỉ QPS tăng → thêm replica. (Trùng ý với Q11 đợt 01.)
+
+**Ghi nhớ:** QPS tăng → **replica**. Dữ liệu tăng → **partition**.
+
+---
+
+## P4-48 — Tính TPM cần cho Standard deployment
+*Manage quotas and rate limits · Medium*
+
+📷 [Ảnh gốc](batch_02/p4-q48.png)
+
+You're planning capacity for a Standard deployment. Each request uses about 2,000 input tokens and 500 output tokens, and you expect 60 requests per minute at peak. Which quota setting must cover this?
+
+- A. A temperature of at least 0.7
+- B. Requests per day of at least 60
+- **C. ✅ Tokens per minute (TPM) of at least about 150,000** ⬜ *(mình bỏ trống)*
+- D. A context window of at least 150,000 tokens
+
+**Giải thích** *(tự soạn)*: TPM tính **cả input lẫn output**: (2.000 + 500) × 60 = **150.000 TPM**. Context window là giới hạn **mỗi request** (2.500 token, nhỏ). Quota Azure OpenAI tính theo phút, không theo ngày; temperature không liên quan.
+
+**Ghi nhớ:** TPM cần = (input + output token mỗi request) × số request mỗi phút. Với `capacity`, 1 đơn vị = 1.000 TPM → cần khoảng 150.
+
+---
+
 # Bảng mẹo nhanh (mọi đợt)
 
 | Thấy từ khoá… | Chọn… |
@@ -413,3 +999,27 @@ Neutral **không** làm thành Mixed. Mixed chỉ khi có **cả tích cực l�
 | Regulator, proxy variable | Demographic parity trên output |
 | Confidence score cho mọi câu | Evaluator riêng sau khi sinh |
 | Sentiment: positive + neutral | Positive (Mixed chỉ khi có positive + negative) |
+| Trích nội dung file trong skillset | DocumentExtractionSkill |
+| Chữ trong ảnh/tài liệu cố đổi lệnh agent | Prompt Shields (document attack) + chặn & quarantine cho người duyệt |
+| Video nhiều ngôn ngữ | Video Indexer `sourceLanguage` = multi-language detection (`multi`) |
+| Đọc chữ viết tay | OCR (Read) |
+| Ảnh + text + chữ trong ảnh, chấm độc hại | Content Safety multimodal |
+| Tránh nội dung không phù hợp | Content Safety (không train model mới) |
+| Từ cụ thể / mẫu riêng | Blocklist / custom categories |
+| Regression trên bộ test cố định + cảnh báo | Scheduled evaluation + Azure Monitor alert |
+| On-prem, mạng chập chờn | Foundry Local + model chat vừa GPU |
+| CLU training | Standard hoặc Advanced |
+| CLU đa ngôn ngữ, ngôn ngữ nào yếu | Thêm utterance cho ngôn ngữ đó |
+| Khớp đúng nguyên văn câu nói | Pattern matching (không cần CLU) |
+| Agent phải có tham số + trả đúng JSON | Structured input (gắn vào tool) + structured output |
+| Chấm dữ liệu có sẵn, tiêu chí riêng | Dataset evaluation + custom evaluator |
+| Ảnh gpt-image-1 trong response | `data[].b64_json` |
+| Model "must NOT support tool calling" | Xem model card: context, modality, tool calling |
+| Xem trace agent | App Insights gắn project + Log Analytics Reader |
+| Model router chỉ model đã duyệt + failover | Custom subset ≥ 2 model |
+| Lưu enrichment ra bảng để phân tích | Knowledge store + table projection |
+| Dùng tài nguyên đã nối vào project | `project.connections.get(...)` qua SDK |
+| Content Understanding cần tính lại / đối chiếu | Agentic mode |
+| Chứng minh ảnh do AI tạo | Content Credentials (C2PA) |
+| Agent hiểu sai ý người dùng | Intent resolution evaluator |
+| Tính TPM cần | (input + output token) × request/phút |

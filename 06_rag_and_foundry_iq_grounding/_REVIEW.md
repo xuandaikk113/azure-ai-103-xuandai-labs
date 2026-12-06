@@ -291,6 +291,14 @@ Azure AI Search tool và File Search, xem [mục 1c](#chon-retrieval).
 - **API bên ngoài giới hạn 100 request/giây, indexer đẩy 1.000 tài liệu/giây.** Đáp án đúng là **`batchSize` + `degreeOfParallelism` để giới hạn số call chạy cùng lúc, cộng thêm token bucket (bộ giới hạn tốc độ) trong code của skill**. Hai tham số kia chỉ giới hạn **số call đang chạy**, không ép được **số call mỗi giây**; token bucket mới giữ đúng mức 100 RPS. Tăng batch size không giảm số call ra API ngoài. Gặp 429 mà retry ngay chỉ làm bị chặn nặng hơn, phải backoff.
 - **Skill chậm làm mỗi lần re-index rất lâu.** Thấy chữ **"re-indexing"** thì nghĩ ngay tới **skillset execution cache** (incremental enrichment). Indexer lưu output của skill vào Azure Storage; tài liệu nào input không đổi thì lấy lại kết quả cũ, không gọi skill nữa. Chạy song song vẫn phải gọi skill cho từng tài liệu; tăng timeout chỉ cho chạy lâu hơn; đổi region chỉ giảm độ trễ mạng.
 
+### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+
+**Đợt 02:**
+
+- **P3-2 — Trích nội dung từ file bên trong skillset.** Đúng là **`Microsoft.Skills.Util.DocumentExtractionSkill`**. KeyPhrase, Split, EntityRecognition đều chạy trên text có sẵn, không đọc file.
+- **P4-10 — Lưu enrichment ra bảng để phân tích.** Đúng là **knowledge store + table projection**. Synonym map, suggester, scoring profile là tính năng truy vấn.
+- **P4-44 — QPS tăng gấp đôi, dữ liệu không đổi.** Thêm **replica** (partition dành cho dữ liệu lớn hơn).
+
 ## 7. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |

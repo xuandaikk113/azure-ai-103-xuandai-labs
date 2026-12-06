@@ -210,6 +210,10 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 - **Chặn theo loại thiết bị gọi AI endpoint.** Đáp án đúng là **Microsoft Entra ID Conditional Access**, vì nó xét trạng thái thiết bị trước khi cấp token. APIM có thể kiểm tra token nhưng phải dựa vào Conditional Access mới biết thiết bị; Defender for Cloud Apps chỉ giám sát phiên SaaS.
 - **Finance muốn xem chi phí theo từng Foundry project, không làm export riêng.** Đáp án dễ nhầm là "mỗi project một resource group với billing account riêng". Sai, vì billing account ở cấp subscription, không gắn được vào resource group. Đáp án đúng là **gắn cost allocation tag ở cấp Foundry project** rồi xem theo tag trong Cost Management. Tách mỗi project một subscription thì chạy được nhưng quá nặng tay.
 
+**Đợt 02:**
+
+- **P3-28 — Hai cách xác thực tới Azure AI Services.** Đúng là **key** và **Microsoft Entra ID**. SAML token và Kerberos là mồi: nghe giống "xác thực doanh nghiệp" nhưng API không nhận.
+
 ## 8. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |

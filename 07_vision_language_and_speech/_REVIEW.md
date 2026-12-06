@@ -317,6 +317,19 @@ Dùng `OpenAI(base_url="https://<res>.openai.azure.com/openai/v1/")` (SDK OpenAI
 - **dall-e-3 chỉ cho `n=1`; gpt-image không có `style`.** Đề yêu cầu sinh 4 ảnh trong 1 call bằng dall-e-3, hoặc dùng `style="vivid"` với gpt-image. Cả hai đều lỗi: dall-e-3 chỉ cho `n=1`, còn `style` và `response_format` chỉ có ở dall-e. Cần nhiều ảnh 1 lần thì dùng gpt-image (`n` tới 10).
 - **Tích cực + trung lập không ra `mixed`.** Đề cho một văn bản có một câu khen rất mạnh, còn lại là các câu trung lập mô tả thông số. Đáp án dễ nhầm là `mixed`. Đáp án đúng là **`positive`**, vì `mixed` chỉ xuất hiện khi văn bản có **cả câu tích cực lẫn câu tiêu cực**. Cách gộp nhãn cấp document: tích cực + trung lập → `positive`; tiêu cực + trung lập → `negative`; tích cực + tiêu cực → `mixed`; toàn câu trung lập → `neutral`.
 
+### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+
+**Đợt 02:**
+
+- **P3-10 — Video Indexer, video có nhiều ngôn ngữ.** `sourceLanguage` = **multi-language detection** (giá trị API `multi`). Một ngôn ngữ chưa biết → language detection (`auto`). "multi-lingual detection" là tên bịa (mình đã chọn nhầm).
+- **P3-14 — Đọc chữ viết tay.** Đáp án là **OCR** (trong SDK Image Analysis 4.0 là `VisualFeatures.READ`). Mình chọn "Image Analysis" (sai: đó là tên nhóm tính năng chung, đề hỏi đúng tính năng đọc chữ).
+- **P3-12 — Accessibility cho biểu đồ.** Ảnh có thông tin → **không** decorative; **alt text ngắn** + **mô tả dài có đủ số liệu**.
+- **P3-32 — Translator có:** detect language, **dictionary lookup**, **transliterate**. Entity extraction thuộc Language; intent thuộc CLU.
+- **P3-33 — CLU train bằng standard hoặc advanced.** Không có chế độ "deterministic".
+- **P3-34 — CLU đa ngôn ngữ, ít công sức.** **1 project**; ngôn ngữ nào kém thì **thêm utterance** của ngôn ngữ đó. Tách project theo ngôn ngữ là tốn công.
+- **P3-35 — Khi nào dùng pattern matching thay CLU.** Khi chỉ cần **khớp đúng nguyên văn** câu người dùng nói. Prebuilt entity, machine-learned entity, quản lý trên web → CLU (mình đã chọn nhầm "prebuilt entity").
+- **P4-26 — Chứng minh ảnh do AI tạo.** Đúng là **Content Credentials (C2PA)** gắn sẵn vào ảnh sinh ra; đổi định dạng, kích thước, Top P không chứng minh được gì.
+
 ## 7. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |

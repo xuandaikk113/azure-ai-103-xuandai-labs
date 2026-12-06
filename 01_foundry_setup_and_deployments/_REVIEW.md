@@ -203,6 +203,18 @@ for item in result.categories_analysis:  # severity 0/2/4/6 theo 4 category
 - **Canary: đưa model fine-tuned mới vào 5% traffic thật.** Đáp án dễ nhầm là "traffic split giữa 2 deployment trên cùng endpoint Foundry"; đó là tính năng của AML online endpoint, Foundry không có. Đáp án đúng là **APIM làm AI gateway với weighted backend pool** trỏ vào 2 deployment. Traffic Manager và Front Door dùng để chia theo vùng hoặc theo bản, không dành cho canary theo % trên cùng resource.
 - **Hai dự án dùng chung tenant, model, yêu cầu tuân thủ, nhưng cần storage và log riêng.** Đáp án đúng là **một Foundry resource, hai project**, mỗi project dùng **standard agent setup** với storage riêng, log chẩn đoán đẩy riêng theo project. Tạo hai Foundry resource thì phải lặp lại deployment và cấu hình tuân thủ. Gom chung một project rồi đặt tên phân biệt thì không tách được storage và log.
 
+**Đợt 02:**
+
+- **P3-9 — Chữ trong ảnh OCR cố đổi lệnh agent.** Phát hiện bằng **Prompt Shields (document attack)**. Đề đòi "không cho tới model" và "giữ bản gốc cho người quyết định" nên chọn **chặn trước khi gọi model + quarantine cho người duyệt**. "Allow and validate output" là mồi, vì vẫn để payload đi vào model.
+- **P3-15 — Chấm cả prompt, ảnh và chữ trong ảnh.** Đúng là **Content Safety multimodal**. Prompt Shields chỉ tìm tấn công; groundedness và protected material không chấm độc hại.
+- **P3-24 — Tránh nội dung giáo dục không phù hợp.** Đúng là **Content Safety**. "Train a custom model" là mồi: tốn kém mà không bảo đảm chặn được.
+- **P3-27 — Tục tĩu, hate speech + mẫu riêng.** Đúng là **blocklist** (từ cụ thể) + **custom categories** (mẫu riêng). CMK là mã hoá, không lọc nội dung.
+- **P3-21 — On-prem, GPU 8 GB, mạng chập chờn.** Đúng là **Foundry Local + Mistral-7B-Instruct** (model chat đa dụng, vừa bộ nhớ). Phi-4-mini-reasoning chuyên toán/lập luận; model trên cloud vi phạm yêu cầu on-prem.
+- **P3-45 — Model KHÔNG hỗ trợ tool calling.** Mình chọn gpt-4o cho cả hai (sai: gpt-4o **có** tool calling). Đúng: text 250K token → **Codestral-2501** (context ~262K, không tool calling); text + ảnh + audio → **Phi-4-multimodal-instruct**. Đọc model card theo 3 cột: context, modality, tool calling.
+- **P3-48 — Model router chỉ dùng model đã duyệt mà vẫn failover.** Mình chọn "all supported models" (sai: có thể định tuyến sang model chưa duyệt). Đúng là **custom subset ≥ 2 model đã duyệt**; subset 1 model thì mất failover.
+- **P4-12 — Dùng connection của project mà không hard-code.** Đúng là **lấy connection qua SDK** (`project.connections.get(...)`). Chép admin key vào code là mồi.
+- **P4-48 — Tính TPM.** (2.000 input + 500 output) × 60 request/phút = **150.000 TPM** (≈ capacity 150). TPM tính **cả input và output**; context window là giới hạn từng request, không phải quota.
+
 ## 7. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |

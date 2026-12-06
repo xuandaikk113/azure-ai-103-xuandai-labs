@@ -186,6 +186,10 @@ MemorySearchPreviewTool(memory_store_name="store", scope="{{$userId}}", update_d
 
 - **Bộ nhớ dài hạn phải "scalable" và "semantic".** Đề nói agent cần nhớ qua rất nhiều phiên, nhồi cả lịch sử thì vượt context window. Đáp án dễ nhầm là "định kỳ tóm tắt thành một đoạn văn bản rồi chèn đầu mỗi phiên". Sai, vì đoạn tóm tắt đó vẫn **dài dần theo thời gian** và cuối cùng vẫn vượt context. Đáp án đúng là **lưu tóm tắt các lần trao đổi vào vector index, mỗi phiên chỉ lấy top-K đoạn liên quan nhất**. Như vậy phần chèn vào prompt luôn có kích thước cố định, dù lịch sử dài bao nhiêu. Lấy toàn bộ lịch sử thô từ SQL thì tốn token; tăng context window chỉ đẩy vấn đề ra xa hơn và đắt hơn.
 
+**Đợt 02:**
+
+- **P3-19 — Sở thích người dùng nhớ qua nhiều phiên, nhiều thiết bị, tách theo user đã xác thực.** Đúng là **Foundry Agent Service memory** (scope theo user, `{{$userId}}`), không phải lịch sử của một conversation.
+
 ## 7. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |
