@@ -209,6 +209,36 @@ còn **output field mappings** chạy sau skill.
 | `SearchIndexerSkillset → DocumentIntelligenceLayoutSkill(output_format=, markdown_header_depth=, chunking_properties=)` (adv `14`) | Skill gọi thẳng **Document Intelligence** layout model | Sổ tay có heading rõ, muốn mỗi chunk là một mục kèm breadcrumb "Chương 2 > Nghỉ phép". | Cũng nhận `file_data` (bật `allow_skillset_to_read_file_data`). `MARKDOWN` ra `markdown_document` (chia theo h1…h6), `TEXT` ra `text_sections` (+ `chunking_properties` theo ký tự). Không nhận .txt/.md. Mục quá dài vẫn ra 1 chunk to → thêm `SplitSkill` chạy trên `/document/markdownDocument/*/content` để cắt nhỏ tiếp. |
 | `SearchIndexerSkillset → WebApiSkill(uri=)` | `WebApiSkill` (custom skill) | Cần logic riêng mà không có skill dựng sẵn, ví dụ gọi một Azure Function để chia chunk theo cách tự viết. | Đây là cách mở rộng khi không có skill dựng sẵn: Search gọi API của bạn qua HTTP cho từng nhóm tài liệu. |
 
+### 5.7b Danh sách skill dựng sẵn (đề hay hỏi "skill nào làm X")
+
+Theo trang *Skills reference* (Microsoft Learn, 2026-11): **19 skill dựng sẵn** (14 built-in + 5 utility) và **2 loại custom**. Riêng **Document Layout** (`DocumentIntelligenceLayoutSkill`) không nằm trong bảng của trang đó nhưng vẫn có, được mô tả ở trang riêng (adv `14`). Hai skill "đọc tài liệu cả gói" cần phân biệt: **Content Understanding** (nhóm B, có trong bảng) và **Document Layout** (Document Intelligence, chia chunk theo heading).
+
+| Nhóm | Skill | Làm gì | Ghi chú thi |
+|---|---|---|---|
+| **A. Built-in, gọi Foundry Tools** (tính tiền qua Foundry resource gắn vào skillset) | OCR | Đọc chữ trong ảnh | Cần `image_action` để có ảnh. |
+| | Image Analysis | Mô tả nội dung ảnh | |
+| | Azure Vision multimodal embeddings *(preview)* | Vector cho ảnh + text | |
+| | Language Detection | Nhận diện ngôn ngữ | 1 mã ngôn ngữ / tài liệu. |
+| | Key Phrase Extraction | Lấy cụm từ quan trọng | |
+| | Entity Recognition | Người, địa điểm, tổ chức… | |
+| | Entity Linking | Nối entity tới Wikipedia | |
+| | PII Detection | Tìm và che thông tin cá nhân | |
+| | Sentiment | Tích cực / trung lập / tiêu cực | |
+| | Text Translation | Dịch | |
+| | Custom Entity Lookup | Tìm từ trong danh sách tự định nghĩa | Không phải custom skill dù tên có "Custom". |
+| **B. Built-in, gọi model/resource bạn deploy** | Azure OpenAI Embedding | Vector bằng model embedding của bạn | Integrated vectorization. |
+| | GenAI Prompt | Gọi model chat để tóm tắt, phân loại, mô tả ảnh… | |
+| | Azure Content Understanding (`ContentUnderstandingSkill`, `#Microsoft.Skills.Util.ContentUnderstandingSkill`) | Phân tích tài liệu (OCR + layout + mô tả ảnh) + chia chunk, 1 skill thay OcrSkill + MergeSkill + SplitSkill | Không có 20 doc miễn phí; không qua APIM; lab `03b`. |
+| **C. Utility** (không gọi AI, hầu hết miễn phí, không cần key) | Document Extraction | Lấy nội dung từ **file** trong pipeline | Chỉ cần khi muốn tự điều khiển việc parse; bình thường indexer tự làm. |
+| | Text Split | Chia text thành chunk/page | |
+| | Text Merge | Ghép text, vd chữ OCR vào text gốc | |
+| | Shaper | Gom field thành kiểu phức hợp | Hay dùng trước khi đưa vào knowledge store. |
+| | Conditional | Lọc / gán mặc định theo điều kiện | |
+| **D. Custom** (bạn tự viết code) | Web API | Gọi API HTTP của bạn | Logic riêng không có skill sẵn. |
+| | AML | Gọi model trên Azure ML / Foundry | |
+
+**Mẹo:** "đọc **file**" → Document Extraction · "chia chunk" → Text Split · "ghép chữ OCR" → Text Merge · "đọc chữ trong **ảnh**" → OCR · "tìm từ trong danh sách của mình" → Custom Entity Lookup · "logic riêng" → Web API.
+
 ### 5.8 Foundry IQ (agentic retrieval)
 
 Knowledge base gom nhiều knowledge source lại với nhau. Khi nhận câu hỏi, LLM lập kế hoạch truy vấn rồi chạy truy vấn
@@ -295,7 +325,7 @@ Azure AI Search tool và File Search, xem [mục 1c](#chon-retrieval).
 
 **Đợt 02:**
 
-- **P3-2 — Trích nội dung từ file bên trong skillset.** Đúng là **`Microsoft.Skills.Util.DocumentExtractionSkill`**. KeyPhrase, Split, EntityRecognition đều chạy trên text có sẵn, không đọc file.
+- **P3-2 — Trích nội dung từ file bên trong skillset.** Đúng là **`Microsoft.Skills.Util.DocumentExtractionSkill`**. KeyPhrase, Split, EntityRecognition đều chạy trên text có sẵn, không đọc file. Bình thường indexer tự tách nội dung file nên không cần skill này; dùng khi muốn tự điều khiển việc parse/đặt tên/chia chunk.
 - **P4-10 — Lưu enrichment ra bảng để phân tích.** Đúng là **knowledge store + table projection**. Synonym map, suggester, scoring profile là tính năng truy vấn.
 - **P4-44 — QPS tăng gấp đôi, dữ liệu không đổi.** Thêm **replica** (partition dành cho dữ liệu lớn hơn).
 

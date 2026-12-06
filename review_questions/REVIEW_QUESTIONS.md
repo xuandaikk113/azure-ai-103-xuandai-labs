@@ -11,11 +11,99 @@
 2. Thêm mục `# Đợt NN` vào **trước** "Bảng mẹo nhanh": bảng tổng quan + từng câu (đề, đáp án, explanation, ghi nhớ, link ảnh).
 3. Đưa bẫy mới vào mục **"Bẫy từ đề practice"** trong `_REVIEW.md` của chương liên quan, và cập nhật `COVERAGE.md`.
 4. Thêm dòng mới vào **Bảng mẹo nhanh** ở cuối file (gom chung mọi đợt).
+5. Cập nhật mục **Bài học rút ra** ngay bên dưới (thêm bài học mới, sửa mục "Chỗ yếu cần ôn").
 
 | Đợt | Ngày | Nguồn | Số câu | Sai |
 |---|---|---|---|---|
 | [01](#đợt-01) | 2026-12-04/05 | Practice 40 câu + practice 25 câu | 18 | 8 |
 | [02](#đợt-02) | 2026-12-06 | Bộ đề 3 (50 câu) + bộ đề 4 (exam mode 50 câu); ảnh không có lời giải | 30 | 7 (+2 bỏ trống, 1 chưa chắc) |
+
+---
+
+# Bài học rút ra (mọi đợt)
+
+> Tổng hợp từ **48 câu** (đợt 01: 18 · đợt 02: 30). Sai 15, bỏ trống 2. Chi tiết từng câu ở các đợt bên dưới.
+
+## 1. Cách đọc đề (hay mất điểm nhất)
+
+- **Chữ trong đề quyết định đáp án.** "Prevent … from reaching the model" → chặn **trước** khi gọi model. "Retain for human decision" → **quarantine**, không xoá. "Must **NOT** support…" → đề hỏi ngược.
+- **"Ensure / bảo đảm" → chọn cơ chế ép**, không chọn "dặn trong prompt" (structured input/output — P3-36; evaluator chấm điểm tin cậy — Q36).
+- **Câu hỏi về mạng thì đáp án là control mạng.** Gán role không tạo hay chặn đường mạng (Q6).
+- **Đáp án "nghe mạnh" thường là mồi**: train model mới (P3-24), Contributor (Q21), "dùng tất cả model" (P3-48).
+- **Chọn cách nhẹ nhất mà vẫn đủ**: tag thay vì tách subscription (Q31); 1 project CLU + thêm utterance thay vì tách project (P3-34).
+
+## 2. Bảo mật & quản trị (chương 00)
+
+- Chỉ truy cập từ VNet → **Private Endpoint + Private DNS + tắt public** (Q6).
+- Chặn theo thiết bị / vị trí → **Entra ID Conditional Access** (Q25).
+- Deploy model nhưng không xem billing → **Foundry Owner**; Owner/Contributor đều xem được chi phí (Q21).
+- Xác thực tới dịch vụ AI → **key** hoặc **Entra ID**; không SAML, không Kerberos (P3-28).
+- Chia chi phí theo project → **cost allocation tag** (Q31).
+
+## 3. Deployment, model, quota (chương 01)
+
+- PTU gắn với **deployment** → bảo đảm cho từng project = **mỗi project 1 deployment** (Q10).
+- Canary x% → **APIM + weighted backend**; Foundry không chia traffic (Q32).
+- 2 dự án chung model, tách dữ liệu → **1 resource, 2 project** (Q37).
+- Model router chỉ model đã duyệt + failover → **custom subset ≥ 2 model** (P3-48).
+- On-prem, mạng chập chờn → **Foundry Local**; chọn model theo việc và bộ nhớ GPU (P3-21).
+- Chọn model theo 3 cột của model card: **context window, modality đầu vào, tool calling** (P3-45).
+- TPM cần = **(token vào + token ra) × request/phút** (P4-48).
+- Dùng tài nguyên đã nối vào project → **`project.connections.get()`**, không hard-code (P4-12).
+
+## 4. An toàn nội dung (chương 01)
+
+| Cần gì | Chọn |
+|---|---|
+| Stream nhanh mà vẫn lọc | **Asynchronous Filter** (Q3) |
+| Chống lệnh độc giấu trong tài liệu / ảnh | **Prompt Shields — document attack** + chặn & quarantine (P3-9) |
+| Chấm ảnh + text + chữ trong ảnh | **Multimodal moderation** (P3-15) |
+| Tránh nội dung không phù hợp | **Content Safety**, không train model (P3-24) |
+| Chặn từ cụ thể / mẫu riêng | **Blocklist** / **custom categories** (P3-27) |
+| Chứng minh ảnh do AI tạo | **C2PA Content Credentials** (P4-26) |
+| Điểm tin cậy cho mọi câu trả lời | **Evaluator riêng chấm sau khi sinh** (Q36) |
+
+## 5. Agent (chương 03, 04)
+
+- Agent cần tìm trong AI Search → **tool AI Search có sẵn** (Q14).
+- Memory dài hạn, mở rộng được → **vector index + top-K**; bản tóm tắt cứ dài dần (Q16).
+- Sở thích theo user qua nhiều phiên → **Agent Service memory**; tài liệu có quản trị → **Foundry IQ**; gọi API ngoài → **tool** (P3-19).
+- Bắt buộc tham số + đúng JSON → **structured input gắn vào tool + structured output** (P3-36).
+
+## 6. AI Search (chương 06)
+
+- **Replica = nhiều người hỏi (QPS)**, **partition = nhiều dữ liệu** (Q11, P4-44 — gặp 2 lần).
+- Re-index, skill chậm → **enrichment cache** (Q34).
+- API ngoài giới hạn RPS → `batchSize` + `degreeOfParallelism` + token bucket (Q9).
+- Lỗi tạm thời trong skill → trả null + continue on partial failure + chạy lại phần thiếu (Q5).
+- Lấy nội dung **file** trong skillset → **DocumentExtractionSkill** (P3-2). Danh sách skill: `06/_REVIEW.md` mục 5.7b.
+- Lưu enrichment ra bảng → **knowledge store + table projection** (P4-10).
+- P95 chậm ở bước vector search → xem trace, sửa đúng bước chậm (replica/partition) (Q23).
+
+## 7. Vision, ngôn ngữ, giọng nói (chương 07, 08)
+
+- Đọc chữ, kể cả viết tay → **OCR (Read)**, không chọn "Image Analysis" chung chung (P3-14).
+- Video nhiều ngôn ngữ → **multi-language detection** (`multi`); 1 ngôn ngữ chưa biết → `auto` (P3-10).
+- Sentiment: tích cực + trung lập → **positive**; **mixed** chỉ khi có cả tích cực và tiêu cực (P2-13).
+- CLU train = **standard** hoặc **advanced** (P3-33); khớp đúng nguyên văn → **pattern matching** (P3-35).
+- Translator: detect, dictionary lookup, transliterate; không entity, không intent (P3-32).
+- Content Understanding cần tính lại / đối chiếu → **agentic mode** (P4-20).
+- Ảnh có thông tin → alt ngắn + mô tả dài có số liệu, không decorative (P3-12).
+
+## 8. Đánh giá & giám sát (chương 09)
+
+- Bộ test cố định, bắt regression → **scheduled evaluation + alert** (P3-20).
+- Chấm dữ liệu có sẵn, tiêu chí riêng → **dataset evaluation + custom evaluator** (P3-41).
+- Agent hiểu sai ý → **intent resolution** (P4-42).
+- Cho người khác xem trace → **App Insights gắn project + Log Analytics Reader** (P3-46).
+- Chứng minh không phân biệt giới tính → **demographic parity** trên output (Q13).
+
+## 9. Chỗ yếu cần ôn thêm
+
+1. **Bảo mật & phân quyền**: mạng, role, chi phí (Q6, Q21, Q31).
+2. **Chọn model**: model card, router, TPM (P3-45, P3-48, P4-48).
+3. **Chọn đúng tính năng dịch vụ AI**: OCR, Video Indexer, CLU vs pattern matching (P3-10, P3-14, P3-35).
+4. **Memory & tool của agent** (Q14, Q16).
 
 ---
 
@@ -449,7 +537,7 @@ You are building a knowledge mining solution that uses Azure AI Search. You need
 - C. Microsoft.Skills.Text.V3.EntityRecognitionSkill
 - **D. ✅🟢 Microsoft.Skills.Util.DocumentExtractionSkill**
 
-**Giải thích** *(tự soạn)*: DocumentExtractionSkill lấy nội dung (text, ảnh) từ một file **bên trong** skillset, thường dùng khi file đến từ một field (vd file base64) chứ không qua bước "document cracking" của indexer. KeyPhrase, Split, EntityRecognition đều chạy trên **text đã có**, không đọc file.
+**Giải thích** *(tự soạn)*: DocumentExtractionSkill (vẫn là skill hiện hành, nhóm *Utility*, không cần key Foundry Tools) lấy nội dung (text, ảnh) từ một file **bên trong** skillset. Bình thường indexer **tự** tách nội dung file (document cracking) nên labs không cần skill này; chỉ dùng khi muốn **tự điều khiển** bước đó: chọn tham số parse, đặt tên nội dung trong enrichment tree, tạo ảnh chuẩn hoá, hoặc ghép với Text Split để tự chia chunk. Nhận file qua `file_data` (indexer bật `allowSkillsetToReadFileData`). KeyPhrase, Split, EntityRecognition đều chạy trên **text đã có**, không đọc file.
 
 **Ghi nhớ:** "Trích nội dung **từ file** trong pipeline" → **DocumentExtractionSkill** (namespace `Util`, không phải `Text`).
 
