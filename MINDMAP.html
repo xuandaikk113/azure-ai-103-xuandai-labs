@@ -150,6 +150,8 @@ flowchart LR
   DOC["Tài liệu / Blob"] --> IDXR["Indexer + Skillset<br/>(OCR, chunk, embed)"]
   IDXR --> INDEX["Index (vector)"]
   INDEX --> HYB["Hybrid + Semantic ranker"]
+  INDEX --> ANL["Analyzer: tách từ cho full-text (đặt lúc tạo field)<br/>• standard.lucene: mặc định<br/>• standardasciifolding.lucene: bỏ dấu → tìm không dấu<br/>• keyword: giữ nguyên cả chuỗi (mã SP)<br/>• simple / whitespace / stop / pattern<br/>• ngôn ngữ: vi.microsoft, en.lucene… (stemming)<br/>• custom: tokenizer + filter (asciifolding, lowercase…)"]
+  INDEX --> NRM["Normalizer: chuẩn hoá filter / sort / facet<br/>• standard: lowercase + asciifolding<br/>• lowercase → samsung khớp Samsung<br/>• uppercase / asciifolding / elision (l'avion → avion)<br/>• custom: tự ghép token filter"]
   INDEX --> KB["Foundry IQ<br/>Knowledge base"]
   KB --> AR["Agentic retrieval"]
   HYB --> AGENT["Agent / App"]
@@ -159,7 +161,7 @@ flowchart LR
 
   <!-- 6. Information extraction -->
   <h2>6 · Trích xuất thông tin</h2>
-  <p class="note">5 sơ đồ: <b>6a</b> chọn DI hay CU · <b>6b / 6b'</b> Document Intelligence (DI) · <b>6c / 6c'</b> Content Understanding (CU). Chi tiết đầy đủ: <code>08_information_extraction/_REVIEW.md</code>.</p>
+  <p class="note">6 sơ đồ: <b>6a</b> chọn DI hay CU · <b>6b / 6b'</b> Document Intelligence (DI) · <b>6c / 6c'</b> Content Understanding (CU) · <b>6d</b> so sánh Copy DI vs CU. Chi tiết đầy đủ: <code>08_information_extraction/_REVIEW.md</code>.</p>
 
   <p class="note"><b>6a · Chọn dịch vụ nào?</b> Mẹo nhìn tham số: <code>model_id</code> = DI, <code>analyzer_id</code> = CU. Tất cả DI/CU đều <b>long-running</b> (poller → <code>.result()</code>).</p>
   <div class="mermaid">
@@ -203,9 +205,9 @@ flowchart LR
   ADMIN -->|"≥5 mẫu ĐÃ gán nhãn"| CUSTOM["begin_build_document_model<br/>build_mode = ?"]
   CUSTOM -->|"bố cục CỐ ĐỊNH"| TPL["TEMPLATE<br/>vài phút · train miễn phí<br/>≤500 trang / 50 MB"]
   CUSTOM -->|"cùng loại, NHIỀU bố cục"| NEU["NEURAL<br/>10 giờ free/tháng · ≤50.000 trang / 1 GB<br/>MS khuyên thử trước"]
-  ADMIN -->|"≥2 loại × ≥5 mẫu<br/>KHÔNG gán nhãn field"| CLS["begin_build_classifier"]
+  ADMIN -->|"≥2 loại × ≥5 mẫu<br/>KHÔNG gán nhãn field"| CLS["CLASSIFIER: nhận ra LOẠI tài liệu<br/>begin_build_classifier"]
   CLS -->|"begin_classify_document(split=)"| SPLIT["none: cả file = 1 loại<br/>perPage: mỗi trang = 1 tài liệu<br/>auto: tự tìm ranh giới"]
-  TPL --> COMP["begin_compose_model → 1 endpoint<br/>v4.0 BẮT BUỘC classifier_id + doc_types<br/>≤500 model · confidence_threshold"]
+  TPL --> COMP["COMPOSED: gom nhiều custom model → 1 model ID<br/>begin_compose_model<br/>v4.0 BẮT BUỘC classifier_id + doc_types<br/>≤500 model · confidence_threshold"]
   NEU --> COMP
   CLS --> COMP
   COMP --> COPY["Copy sang resource/region khác<br/>1. authorize_model_copy ở ĐÍCH<br/>2. begin_copy_model_to từ NGUỒN"]
@@ -229,6 +231,17 @@ flowchart LR
   BASE --> CLEAN["Dọn test: delete_analyzer"]
   </div>
 
+  <p class="note"><b>6d · So sánh Copy: DI vs CU — thứ tự NGƯỢC nhau.</b> Mẹo: DI = <b>Đích</b> xin phép trước (cùng chữ <b>D</b>). CU = nguồn <b>cho</b> phép trước. Bước 2 luôn là bên <b>còn lại</b> gọi lệnh copy.</p>
+  <div class="mermaid">
+flowchart LR
+  subgraph DI["DI — copy MODEL"]
+    D1["① ĐÍCH: authorize_model_copy<br/>(đích tạo giấy phép)"] -->|"đưa giấy phép cho nguồn"| D2["② NGUỒN: begin_copy_model_to<br/>(nguồn đẩy model sang)"]
+  end
+  subgraph CU["CU — copy ANALYZER"]
+    C1["① NGUỒN: grant_copy_authorization<br/>(nguồn cấp giấy phép)"] -->|"đưa giấy phép cho đích"| C2["② ĐÍCH: begin_copy_analyzer<br/>(đích kéo analyzer về)"]
+  end
+  </div>
+
   <p class="note"><b>6c' · Content Understanding — config, audio/video, route</b>. Nhiều thứ <b>mặc định TẮT</b> — quên bật là bẫy.</p>
   <div class="mermaid">
 flowchart LR
@@ -241,7 +254,7 @@ flowchart LR
   CFG -->|"audio"| AUD["prebuilt-audio<br/>locales (vi-VN, en-US) + returnDetails"]
   CFG -->|"video"| VID["prebuilt-video: chia cảnh · key frame<br/>MẶC ĐỊNH làm mờ mặt (disableFaceBlurring)<br/>chỉ 1 content category"]
   CFG -->|"cắt đoạn"| RANGE["contentRange<br/>document = TRANG<br/>audio/video = MILLISECOND"]
-  CFG -->|"phân loại + route, không train"| CAT["contentCategories<br/>mô tả bằng lời, gắn analyzerId để route"]
+  CFG -->|"phân loại + route, không train"| CAT["contentCategories<br/>mô tả bằng lời, gắn analyzerId để route<br/>≈ DI classifier + composed model (nhưng KHÔNG train)"]
   CAT --> SEG0["enableSegment=false<br/>cả file = 1 category"]
   CAT --> SEG1["enableSegment=true<br/>≈ DI split=auto"]
   SEG1 --> SEGP["+ segmentPerPage=true<br/>≈ DI perPage"]
@@ -476,6 +489,8 @@ flowchart LR
         const point = {x: event.clientX - rect.left, y: event.clientY - rect.top};
         panZoom.zoomAtPointBy(event.deltaY < 0 ? 1.2 : 1 / 1.2, point);
       }, {passive:false});
+      // Khung đổi kích thước (đổi cỡ cửa sổ, thanh cuộn hiện ra, tab ẩn lúc tải) -> căn giữa lại.
+      new ResizeObserver(() => { panZoom.resize(); panZoom.fit(); panZoom.center(); }).observe(svg.parentElement);
     });
   })();
 </script>
