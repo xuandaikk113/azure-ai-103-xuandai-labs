@@ -180,6 +180,27 @@ await workflow.run(checkpoint_id=saved_id, stream=True)                         
 | `agent-framework-a2a` | A2A trong code *(beta)* | Gọi / mở agent qua giao thức A2A. | `A2AAgent(url=...)` để gọi; agent card ở `/.well-known/agent-card.json`. |
 | Migrate từ AutoGen | Đổi tên mẫu | Code AutoGen cũ. | `RoundRobinGroupChat` → Sequential (hoặc Group chat round-robin); `MagenticOneGroupChat` → `MagenticBuilder`; `GraphFlow` → `WorkflowBuilder`; Swarm ≈ Handoff; SelectorGroupChat ≈ Group chat có `orchestrator_agent`. |
 
+#### A2A vs workflow vs agent-as-tool: chọn theo "agent chạy ở đâu, ai quản lý"
+
+| Cách | Nối nhau ra sao | Chọn khi |
+|---|---|---|
+| **Agent-as-tool** (`.as_tool()`) | Trong **cùng code/tiến trình**; agent chính gọi agent con như gọi hàm. | Cùng team, cùng app; một agent điều phối và tổng hợp. |
+| **Multi-agent workflow** (Sequential/Concurrent/Handoff/WorkflowBuilder…) | Trong **cùng code**; thứ tự chạy vẽ sẵn. | Quy trình rõ bước, cần checkpoint, cần người duyệt. |
+| **A2A** | Qua **mạng (HTTP/JSON-RPC)**; hai bên chỉ biết nhau qua **Agent Card**. | Agent của **đội khác / hệ thống khác / framework khác**, có **ranh giới bảo mật** riêng. |
+
+Kết hợp hay gặp: bên trong đội dùng workflow hoặc agent-as-tool; **một bước** trong workflow gọi agent của đội khác qua A2A (vd workflow HR có bước gọi Payroll Agent của phòng Kế toán).
+
+**Best practice A2A:**
+
+1. **Chỉ dùng khi thật cần**: gọi qua mạng thì chậm hơn, dễ lỗi hơn, khó debug hơn. Cùng app thì dùng agent-as-tool hoặc workflow.
+2. **Agent Card rõ ràng**: skill, input/output, URL, cách xác thực. **Không để secret trong card**; card chỉ ghi *cách* xác thực.
+3. **Xác thực bằng Entra ID**: token scope `https://ai.azure.com/.default`, bên gọi cần role **Foundry Agent Consumer** (lab `03/18`). A2A của Foundry không nhận API key.
+4. **Bên nhận tự kiểm tra quyền**: không tin bên gọi; tự xét ai đang gọi và được xem dữ liệu nào (vd dữ liệu lương).
+5. **Xử lý theo trạng thái task**: `submitted` → `working` → `input-required` / `auth-required` → `completed` / `failed`. Bên gọi phải xử lý cả `input-required` và `failed`, không chỉ chờ `completed`.
+6. **Chuẩn bị cho lúc bên kia sập**: đặt timeout, báo lỗi gọn, không để app crash.
+7. **Trên Foundry**: dùng `A2ATool` + connection (thay Connected Agents). Giới hạn: chỉ text, không streaming.
+8. **Mạng**: Foundry chạy trên cloud nên **không gọi được `localhost`**; remote agent phải có URL mà Foundry với tới được.
+
 ### 5.6 Quan sát (trace) nhiều agent
 
 | Source | Variant | Use case thực tế | Cần nhớ |
@@ -202,6 +223,8 @@ await workflow.run(checkpoint_id=saved_id, stream=True)                         
 - Đề nói **"phải có người duyệt trước khi agent thực hiện hành động"** → **tool approval** (`always_require`) hoặc **request info**.
 - Đề nói **"workflow chạy nhiều giờ/ngày, server có thể khởi động lại"** → **checkpoint** (Cosmos/File) + resume bằng `checkpoint_id`.
 - Đề nói **"agent của đội khác, chạy ở hệ thống khác"** → **A2A**.
+- Đề nói **"các agent cùng một app, cùng team"** mà đáp án có A2A → thường là **bẫy**; chọn agent-as-tool hoặc workflow (A2A tốn thêm mạng, auth, độ trễ).
+- Đề nói **"remote agent trả về cần thêm thông tin"** → task ở trạng thái **`input-required`**; bên gọi phải hỏi lại rồi gửi tiếp.
 
 ### 6.2 Chọn option
 
