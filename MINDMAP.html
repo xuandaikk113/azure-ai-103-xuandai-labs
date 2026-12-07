@@ -205,7 +205,7 @@ flowchart LR
   ADMIN -->|"≥5 mẫu ĐÃ gán nhãn"| CUSTOM["begin_build_document_model<br/>build_mode = ?"]
   CUSTOM -->|"bố cục CỐ ĐỊNH"| TPL["TEMPLATE<br/>vài phút · train miễn phí<br/>≤500 trang / 50 MB"]
   CUSTOM -->|"cùng loại, NHIỀU bố cục"| NEU["NEURAL<br/>10 giờ free/tháng · ≤50.000 trang / 1 GB<br/>MS khuyên thử trước"]
-  ADMIN -->|"≥2 loại × ≥5 mẫu<br/>KHÔNG gán nhãn field"| CLS["CLASSIFIER: nhận ra LOẠI tài liệu<br/>begin_build_classifier"]
+  ADMIN -->|"≥2 loại × ≥5 mẫu<br/>KHÔNG gán nhãn field"| CLS["CLASSIFIER: nhận ra LOẠI tài liệu<br/>begin_build_classifier<br/>KHÔNG có sẵn class 'other' → tự thêm class 'other' hoặc đặt ngưỡng confidence"]
   CLS -->|"begin_classify_document(split=)"| SPLIT["none: cả file = 1 loại<br/>perPage: mỗi trang = 1 tài liệu<br/>auto: tự tìm ranh giới"]
   TPL --> COMP["COMPOSED: gom nhiều custom model → 1 model ID<br/>begin_compose_model<br/>v4.0 BẮT BUỘC classifier_id + doc_types<br/>≤500 model · confidence_threshold"]
   NEU --> COMP

@@ -209,6 +209,8 @@ Classifier nhận diện **loại** tài liệu, **không cần gán nhãn field
 | `begin_classify_document(split=SplitMode.PER_PAGE)` | `perPage` | Máy scan chạy hàng loạt biên lai, mỗi biên lai đúng 1 trang, tất cả gộp vào một PDF. | **Mỗi trang = 1 tài liệu**. Không dùng khi một hồ sơ dài nhiều trang, vì nó sẽ bị cắt vụn từng trang. |
 | `begin_classify_document(split=SplitMode.AUTO)` | `auto` | Một PDF scan gộp lẫn lộn: hoá đơn 2 trang, rồi biên lai 1 trang, rồi hợp đồng 5 trang. | Service **tự tìm ranh giới** giữa các tài liệu. Đây là đáp án khi đề nói "một file gộp nhiều tài liệu có số trang khác nhau". |
 
+**DI classifier KHÔNG có sẵn class `other`.** Nó luôn ép mỗi tài liệu vào **một** trong các class đã train, kể cả khi không khớp (chỉ là `confidence` thấp). Nếu sẽ gặp loại tài liệu lạ, có 2 cách theo Microsoft Learn: (1) **tự thêm một class `"other"`** với vài mẫu tài liệu lạ (class này cũng cần ≥ 5 mẫu), hoặc (2) **đặt ngưỡng trên `confidence`** trong code. Cách này giống CU: CU cũng phải tự thêm category `"other"` (xem 5.11). Nguồn: [Custom classification model](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/train/custom-classifier?view=doc-intel-4.0.0), mục Best practices.
+
 ### 5.6 DI — compose & copy
 
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
