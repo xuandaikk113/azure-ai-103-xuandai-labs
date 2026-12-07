@@ -4,6 +4,29 @@
 
 `Document Intelligence` `Content Understanding` `prebuilt vs custom` `Multimodal`
 
+## 0. Từ viết tắt
+
+> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
+
+| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
+|---|---|---|
+| **CCCD** | Căn cước công dân | giấy tờ tuỳ thân Việt Nam |
+| **CU** | Content Understanding | dịch vụ trích xuất đa phương thức: tài liệu, ảnh, audio, video |
+| **DI** | Document Intelligence | trích xuất tài liệu (tên cũ: Form Recognizer) |
+| **DOB** | Date of Birth | ngày sinh |
+| **DR** | Disaster Recovery | dự phòng thảm hoạ, chạy lại ở region khác |
+| **ERP** | Enterprise Resource Planning | hệ thống quản trị doanh nghiệp (kế toán, kho…) |
+| **GA** | General Availability | bản chính thức, không còn preview |
+| **GDPR** | General Data Protection Regulation | luật bảo vệ dữ liệu cá nhân của EU |
+| **HR** | Human Resources | phòng nhân sự |
+| **LLM** | Large Language Model | mô hình ngôn ngữ lớn |
+| **ML** | Machine Learning | học máy |
+| **OCR** | Optical Character Recognition | đọc chữ trong ảnh/scan |
+| **RAG** | Retrieval-Augmented Generation | tìm tài liệu trước rồi cho model trả lời dựa trên đó |
+| **REST** | Representational State Transfer | kiểu API gọi qua HTTP |
+| **SAS** | Shared Access Signature | URL kèm token tạm để đọc/ghi blob |
+| **URLA** | Uniform Residential Loan Application | mẫu đơn vay mua nhà 1003 của Mỹ |
+
 ## 1. Tóm tắt
 
 - **Document Intelligence** (cũ: *Form Recognizer*, SDK `azure-ai-formrecognizer` → `azure-ai-documentintelligence`) = chỉ **tài liệu**. Gọi `begin_analyze_document(model_id, ...)`.

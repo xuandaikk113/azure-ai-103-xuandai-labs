@@ -4,6 +4,40 @@
 
 `Set up observability` `Evaluate models and apps` `Monitor drift & safety` `Error analysis` `Auditing`
 
+## 0. Từ viết tắt
+
+> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
+
+| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
+|---|---|---|
+| **APIM** | Azure API Management | cổng API đặt trước model: giới hạn token, đo metric, cân tải |
+| **APM** | Application Performance Monitoring | theo dõi hiệu năng ứng dụng |
+| **ASR** | Attack Success Rate | tỉ lệ tấn công red teaming thành công |
+| **BLEU** | Bilingual Evaluation Understudy | metric so khớp n-gram với đáp án mẫu, hay dùng cho dịch |
+| **CI/CD** | Continuous Integration / Continuous Delivery | pipeline tự động build, test, deploy |
+| **F1** | F1 score | trung bình điều hoà của precision và recall |
+| **FPR** | False Positive Rate | tỉ lệ báo nhầm là dương tính |
+| **GA** | General Availability | bản chính thức, không còn preview |
+| **HR** | Human Resources | phòng nhân sự |
+| **JSONL** | JSON Lines | mỗi dòng là một object JSON; định dạng dữ liệu fine-tune/evaluation |
+| **KQL** | Kusto Query Language | ngôn ngữ truy vấn log trong Log Analytics / App Insights |
+| **LLM** | Large Language Model | mô hình ngôn ngữ lớn |
+| **METEOR** | Metric for Evaluation of Translation with Explicit ORdering | metric dịch, có tính từ đồng nghĩa |
+| **NDCG** | Normalized Discounted Cumulative Gain | metric chất lượng thứ hạng kết quả retrieval |
+| **NLP** | Natural Language Processing | xử lý ngôn ngữ tự nhiên |
+| **OIDC** | OpenID Connect | CI/CD đăng nhập Azure bằng federated credential, không cần secret |
+| **PTU** | Provisioned Throughput Unit | mua trước dung lượng xử lý cố định, latency ổn định |
+| **QPS** | Queries Per Second | số truy vấn mỗi giây |
+| **RAG** | Retrieval-Augmented Generation | tìm tài liệu trước rồi cho model trả lời dựa trên đó |
+| **ROUGE** | Recall-Oriented Understudy for Gisting Evaluation | metric so khớp với đáp án mẫu, hay dùng cho tóm tắt |
+| **TPM** | Tokens Per Minute | quota token mỗi phút của deployment |
+| **TPR** | True Positive Rate | tỉ lệ bắt đúng dương tính (recall) |
+| **UPIA** | User Prompt Injection Attack | jailbreak trực tiếp trong câu người dùng gõ |
+| **W3C** | World Wide Web Consortium | tổ chức chuẩn web; W3C Trace Context dùng trong tracing |
+| **XDCG** | eXtended Discounted Cumulative Gain | metric thứ hạng retrieval của Foundry |
+| **XPIA** | Cross-domain Prompt Injection Attack | prompt injection gián tiếp, giấu trong tài liệu/kết quả tool |
+| **YAML** | YAML Ain't Markup Language | định dạng file cấu hình |
+
 ## 1. Tóm tắt
 
 - **Tracing** = ghi từng bước agent thành **span** (chuẩn OpenTelemetry), lưu ở **Application Insights**. Tracing **mặc định tắt**: phải connect App Insights vào project (chỉ *Foundry Account Owner* hoặc *Foundry Owner* làm được).

@@ -4,6 +4,20 @@
 
 `Build gen-AI` `Responses API` `Structured output` `Reasoning` `Multimodal` `Prompt eng.`
 
+## 0. Từ viết tắt
+
+> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
+
+| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
+|---|---|---|
+| **C2PA** | Coalition for Content Provenance and Authenticity | chuẩn Content Credentials đánh dấu ảnh do AI tạo |
+| **GA** | General Availability | bản chính thức, không còn preview |
+| **GPT** | Generative Pre-trained Transformer | họ model của OpenAI |
+| **MCP** | Model Context Protocol | giao thức chuẩn để agent gọi tool bên ngoài |
+| **PTU** | Provisioned Throughput Unit | mua trước dung lượng xử lý cố định, latency ổn định |
+| **RAG** | Retrieval-Augmented Generation | tìm tài liệu trước rồi cho model trả lời dựa trên đó |
+| **REST** | Representational State Transfer | kiểu API gọi qua HTTP |
+
 ## 1. Tóm tắt
 
 ```

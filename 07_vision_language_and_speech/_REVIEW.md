@@ -4,6 +4,39 @@
 
 `Vision` `Language` `Translator` `Speech`
 
+## 0. Từ viết tắt
+
+> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
+
+| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
+|---|---|---|
+| **C2PA** | Coalition for Content Provenance and Authenticity | chuẩn Content Credentials đánh dấu ảnh do AI tạo |
+| **CLU** | Conversational Language Understanding | nhận intent + entity từ câu nói (thay LUIS) |
+| **CMS** | Content Management System | hệ thống quản lý nội dung web |
+| **CNV** | Custom Neural Voice | giọng đọc tuỳ chỉnh huấn luyện từ giọng thật |
+| **CSKH** | Chăm sóc khách hàng | customer service |
+| **FAQ** | Frequently Asked Questions | câu hỏi thường gặp |
+| **HIPAA** | Health Insurance Portability and Accountability Act | luật Mỹ về dữ liệu y tế |
+| **ITN** | Inverse Text Normalization | đổi chữ thành số/ngày, vd 'hai mươi' → 20 |
+| **IVR** | Interactive Voice Response | tổng đài trả lời tự động bằng giọng nói |
+| **LLM** | Large Language Model | mô hình ngôn ngữ lớn |
+| **LRO** | Long-Running Operation | tác vụ chạy lâu, gọi `begin_*` rồi poll kết quả |
+| **LUIS** | Language Understanding Intelligent Service | dịch vụ cũ đã retire, thay bằng CLU |
+| **ML** | Machine Learning | học máy |
+| **NER** | Named Entity Recognition | nhận diện tên người, nơi chốn, tổ chức… trong câu |
+| **NMT** | Neural Machine Translation | dịch máy bằng mạng nơ-ron |
+| **OCR** | Optical Character Recognition | đọc chữ trong ảnh/scan |
+| **PHI** | Protected Health Information | thông tin sức khoẻ cần bảo vệ |
+| **PII** | Personally Identifiable Information | thông tin nhận diện cá nhân: tên, SĐT, email… |
+| **PSTN** | Public Switched Telephone Network | mạng điện thoại thường |
+| **REST** | Representational State Transfer | kiểu API gọi qua HTTP |
+| **SAS** | Shared Access Signature | URL kèm token tạm để đọc/ghi blob |
+| **SSML** | Speech Synthesis Markup Language | XML chỉnh giọng, tốc độ, cách đọc khi TTS |
+| **STT** | Speech-to-Text | giọng nói → chữ |
+| **TTS** | Text-to-Speech | chữ → giọng nói |
+| **VAD** | Voice Activity Detection | phát hiện lúc nào có người nói |
+| **WER** | Word Error Rate | tỉ lệ sai từ của nhận dạng giọng nói |
+
 ## 1. Tóm tắt
 
 - **Image Analysis 4.0** (cũ: *Computer Vision 3.x*) = 1 call nhiều `VisualFeatures`: CAPTION/DENSE_CAPTIONS, TAGS, **READ** (OCR), OBJECTS, PEOPLE, SMART_CROPS. SDK `azure-ai-vision-imageanalysis`.

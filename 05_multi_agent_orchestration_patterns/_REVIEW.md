@@ -4,6 +4,22 @@
 
 `Agent Framework` `Sequential` `Concurrent` `Handoff` `Group chat` `Magentic` `HITL` `Checkpoint` `A2A`
 
+## 0. Từ viết tắt
+
+> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
+
+| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
+|---|---|---|
+| **A2A** | Agent-to-Agent protocol | giao thức để agent gọi agent của hệ thống/đội khác |
+| **FAQ** | Frequently Asked Questions | câu hỏi thường gặp |
+| **GA** | General Availability | bản chính thức, không còn preview |
+| **HITL** | Human-in-the-loop | dừng lại chờ người duyệt rồi mới chạy tiếp |
+| **HR** | Human Resources | phòng nhân sự |
+| **MCP** | Model Context Protocol | giao thức chuẩn để agent gọi tool bên ngoài |
+| **OCR** | Optical Character Recognition | đọc chữ trong ảnh/scan |
+| **SK** | Semantic Kernel | SDK cũ, đã gộp vào Microsoft Agent Framework |
+| **YAML** | YAML Ain't Markup Language | định dạng file cấu hình |
+
 ## 1. Tóm tắt
 
 ```

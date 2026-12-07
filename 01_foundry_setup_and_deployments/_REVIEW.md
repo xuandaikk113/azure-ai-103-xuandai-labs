@@ -4,6 +4,37 @@
 
 `Plan & manage (25–30%)` `Deployments & SKU` `Quota` `Guardrails` `Fine-tune` `Connections`
 
+## 0. Từ viết tắt
+
+> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
+
+| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
+|---|---|---|
+| **AML** | Azure Machine Learning | nền tảng ML cũ hơn Foundry, vẫn dùng cho custom model/compute |
+| **APIM** | Azure API Management | cổng API đặt trước model: giới hạn token, đo metric, cân tải |
+| **BYO** | Bring Your Own | tự mang tài nguyên của mình (Key Vault, storage, search…) |
+| **CMK** | Customer-Managed Key | khoá mã hoá do bạn tự giữ trong Key Vault (ngược với Microsoft-managed key) |
+| **CSP** | Cloud Solution Provider | kiểu subscription mua qua đối tác |
+| **DPO** | Direct Preference Optimization | fine-tune bằng cặp câu trả lời tốt/xấu |
+| **GA** | General Availability | bản chính thức, không còn preview |
+| **IAM** | Identity and Access Management | quản lý danh tính và quyền (Access control trên portal) |
+| **JSONL** | JSON Lines | mỗi dòng là một object JSON; định dạng dữ liệu fine-tune/evaluation |
+| **LLM** | Large Language Model | mô hình ngôn ngữ lớn |
+| **MI** | Managed Identity | danh tính do Azure cấp cho tài nguyên, không cần secret |
+| **NER** | Named Entity Recognition | nhận diện tên người, nơi chốn, tổ chức… trong câu |
+| **OCR** | Optical Character Recognition | đọc chữ trong ảnh/scan |
+| **PII** | Personally Identifiable Information | thông tin nhận diện cá nhân: tên, SĐT, email… |
+| **PTU** | Provisioned Throughput Unit | mua trước dung lượng xử lý cố định, latency ổn định |
+| **RAG** | Retrieval-Augmented Generation | tìm tài liệu trước rồi cho model trả lời dựa trên đó |
+| **RFT** | Reinforcement Fine-Tuning | fine-tune bằng grader chấm điểm |
+| **RPD** | Requests Per Day | số request mỗi ngày |
+| **RPM** | Requests Per Minute | số request mỗi phút |
+| **SFT** | Supervised Fine-Tuning | fine-tune bằng cặp hỏi–đáp mẫu |
+| **SKU** | Stock Keeping Unit | gói/tier của dịch vụ, vd Basic, Standard |
+| **SLA** | Service Level Agreement | cam kết uptime của Microsoft; không SLA = không dùng production |
+| **TPM** | Tokens Per Minute | quota token mỗi phút của deployment |
+| **VM** | Virtual Machine | máy ảo |
+
 ## 1. Tóm tắt
 
 ```

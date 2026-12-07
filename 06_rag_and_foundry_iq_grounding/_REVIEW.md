@@ -4,6 +4,36 @@
 
 `Implement RAG` `Azure AI Search` `Hybrid & Semantic` `Foundry IQ`
 
+## 0. Từ viết tắt
+
+> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
+
+| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
+|---|---|---|
+| **AML** | Azure Machine Learning | nền tảng ML cũ hơn Foundry, vẫn dùng cho custom model/compute |
+| **ANN** | Approximate Nearest Neighbor | tìm vector gần nhất kiểu gần đúng, nhanh |
+| **APIM** | Azure API Management | cổng API đặt trước model: giới hạn token, đo metric, cân tải |
+| **BM25** | Best Matching 25 | thuật toán chấm điểm full-text theo từ khoá |
+| **CU** | Content Understanding | dịch vụ trích xuất đa phương thức: tài liệu, ảnh, audio, video |
+| **DI** | Document Intelligence | trích xuất tài liệu (tên cũ: Form Recognizer) |
+| **FAQ** | Frequently Asked Questions | câu hỏi thường gặp |
+| **GA** | General Availability | bản chính thức, không còn preview |
+| **HNSW** | Hierarchical Navigable Small World | thuật toán ANN mặc định của vector search |
+| **KB** | Knowledge Base | kho tri thức của Foundry IQ, gom nhiều knowledge source |
+| **KNN** | k-Nearest Neighbors | tìm vector gần nhất kiểu vét cạn, chính xác nhưng chậm |
+| **LLM** | Large Language Model | mô hình ngôn ngữ lớn |
+| **MCP** | Model Context Protocol | giao thức chuẩn để agent gọi tool bên ngoài |
+| **ML** | Machine Learning | học máy |
+| **OCR** | Optical Character Recognition | đọc chữ trong ảnh/scan |
+| **PII** | Personally Identifiable Information | thông tin nhận diện cá nhân: tên, SĐT, email… |
+| **QPS** | Queries Per Second | số truy vấn mỗi giây |
+| **RAG** | Retrieval-Augmented Generation | tìm tài liệu trước rồi cho model trả lời dựa trên đó |
+| **RBAC** | Role-Based Access Control | cấp quyền bằng role |
+| **REST** | Representational State Transfer | kiểu API gọi qua HTTP |
+| **RRF** | Reciprocal Rank Fusion | trộn thứ hạng full-text + vector trong hybrid search |
+| **SKU** | Stock Keeping Unit | gói/tier của dịch vụ, vd Basic, Standard |
+| **SLA** | Service Level Agreement | cam kết uptime của Microsoft; không SLA = không dùng production |
+
 ## 1. Tóm tắt
 
 - **Azure AI Search** (cũ: *Azure Cognitive Search*) = engine retrieval cho RAG. Index chứa field text + field **vector**.

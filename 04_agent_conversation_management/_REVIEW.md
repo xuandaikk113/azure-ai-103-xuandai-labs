@@ -4,6 +4,19 @@
 
 `Conversation state` `Conversations API` `previous_response_id` `Memory` `Compaction`
 
+## 0. Từ viết tắt
+
+> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
+
+| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
+|---|---|---|
+| **GA** | General Availability | bản chính thức, không còn preview |
+| **GDPR** | General Data Protection Regulation | luật bảo vệ dữ liệu cá nhân của EU |
+| **ITSM** | IT Service Management | hệ thống ticket IT, vd ServiceNow |
+| **LLM** | Large Language Model | mô hình ngôn ngữ lớn |
+| **RAG** | Retrieval-Augmented Generation | tìm tài liệu trước rồi cho model trả lời dựa trên đó |
+| **TTL** | Time To Live | thời gian sống trước khi tự xoá |
+
 ## 1. Tóm tắt
 
 - **5 cách giữ ngữ cảnh**, từ nhẹ client đến bền server: (1) tự quản `messages[]` stateless; (2) **Conversations API** server-managed; (3) **previous_response_id** (Responses chaining); (4) **Agent Framework session** (AgentSession + history provider); (5) **memory** dài hạn + context compaction.

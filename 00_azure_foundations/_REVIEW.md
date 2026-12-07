@@ -4,6 +4,34 @@
 
 `Plan & manage (25–30%)` `RBAC` `Managed Identity` `Keyless` `Networking` `CI/CD` `Cost`
 
+## 0. Từ viết tắt
+
+> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
+
+| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
+|---|---|---|
+| **AKS** | Azure Kubernetes Service | dịch vụ Kubernetes quản lý sẵn |
+| **APIM** | Azure API Management | cổng API đặt trước model: giới hạn token, đo metric, cân tải |
+| **BYO** | Bring Your Own | tự mang tài nguyên của mình (Key Vault, storage, search…) |
+| **CI/CD** | Continuous Integration / Continuous Delivery | pipeline tự động build, test, deploy |
+| **CMK** | Customer-Managed Key | khoá mã hoá do bạn tự giữ trong Key Vault (ngược với Microsoft-managed key) |
+| **DNS** | Domain Name System | phân giải tên miền ra IP; private endpoint cần private DNS zone |
+| **FQDN** | Fully Qualified Domain Name | tên miền đầy đủ, vd `x.openai.azure.com` |
+| **GA** | General Availability | bản chính thức, không còn preview |
+| **LLM** | Large Language Model | mô hình ngôn ngữ lớn |
+| **MI** | Managed Identity | danh tính do Azure cấp cho tài nguyên, không cần secret |
+| **ML** | Machine Learning | học máy |
+| **NAT** | Network Address Translation | đổi IP nội bộ ra một IP public khi đi ra ngoài |
+| **OIDC** | OpenID Connect | CI/CD đăng nhập Azure bằng federated credential, không cần secret |
+| **PTU** | Provisioned Throughput Unit | mua trước dung lượng xử lý cố định, latency ổn định |
+| **RAG** | Retrieval-Augmented Generation | tìm tài liệu trước rồi cho model trả lời dựa trên đó |
+| **RBAC** | Role-Based Access Control | cấp quyền bằng role |
+| **RG** | Resource Group | nhóm tài nguyên |
+| **SAML** | Security Assertion Markup Language | chuẩn đăng nhập một lần (SSO) kiểu cũ |
+| **SKU** | Stock Keeping Unit | gói/tier của dịch vụ, vd Basic, Standard |
+| **SOC** | Security Operations Center | đội trực bảo mật |
+| **XDR** | Extended Detection and Response | Defender XDR: gom cảnh báo bảo mật |
+
 ## 1. Tóm tắt
 
 - **Resource hierarchy:** Management Group → Subscription → Resource Group → Resource. RBAC gán ở cấp nào thì **thừa kế xuống** dưới. Foundry = `Microsoft.CognitiveServices/accounts` (kind `AIServices`) với **project** là tài nguyên con; hub-based project giờ là **Foundry (classic)**.
