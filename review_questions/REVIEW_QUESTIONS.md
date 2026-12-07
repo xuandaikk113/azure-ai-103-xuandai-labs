@@ -8,21 +8,758 @@
 ## Cách thêm một đợt mới
 
 1. Chép ảnh vào `review_questions/batch_NN/`, đặt tên theo số câu (`q05.png`; câu của bộ đề khác thì thêm tiền tố, vd `p2-q13.png`).
-2. Thêm mục `# Đợt NN` vào **trước** "Bảng mẹo nhanh": bảng tổng quan + từng câu (đề, đáp án, explanation, ghi nhớ, link ảnh).
-3. Đưa bẫy mới vào mục **"Bẫy từ đề practice"** trong `_REVIEW.md` của chương liên quan, và cập nhật `COVERAGE.md`.
-4. Thêm dòng mới vào **Bảng mẹo nhanh** ở cuối file (gom chung mọi đợt).
-5. Cập nhật mục **Bài học rút ra** ngay bên dưới (thêm bài học mới, sửa mục "Chỗ yếu cần ôn").
+2. **Từ đợt 03 trở đi:** gom **mọi thứ mới của đợt vào 1 section duy nhất** `# Đợt NN` đặt ngay dưới bảng này (đáp án đã sửa · kiến thức mới · mẹo nhanh · từng câu). **Không** rải vào "Bài học rút ra", "Bảng mẹo nhanh" hay `_REVIEW.md` của chương nữa.
+3. Chỉ sửa ở chỗ cũ khi chỗ cũ **ghi sai** (vd đáp án khác lời giải Microsoft) — và ghi lại trong mục "Đáp án đã sửa" của đợt mới.
+4. Ưu tiên **lời giải Microsoft** (*Show Solution*) hơn đáp án tự suy luận.
 
 | Đợt | Ngày | Nguồn | Số câu | Sai |
 |---|---|---|---|---|
 | [01](#đợt-01) | 2026-12-04/05 | Practice 40 câu + practice 25 câu | 18 | 8 |
 | [02](#đợt-02) | 2026-12-06 | Bộ đề 3 (50 câu) + bộ đề 4 (exam mode 50 câu); ảnh không có lời giải | 30 | 8 (+2 bỏ trống) |
+| [**03-04**](#đợt-03-04) | 2026-12-08 | Bộ đề 5 + bộ đề 6 (50 câu mỗi bộ); **có lời giải Microsoft** | 29 | 21 (+1 bỏ trống) |
+
+---
+
+# Đợt 03-04
+
+> **Đọc phần này trước.** Mọi thứ mới của đợt 03 + 04 gom hết ở đây, không rải vào các mục cũ.
+> Nguồn: bộ đề 5 (50 câu, tiền tố `P5-`, 13 câu) + bộ đề 6 (50 câu, tiền tố `P6-`, 16 câu). Ảnh ở `batch_03_04/`.
+> Ảnh **có lời giải Microsoft** (đã bấm *Show Solution*), nên đáp án ✅ là **đáp án chính thức**, không phải tự đoán.
+> Kết quả: **29 câu · sai 21 · đúng 7 · bỏ trống 1.**
+
+## A. ⚠ Đáp án cũ đã SỬA (quiz/REVIEW trước đây dạy sai)
+
+Lời giải Microsoft ở đợt này cho thấy 2 câu cũ bị ghi sai đáp án. Đã sửa ở `quiz.html`, mục câu cũ trong file này, và `_REVIEW.md` của chương.
+
+| Câu cũ | Trước đây ghi | Đúng (lời giải Microsoft) | Câu xác nhận | Vì sao |
+|---|---|---|---|---|
+| P3-21 | Mistral-7B-Instruct + Foundry Local | **Phi-4-mini-reasoning + Foundry Local** | P5-47 | GPU chỉ 8 GB. Mistral-7B **vượt quá** bộ nhớ GPU. |
+| P3-47 | Thêm property vào YAML deployment | **From Deployment → configure Application Insights diagnostics settings** | P5-36 | Bật sẵn trace + metric + feedback trên portal, không sửa YAML. |
+
+Hai chỗ khác được ghi chú thêm (không sai hẳn, nhưng dễ chọn nhầm khi thi):
+
+- **Ảnh kệ hàng (vị trí sản phẩm + tồn kho)** → đề chọn **Content Understanding**, không phải Custom Vision (P6-18). Đã ghi chú ở `07/_REVIEW.md`.
+- **Thang BLEU**: evaluator NLP trong Foundry cho 0–1, nhưng **Custom Translator** dùng thang **0–100** (P5-19). Đã ghi chú ở `09/_REVIEW.md`.
+
+**Bài học:** đề practice có nút *Show Solution* → luôn bấm, chép lại lời giải. Không tin hoàn toàn vào đáp án tự suy luận.
+
+## B. Kiến thức mới (lần đầu gặp)
+
+### B1. Strictness — "Azure OpenAI On Your Data" (P6-02, P6-14)
+
+On Your Data = tính năng cũ của Azure OpenAI: gắn index AI Search vào chat để trả lời theo dữ liệu công ty. (Repo ghi đã ngừng 14/10/2026, thay bằng Foundry IQ, nhưng **đề vẫn hỏi**.)
+
+| Tham số | Làm gì | Khi nào chỉnh |
+|---|---|---|
+| **Strictness** (1–5, mặc định 3) | **Ngưỡng liên quan**: tài liệu điểm thấp hơn ngưỡng bị loại. **Tăng** = lọc mạnh hơn. | "Câu trả lời chưa chính xác / lọc tài liệu ít liên quan / ưu tiên tài liệu liên quan nhất" → **tăng Strictness**. |
+| Retrieved documents (top N, mặc định 5) | Số tài liệu điểm cao nhất đưa vào model. | Tăng = thêm ngữ cảnh nhưng **thêm nhiễu**. Không phải cách lọc. |
+| Limit responses to your data | Chỉ trả lời từ dữ liệu của bạn. | Không cho model dùng kiến thức chung. |
+| Content data / File name / Title | Map field nào trong index chứa nội dung / tên file / tiêu đề. | Cấu hình index, không ảnh hưởng độ liên quan. |
+
+Mồi thường gặp: *hybrid search* (chỉ là cách tìm, không lọc theo độ liên quan), *giảm chunk size* (đổi độ mịn dữ liệu), *tăng retrieved documents* (thêm nhiễu).
+
+### B2. Spatial Analysis (P5-08)
+
+**Spatial Analysis** = tính năng của Azure Vision phân tích **video trực tiếp từ camera**: có người không, đếm người, người đi qua vùng/đường kẻ, giữ khoảng cách. Chạy dạng container ở edge.
+
+| Đề nói | Chọn |
+|---|---|
+| Phát hiện **người** trong **video feed** (camera) | **Spatial Analysis** |
+| Mô tả / tag / vật thể trong **ảnh tĩnh** | Image Analysis |
+| Khuôn mặt trong ảnh | Face detection |
+| Đọc chữ | OCR (Read) |
+| Phân tích video **đã upload** (transcript, cảnh, khuôn mặt, ngôn ngữ) | Video Indexer |
+
+### B3. Voice Live — session modalities & audio handling (P5-20)
+
+`modalities` = bot **trả lời bằng gì**.
+
+| Chọn | Khi nào |
+|---|---|
+| `["text"]` | Chỉ cần chữ (test nhanh, bot chat chữ qua realtime). Bot **không nói**. |
+| `["text", "audio"]` | **Nói chuyện bằng giọng** (spoken interaction). Có audio để phát + có text/transcript cho conversation events. **Đây là đáp án mặc định khi đề có giọng nói.** |
+| "Audio only" | **Bẫy.** Mất event dạng text mà client cần xử lý. |
+| + `avatar` / `animation` | Có khuôn mặt ảo trên màn hình (vẫn cần audio). |
+
+Audio handling — mỗi triệu chứng 1 setting:
+
+| Triệu chứng | Setting |
+|---|---|
+| Nhiều ngôn ngữ, cần biết khi nào người nói xong | **Multilingual VAD** (`azure_semantic_vad_multilingual`). VAD = Voice Activity Detection, phát hiện người đang nói. |
+| Loa phát ra bị micro thu lại (speaker feedback) | **Echo cancellation** |
+| Tiếng ồn xung quanh | Noise reduction |
+
+→ Đề P5-20 cần **cả** multilingual VAD **và** echo cancellation. Thiếu một cái là sai.
+
+### B4. Multimodal embeddings — tìm bằng ảnh (P5-40)
+
+Đề: sổ tay PDF/Word/PowerPoint có ảnh chụp, sơ đồ. Kỹ thuật viên gửi **ảnh + câu hỏi**. Cần giữ **số trang + vị trí (bounding region)** của ảnh, và tìm được **bằng text hoặc bằng ảnh**.
+
+| Phần | Chọn | Vì sao |
+|---|---|---|
+| Agent nhận ảnh + text | **Vision-enabled chat model** | Model chat đọc được ảnh. Embedding model chỉ tạo vector; speech synthesis tạo giọng; model chỉ text không đọc ảnh. |
+| Pipeline index | **Document Layout skill + multimodal embeddings** | Layout skill tách ảnh kèm **trang + bounding region**. Multimodal embeddings (Azure Vision) đưa **ảnh và text vào cùng 1 không gian vector** → query bằng text hay ảnh đều tìm được. |
+
+Mồi: *Document Extraction + text embeddings* (không giữ vị trí ảnh, không tìm bằng ảnh) · *image verbalization* (biến ảnh thành chữ mô tả → không tìm bằng ảnh) · *Text Split + image embeddings* (không trích layout).
+
+### B5. Task-scoped API access + Human-in-the-loop (P5-49)
+
+Đề: agent mua hàng dùng OpenAPI tool. Đơn > $10,000 cần quản lý duyệt. Ghi vào hệ thống production phải **least privilege qua purchasing API**.
+
+| Yêu cầu | Chọn | Mồi |
+|---|---|---|
+| Đơn > $10,000 cần duyệt | **Human-in-the-loop execution** (dừng chờ người duyệt rồi mới chạy) | Autonomous (chỉ cho việc rủi ro thấp) · Suggestion-only (chỉ gợi ý, không tạo đơn → phá quy trình) · Block (chặn luôn đơn hợp lệ) |
+| Truy cập hệ thống production | **Task-scoped API access** = agent chỉ gọi được **đúng các thao tác cần** qua API đã duyệt | Direct database access · Contributor trên resource group · Shared account key → quyền quá rộng |
+
+**Task-scoped** = quyền "theo việc": chỉ mở đúng thao tác của nhiệm vụ (tra vendor, tạo đơn), không mở cả database.
+
+### B6. Guardrail cho agent — 4 điểm can thiệp (P6-27)
+
+Guardrail trong Foundry kiểm tra ở **4 điểm**: **User input** → **Tool call** (agent gửi dữ liệu cho tool) → **Tool response** (tool trả về) → **Output** (câu trả lời cuối).
+
+- Mỗi điểm chọn **control theo rủi ro** (Violence, Hate, Sexual, Self-harm, Jailbreak, Indirect attack, Protected material…) + hành động **Annotate** hoặc **Annotate and block**.
+- Tool call / Tool response chỉ có ý nghĩa với **agent**.
+- Đề: bạo lực đã bị chặn ở user input + output, nhưng **lọt ở tool** → thêm **Violence controls cho Tool call + Tool response, Annotate and block**. Gán custom guardrail cho **agent**, không đổi guardrail của model deployment.
+- Mồi: *Protected material* (là nội dung có bản quyền, không phải bạo lực) · *User input + Output* (trùng chỗ đã chặn).
+
+### B7. Custom categories: standard vs rapid (P6-44, liên quan P3-27)
+
+| | **Custom categories (standard)** | **Custom categories (rapid)** |
+|---|---|---|
+| Nội dung | **Chỉ text** | **Text và ảnh** |
+| Cách làm | Train model category riêng bằng nhiều ví dụ, mất thời gian | Định nghĩa nhanh từ **vài ví dụ** đã duyệt, dùng được ngay |
+| Khi nào | Loại nội dung xấu riêng, dùng lâu dài | Sự cố mới nổi, **chính sách hình ảnh riêng của công ty** |
+
+So với các tính năng gần:
+
+| Cần | Chọn |
+|---|---|
+| Chặn **từ cụ thể** | Blocklist |
+| Tác hại chung (bạo lực, thù ghét…) trên ảnh | Image moderation (category có sẵn) |
+| Chính sách **hình ảnh riêng** (logo đặt sai, khu vực cấm) từ ví dụ, **không** train/host model | **Custom categories (rapid)** |
+| Chống prompt injection | Prompt Shields |
+
+### B8. Azure Speech MCP Server (P5-22, P6-42)
+
+Gắn Speech vào agent qua MCP để chép lời / dịch file audio nằm trong Blob.
+
+| Ô cấu hình | Chọn | Mồi |
+|---|---|---|
+| Tool authentication / Foundry resource | **Key của Foundry resource** (chọn **tên Foundry resource**, vd `Foundry1`) | Azure CLI token, storage connection string, tên container, tên agent/deployment, endpoint URL |
+| Container URL | **Container SAS URL quyền read/write** (Speech đọc file vào + ghi kết quả ra) | Container chỉ read · connection string của cả storage account |
+| File audio người dùng gửi | **File SAS chỉ read** | File SAS có write |
+
+SAS = Shared Access Signature: link có quyền hạn chế + hết hạn. Least privilege = **container: read/write, file: read**.
+
+### B9. Mấy ý nhỏ khác
+
+- **Reflection / self-critique** (P6-05): sửa bản tóm tắt 1 lần mà giữ bản đầu làm ngữ cảnh → **thêm critique prompt vào CÙNG conversation**, sinh thêm 1 response. Conversation mới thì mất bản đầu. Retry chỉ cho lỗi tạm thời. JSON plan là đổi luồng việc.
+- **Báo cáo multi-agent minh bạch** (P6-31): **nhóm theo vị trí code + giữ agent nào nói gì (attribution) + chỉ ra chỗ đồng ý / mâu thuẫn**.
+- **Tạo agent bắt buộc** (P6-08): **name + model deployment + instructions**. Tools là **tuỳ chọn**. YAML chỉ là định dạng.
+- **Ít công nhất để tạo agent, kể cả nhiều loại agent** (P6-28): **Foundry portal** (no-code), không phải SDK/REST.
+- **Chỉ app trong subscription gọi được** (P6-25): **Disabled + private endpoint**. *Selected networks* vẫn là endpoint public.
+- **Precision** = đúng / tất cả cái model **đoán là đúng** (P5-17). Recall = đúng / tất cả cái **thật sự đúng**. F1 = kết hợp 2 cái. BLEU = dịch máy.
+- **Batch transcription** lưu file ở **Azure Storage (Blob)** (P6-40).
+- **Document Intelligence**: *General Document* model **đã deprecated** → dùng **Layout** (P5-09, P6-21). `prebuilt-read` nhận **PDF, Word, Excel** (cả PowerPoint, HTML, ảnh), **không** nhận TXT/JSON/XML (P5-15). Gọi Layout bằng **SDK, REST API hoặc Document Intelligence Studio**; "prebuilt model" là loại model, không phải cách gọi (P6-20).
+- **Video Indexer custom language model** (P6-43): mỗi dòng 1 câu · nhiều ví dụ câu nói thật · nhiều lựa chọn adaptation. Tránh: lặp 1 câu nhiều lần (gây lệch), ký tự lạ `~ # @ % &` (bị bỏ cả câu), dữ liệu quá lớn (hàng trăm nghìn câu → loãng boosting).
+- **Ảnh kệ hàng: vị trí + tồn kho** → **Content Understanding** (P6-18).
+- **Tóm tắt chính xác + giảm chi phí** → **RAG với AI Search** (P5-23). **Tóm tắt đúng yêu cầu tổ chức** → **refine prompt, nêu rõ chi tiết cần có** (P6-07).
+
+## C. Bảng mẹo nhanh đợt 03-04
+
+| Thấy từ khoá… | Chọn… |
+|---|---|
+| Phát hiện người trong video feed (camera) | Spatial Analysis |
+| On Your Data: lọc tài liệu ít liên quan / ưu tiên tài liệu liên quan | **Tăng Strictness** |
+| Voice Live nói chuyện bằng giọng | Modalities = **text + audio** |
+| Nhiều ngôn ngữ + loa bị micro thu lại | Multilingual VAD + echo cancellation |
+| Tìm trong tài liệu bằng ảnh hoặc text, giữ trang/vị trí ảnh | Document Layout skill + multimodal embeddings |
+| Agent nhận ảnh + câu hỏi | Vision-enabled chat model |
+| Việc rủi ro cao cần người duyệt | Human-in-the-loop execution |
+| Least privilege tới hệ thống production | Task-scoped API access (không direct DB, không Contributor, không account key) |
+| Nội dung xấu lọt ở bước agent ↔ tool | Control cho **Tool call + Tool response** |
+| Chính sách hình ảnh riêng từ ví dụ, không train model | Custom categories **(rapid)** |
+| Custom category chỉ cho text, train lâu dài | Custom categories (standard) |
+| Speech MCP Server | Foundry resource key + container SAS read/write + file SAS read |
+| Sửa câu trả lời, giữ bản đầu làm ngữ cảnh | Critique prompt trong **cùng** conversation |
+| Tổng hợp findings nhiều agent, minh bạch | Nhóm theo vị trí + attribution + đồng ý/mâu thuẫn |
+| Cấu hình tối thiểu khi tạo agent | Name + model deployment + instructions |
+| Tạo agent ít công nhất | Foundry portal |
+| Chỉ app trong Azure subscription gọi | Disabled + private endpoint |
+| On-prem, GPU 8 GB | Foundry Local + **Phi-4-mini** |
+| Trace + feedback cho flow deployment | Deployment → Application Insights diagnostics |
+| Hoá đơn: trích số, ngày, tổng | Provision Document Intelligence + prebuilt **invoice** |
+| Form lạ không theo mẫu | Custom model train bằng dữ liệu có nhãn |
+| General Document model | Deprecated → **Layout** |
+| prebuilt-read nhận gì | PDF, Word, Excel (không TXT/JSON/XML) |
+| Kệ hàng: vị trí + tồn kho | Content Understanding |
+| Batch transcription lưu audio ở đâu | Azure Storage |
+| BLEU của Custom Translator | 0–100 (40–60 là tốt) |
+| TP / tất cả cái đoán là positive | Precision |
+
+## D. Tổng quan từng câu
+
+| # | Chủ đề | Kết quả |
+|---|---|---|
+| P5-08 | Spatial Analysis | ❌ |
+| P5-09 | DI: invoice + form lạ | ❌ |
+| P5-13 | DI: prebuilt invoice | ❌ |
+| P5-15 | prebuilt-read: định dạng file | 🟢 |
+| P5-17 | CLU: precision | 🟢 |
+| P5-19 | BLEU: thang 0–100 | 🟢 |
+| P5-20 | Voice Live: modalities + audio | ❌ (ý 1) |
+| P5-22 | Speech MCP Server: auth + SAS | ❌ (ý 1) |
+| P5-23 | RAG để tóm tắt chính xác, rẻ | ❌ |
+| P5-36 | Trace + feedback flow deployment (= P3-47) | ❌ |
+| P5-40 | Vision chat model + multimodal embeddings | ⬜ bỏ trống |
+| P5-47 | Foundry Local, GPU 8 GB (= P3-21) | ❌ |
+| P5-49 | Human-in-the-loop + task-scoped API | 🟢 |
+| P6-02 | On Your Data: Strictness | ❌ |
+| P6-05 | Reflection: critique cùng conversation | ❌ |
+| P6-07 | Refine prompt cho tóm tắt | ❌ |
+| P6-08 | Cấu hình tối thiểu của agent | ❌ |
+| P6-14 | Strictness cao hơn | ❌ |
+| P6-18 | Content Understanding cho ảnh kệ hàng | ❌ |
+| P6-20 | Cách gọi Layout model | ❌ |
+| P6-21 | Blob Storage + Layout (General Document deprecated) | ❌ |
+| P6-25 | Disabled + private endpoint | ❌ |
+| P6-27 | Guardrail: Violence ở Tool call/response | 🟢 |
+| P6-28 | Foundry portal, ít công nhất | ❌ |
+| P6-31 | Báo cáo multi-agent minh bạch | 🟢 |
+| P6-40 | Batch transcription → Azure Storage | 🟢 |
+| P6-42 | Speech MCP: Foundry resource + container SAS | ❌ (ý 1) |
+| P6-43 | Video Indexer custom language model | ❌ |
+| P6-44 | Custom categories (rapid) | ❌ |
+
+> Câu dropdown: ảnh chỉ thấy lựa chọn đã chọn, không thấy hết các lựa chọn khác.
+
+---
+
+## P5-08 — Phát hiện người trong video feed ❌
+*Azure Vision · Easy*
+
+📷 [Ảnh gốc](batch_03_04/p5-q08.png)
+
+You are building an app that will use Azure Vision in Foundry Tools to detect the presence of people in a video feed. Which feature should you use?
+
+- A. face detection
+- B. ❌ Image Analysis *(mình chọn)*
+- C. optical character recognition (OCR)
+- **D. ✅ Spatial Analysis**
+
+**Lời giải Microsoft:** Chỉ Spatial Analysis phân tích sự hiện diện của người trong video feed. OCR, Image Analysis, face detection không dành cho việc này.
+
+**Ghi nhớ:** "People" + "video feed" → **Spatial Analysis**. Xem B2.
+
+---
+
+## P5-09 — Trích dữ liệu từ invoice, receipt, form riêng ❌
+*Document Intelligence · Medium · chọn 2*
+
+📷 [Ảnh gốc](batch_03_04/p5-q09.png)
+
+Your organization scans invoices, receipts, and custom forms (PDF). You need to extract structured information. Which two actions?
+
+- A. Convert the documents into plain text.
+- **B. ✅ Train a custom model using labeled datasets in Azure Document Intelligence.** *(mình bỏ sót)*
+- C. Use the General Document model.
+- D. ❌ Use the Layout model. *(mình chọn)*
+- **E. ✅🟢 Use the prebuilt Invoice model.**
+
+**Lời giải Microsoft:** Đổi sang plain text làm mất cấu trúc. Custom model train bằng dữ liệu có nhãn → trích chính xác từ **form riêng không theo mẫu chuẩn**. General Document **đã deprecated**. Layout trích text + cấu trúc nhưng **không tối ưu** cho invoice/receipt. Prebuilt Invoice làm đúng việc với hoá đơn.
+
+**Ghi nhớ:** Hoá đơn → **prebuilt invoice**. Form riêng → **custom model** (có nhãn). Layout chỉ là cấu trúc chung.
+
+---
+
+## P5-13 — Trích số hoá đơn, ngày đến hạn, tổng tiền ❌
+*Document Intelligence · Easy · chọn 2*
+
+📷 [Ảnh gốc](batch_03_04/p5-q13.png)
+
+Invoices from vendors in various formats (scanned PDFs, images). You need Document Intelligence to extract invoice number, due date, total amount. Which two actions?
+
+- A. ❌ Create a custom model for invoice processing. *(mình chọn)*
+- B. Install the solution on a local server.
+- C. Label all invoice documents manually.
+- **D. ✅ Provision an Azure Document Intelligence resource.** *(mình bỏ sót)*
+- E. Edit the invoices to ensure consistency.
+- **F. ✅🟢 Use the prebuilt invoice model to extract key fields.**
+
+**Lời giải Microsoft:** Bước đầu là **tạo resource Document Intelligence**. Prebuilt invoice đã làm sẵn đúng việc này → không cần custom model, không cần gán nhãn tay. Dịch vụ chạy cloud, không cần cài server.
+
+**Ghi nhớ:** Câu "2 bước" kiểu này: **tạo resource** + **dùng prebuilt**. Prebuilt đã đủ thì custom là thừa.
+
+---
+
+## P5-15 — Định dạng mà prebuilt-read hỗ trợ 🟢
+*Document Intelligence · Easy · chọn 3*
+
+📷 [Ảnh gốc](batch_03_04/p5-q15.png)
+
+Which three document formats does the prebuilt-read model support?
+
+- A. JSON
+- **B. ✅🟢 Microsoft Excel**
+- **C. ✅🟢 Microsoft Word**
+- **D. ✅🟢 PDF**
+- E. TXT
+- F. XML
+
+**Lời giải Microsoft:** prebuilt-read nhận PDF, Excel, Word. TXT, JSON, XML không hỗ trợ.
+
+**Ghi nhớ:** prebuilt-read = PDF + ảnh + **Office** (Word, Excel, PowerPoint) + HTML. **Không** TXT/JSON/XML.
+
+---
+
+## P5-17 — Metric "TP / tất cả cái đoán là positive" 🟢
+*CLU · Easy*
+
+📷 [Ảnh gốc](batch_03_04/p5-q17.png)
+
+CLU model. Measure accuracy using the ratio between true positives and all identified positives. Which metric?
+
+- A. BLEU
+- B. F1 score
+- **C. ✅🟢 precision**
+- D. recall
+
+**Lời giải Microsoft:** Precision = TP / tất cả cái model đoán là positive. Recall = khả năng bắt được các positive thật. F1 = kết hợp precision và recall. BLEU thuộc Translator.
+
+**Ghi nhớ:** "Identified / predicted positives" → **precision**. "Actual positives" → **recall**.
+
+---
+
+## P5-19 — Thang điểm BLEU của Custom Translator 🟢
+*Translator · Easy*
+
+📷 [Ảnh gốc](batch_03_04/p5-q19.png)
+
+Custom translation model. Evaluate with BLEU. Which scale?
+
+- A. between 0 and 1
+- **B. ✅🟢 between 0 and 100**
+- C. low, medium, and high
+
+**Lời giải Microsoft:** BLEU từ 0 đến 100. 0 = không khớp gì với bản tham chiếu; 100 = giống hệt. **40–60 = bản dịch chất lượng cao.** Không cần đạt 100.
+
+**Ghi nhớ:** Custom Translator: BLEU **0–100**, 40–60 là tốt. (Evaluator BLEU trong Foundry SDK lại trả 0–1 — đề nói Custom Translator thì chọn 0–100.)
+
+---
+
+## P5-20 — Voice Live: session cho nói chuyện đa ngôn ngữ ❌ (ý 1)
+*Speech · Medium · dropdown*
+
+📷 [Ảnh gốc](batch_03_04/p5-q20.png)
+
+Python client uses Voice Live API for a Foundry agent: streams microphone input, plays audio responses locally, handles conversation events. Session must support **multilingual** conversations and **reduce speaker feedback** from local playback.
+
+- Session modalities: **✅ Text and audio** — ❌ mình chọn *Audio only*
+- Audio handling: **✅🟢 Multilingual VAD and echo cancellation**
+
+**Lời giải Microsoft:** Text + audio vì session cần nói chuyện bằng giọng **kèm conversation events**. Multilingual VAD để biết lượt nói trong nhiều ngôn ngữ; echo cancellation để không thu lại tiếng loa. Audio only / text only, hoặc thiếu 1 trong 2 xử lý audio → không đủ.
+
+**Ghi nhớ:** Giọng nói → modalities **text + audio** (không phải audio only). Xem B3.
+
+---
+
+## P5-22 — Speech MCP Server: xác thực + quyền Blob ❌ (ý 1)
+*Speech · Hard · dropdown*
+
+📷 [Ảnh gốc](batch_03_04/p5-q22.png)
+
+Foundry resource supports MCP tools. Private Blob container stores user audio. Add Azure Speech MCP Server so the agent can transcribe audio submitted as links. Use **minimum documented SAS permissions**.
+
+- Tool authentication: **✅ Foundry resource key** — ❌ mình chọn *Storage connection string*
+- Blob access: **✅🟢 Container read/write; file read**
+
+**Lời giải Microsoft:** Speech MCP Server dùng **key của Foundry resource** để xác thực tool, **SAS container read/write** để Speech truy cập storage, **SAS file read-only** cho file audio gửi vào. Azure CLI token, credential của storage account, connection string, container chỉ read, file có write → không đúng cấu hình hoặc thừa quyền.
+
+**Ghi nhớ:** Speech MCP = **Foundry key** + **container SAS rw** + **file SAS r**. Xem B8.
+
+---
+
+## P5-23 — Tóm tắt khiếu nại chính xác mà giảm chi phí ❌
+*RAG · Easy*
+
+📷 [Ảnh gốc](batch_03_04/p5-q23.png)
+
+Generative AI summarizes customer complaints and questions. Ensure accurate summaries while reducing costs.
+
+- A. ❌ Apply prompt engineering without external data sources. *(mình chọn)*
+- B. Deploy a model without grounding data and rely on pre-trained capabilities.
+- C. Fine-tune a model using customer query data without an orchestration layer.
+- **D. ✅ Use RAG with Azure AI Search for grounding data.**
+
+**Lời giải Microsoft:** RAG với AI Search đưa dữ liệu của tổ chức vào → tóm tắt chính xác, đúng ngữ cảnh. Không grounding → kém chính xác. Fine-tune đắt hơn nhiều và không lấy dữ liệu realtime. Prompt engineering cải thiện chất lượng nhưng **không** giải quyết nhu cầu dữ liệu riêng.
+
+**Ghi nhớ:** "Accurate + domain data + giảm chi phí" → **RAG**, không fine-tune.
+
+---
+
+## P5-36 — Trace + feedback cho flow deployment ❌ (= P3-47, đã sửa)
+*Monitoring · Medium*
+
+📷 [Ảnh gốc](batch_03_04/p5-q36.png)
+
+Generative AI app deployed by Microsoft Foundry uses a flow. Collect trace per request, aggregate metrics, user feedback. Minimize administrative effort.
+
+- A. Add environment variables to the YAML file of the deployment.
+- B. ❌ Add properties to the YAML file of the deployment. *(mình chọn — do quiz cũ dạy sai)*
+- **C. ✅ From Deployment, configure the Application Insights diagnostics settings.**
+- D. Modify the YAML file of the flow deployment
+
+**Lời giải Microsoft:** Cấu hình Application Insights diagnostics từ deployment trong Foundry bật sẵn trace, metric tổng hợp, feedback với ít công nhất. Foundry tích hợp trực tiếp Application Insights ở cấp deployment, bật qua portal, không sửa YAML. Thêm biến môi trường hay property vào YAML **không** bật trace/feedback; sửa YAML flow chỉ đổi logic orchestration.
+
+**Ghi nhớ:** Trace + feedback flow → **Deployment → Application Insights diagnostics**.
+
+---
+
+## P5-40 — Agent nhận ảnh + index tìm bằng ảnh ⬜ bỏ trống
+*Chọn dịch vụ Foundry · Hard · dropdown*
+
+📷 [Ảnh gốc](batch_03_04/p5-q40.png)
+
+Field-service app. Manuals in Blob (PDF, Word, PowerPoint) with text, screenshots, diagrams, photos. Agent + AI Search index. Requirements: respond to prompts with an **uploaded photo + text**; preserve **page + bounding-region** metadata for images; retrieval starts from **text or image**.
+
+- Agent input capability: **✅ Vision-enabled chat model deployment**
+- Indexing pipeline: **✅ Document Layout skill and multimodal embeddings**
+
+**Lời giải Microsoft:** Vision chat model vì prompt có ảnh + text. Document Layout skill + multimodal embeddings vì phải giữ vị trí ảnh (trang, bounding region) và cho tìm bằng text hoặc ảnh. Embedding model chỉ vector hoá; speech synthesis ra giọng; text-only chat không đọc ảnh. Document Extraction + text embeddings không đủ; image verbalization biến ảnh thành chữ; Text Split + image embeddings không có layout.
+
+**Ghi nhớ:** Xem B4.
+
+---
+
+## P5-47 — Foundry Local, GPU 8 GB ❌ (= P3-21, đã sửa)
+*Chọn model · Hard*
+
+📷 [Ảnh gốc](batch_03_04/p5-q47.png)
+
+Azure Local, one Ampere GPU 8 GB. Process on-premises; internet intermittent. Generative model to summarize maintenance notes + answer questions via chat completions.
+
+- A. ❌ Mistral-7B-Instruct-v0.2 by using Foundry Local *(mình chọn — do quiz cũ dạy sai)*
+- **B. ✅ Phi-4-mini-reasoning by using Foundry Local**
+- C. Meta-Llama-3.1-405B-Instruct by using Microsoft Foundry Models
+- D. text-embedding-3-large by using Azure OpenAI in Microsoft Foundry
+- E. gpt-5.5 by using Azure OpenAI in Microsoft Foundry
+
+**Lời giải Microsoft:** Phi-4-mini-reasoning qua Foundry Local hỗ trợ chat completions on-prem và **vừa bộ nhớ GPU**. Mistral-7B cũng chạy Foundry Local và có chat completions nhưng **vượt quá** bộ nhớ GPU. gpt-5.5 và Llama-405B không hợp môi trường local, mạng chập chờn. text-embedding-3-large là embedding.
+
+**Ghi nhớ:** GPU nhỏ → **SLM nhỏ nhất** (Phi-4-mini). Mistral-7B = bẫy "quá lớn".
+
+---
+
+## P5-49 — Quản trị agent mua hàng 🟢
+*Responsible AI cho agent · Hard · dropdown*
+
+📷 [Ảnh gốc](batch_03_04/p5-q49.png)
+
+Procurement agent uses OpenAPI tool to look up vendors and create purchase orders. Agent's managed identity has direct read/write DB access. Vendor lookups and POs ≤ $10,000 run without approval; POs > $10,000 need manager approval; production writes must use least privilege through the purchasing API.
+
+- Purchase orders above $10,000: **✅🟢 Require human-in-the-loop execution**
+- Production system access: **✅🟢 Use task-scoped API access**
+
+**Lời giải Microsoft:** Human-in-the-loop vì đơn lớn cần duyệt trước khi chạy. Task-scoped API access vì ghi production phải least privilege qua purchasing API thay vì quyền DB rộng. Autonomous chỉ cho việc rủi ro thấp; suggestion-only không giữ được quy trình tạo đơn; chặn tạo đơn thì chặn cả đơn hợp lệ. Direct DB, Contributor, shared account key → quyền quá rộng.
+
+**Ghi nhớ:** Xem B5.
+
+---
+
+## P6-02 — On Your Data: lọc tài liệu ít liên quan ❌
+*RAG · Medium*
+
+📷 [Ảnh gốc](batch_03_04/p6-q02.png)
+
+GPT chat app uses "Using your data" in Azure OpenAI. Some responses are not accurate enough. Configure the resource to filter out less-relevant documents.
+
+- A. Content data
+- B. File name
+- C. ❌ Retrieved documents *(mình chọn)*
+- **D. ✅ Strictness**
+
+**Lời giải Microsoft:** Strictness đặt ngưỡng để coi tài liệu là liên quan. **Tăng** Strictness = ngưỡng cao hơn, lọc bớt tài liệu ít liên quan. Retrieved documents = số tài liệu điểm cao nhất dùng để trả lời. Content data = field chứa nội dung chính. File name = field chứa tên file.
+
+**Ghi nhớ:** "Filter less-relevant" → **Strictness**. Xem B1.
+
+---
+
+## P6-05 — Sửa bản tóm tắt 1 lần, giữ bản đầu làm ngữ cảnh ❌
+*Tối ưu GenAI · Medium*
+
+📷 [Ảnh gốc](batch_03_04/p6-q05.png)
+
+Python app uses an Agent Service agent to summarize incidents: create conversation → send details → one response → return. Some summaries miss alternative root causes and include unsupported assumptions. Revise each summary once before returning, preserving the initial summary as context.
+
+- A. ❌ Request a JSON plan in the first response and execute the plan in a second response. *(mình chọn)*
+- **B. ✅ Add a critique prompt to the same conversation and generate one more response.**
+- C. Add retry handling and resubmit the initial prompt for retryable errors.
+- D. Start a new conversation and submit a critique prompt with the incident details.
+
+**Lời giải Microsoft:** Critique prompt trong **cùng** conversation → bản đầu vẫn là ngữ cảnh, response thứ 2 rà lại và sửa. Retry là cho lỗi tạm thời, không phải chất lượng. Planning đổi luồng việc chứ không phê bình bản đã có. Conversation mới làm mất bản đầu.
+
+**Ghi nhớ:** Reflection = **critique trong cùng conversation**.
+
+---
+
+## P6-07 — Tóm tắt đúng yêu cầu tổ chức ❌
+*Prompt engineering · Easy*
+
+📷 [Ảnh gốc](batch_03_04/p6-q07.png)
+
+Azure OpenAI summarizes many document types. Ensure summaries meet organizational requirements.
+
+- A. ❌ Enable diagnostic logging. *(mình chọn)*
+- B. Increase the token limit.
+- **C. ✅ Refine prompts to specify key details.**
+- D. Switch to a higher-cost model.
+
+**Lời giải Microsoft:** Prompt nêu rõ chi tiết cần có → tóm tắt ngắn gọn, đúng yêu cầu. Diagnostic logging chỉ xem hiệu năng. Tăng token chỉ cho trả lời dài hơn. Model đắt hơn không bảo đảm tốt hơn nếu prompt chưa tốt.
+
+**Ghi nhớ:** "Đúng yêu cầu / chất lượng output" → **sửa prompt** trước.
+
+---
+
+## P6-08 — Cấu hình tối thiểu khi tạo agent ❌
+*Agent · Easy · chọn 3*
+
+📷 [Ảnh gốc](batch_03_04/p6-q08.png)
+
+Create an agent with Foundry Agent Service; it uses grounded prompts with contextual data and documents sources. Which three elements in the agent configuration?
+
+- **A. ✅🟢 instructions**
+- **B. ✅🟢 model deployment**
+- **C. ✅ name** *(mình bỏ sót)*
+- D. ❌ tools *(mình chọn)*
+- E. YAML file
+
+**Lời giải Microsoft:** Bắt buộc **name, model deployment, instructions** (danh tính, model nền, cách hành xử). **Tools tuỳ chọn**, chỉ cần khi gọi khả năng bên ngoài. YAML chỉ là 1 định dạng.
+
+**Ghi nhớ:** Agent tối thiểu = **name + model + instructions**.
+
+---
+
+## P6-14 — Ưu tiên tài liệu liên quan nhất ❌
+*RAG · Easy*
+
+📷 [Ảnh gốc](batch_03_04/p6-q14.png)
+
+Azure OpenAI in a knowledge base system. Ensure the most relevant documents are prioritized during retrieval.
+
+- A. ❌ Enable hybrid search mode. *(mình chọn)*
+- B. Increase retrieved document count.
+- C. Reduce chunk size.
+- **D. ✅ Set strictness to a higher value.**
+
+**Lời giải Microsoft:** Strictness cao → chỉ lấy tài liệu liên quan nhất. Hybrid search kết hợp cách tìm nhưng không nhắm vào độ liên quan. Tăng số tài liệu → thêm dữ liệu ít liên quan. Giảm chunk size đổi độ mịn, không ưu tiên độ liên quan.
+
+**Ghi nhớ:** Lần thứ 2 gặp → **Strictness**. Xem B1.
+
+---
+
+## P6-18 — Phân tích ảnh kệ hàng ❌
+*Vision · Medium*
+
+📷 [Ảnh gốc](batch_03_04/p6-q18.png)
+
+Analyze images of retail shelves to identify product placement and stock levels.
+
+- A. ❌ Train an Azure AI Custom Vision model. *(mình chọn)*
+- **B. ✅ Use Azure Content Understanding in Foundry Tools.**
+- C. Use an Azure Vision prebuilt model.
+- D. Use a Microsoft Foundry GPT model.
+
+**Lời giải Microsoft:** Content Understanding được thiết kế để phân tích ảnh và **trích dữ liệu có cấu trúc** (vd số lượng sản phẩm). Custom Vision tốn công train mà không hơn gì. Vision prebuilt chỉ ra bounding box, không đếm / trích dữ liệu sản phẩm. GPT tự nó không làm được.
+
+**Ghi nhớ:** Ảnh → **dữ liệu có cấu trúc** (đếm, tồn kho) → **Content Understanding**.
+
+---
+
+## P6-20 — Cách gọi Layout model, không train ❌
+*Document Intelligence · Easy · chọn 3*
+
+📷 [Ảnh gốc](batch_03_04/p6-q20.png)
+
+JPEG, PNG, TIFF photos of documents with tables. Use layout model to extract tables, **no training**. Which three methods?
+
+- **A. ✅🟢 a client library SDK**
+- B. ❌ a prebuilt model *(mình chọn)*
+- **C. ✅ a REST API** *(mình bỏ sót)*
+- **D. ✅🟢 the Document Intelligence Studio**
+
+**Lời giải Microsoft:** Gọi layout model (`prebuilt-layout`) qua **SDK, REST API, hoặc Studio** (no-code). "Prebuilt model" là **loại model** đang dùng, không phải **cách** gọi.
+
+**Ghi nhớ:** Hỏi "method" → **SDK / REST / Studio**.
+
+---
+
+## P6-21 — Tài liệu nhạy cảm: trích dữ liệu có cấu trúc ❌
+*Document Intelligence · Medium · chọn 2*
+
+📷 [Ảnh gốc](batch_03_04/p6-q21.png)
+
+Sensitive documents (contracts, invoices), privacy regulations. Use Document Intelligence to automate structured extraction. Which two actions?
+
+- A. Configure an Azure AI Search resource.
+- B. Manually preprocess documents to remove sensitive information.
+- **C. ✅ Upload documents to Azure Blob Storage.** *(mình bỏ sót)*
+- D. ❌ Use the General Document model. *(mình chọn)*
+- **E. ✅🟢 Use the Layout model.**
+
+**Lời giải Microsoft:** Blob Storage giữ tài liệu an toàn và sẵn sàng để xử lý. Layout trích key-value và thực thể từ tài liệu có cấu trúc / bán cấu trúc. Không cần xử lý tay. **General Document đã deprecated, không dùng nữa.** AI Search không cần cho việc này.
+
+**Ghi nhớ:** Thấy "General Document" → **Layout**.
+
+---
+
+## P6-25 — Chỉ app trong subscription gọi được Azure OpenAI ❌
+*Bảo mật mạng · Medium*
+
+📷 [Ảnh gốc](batch_03_04/p6-q25.png)
+
+Provision Azure OpenAI resource. Only available to applications hosted in your Azure subscription. Which network setting?
+
+- A. All networks
+- B. All networks, and a network security group to control traffic
+- **C. ✅ Disabled, and allow a private endpoint connection to establish access**
+- D. ❌ Selected networks *(mình chọn)*
+
+**Lời giải Microsoft:** Disabled + private endpoint đáp ứng "chỉ app trong Azure subscription". All networks mở cho mọi mạng, kể cả internet. Selected networks vẫn cho mạng **ngoài Azure** nếu cấu hình vậy.
+
+**Ghi nhớ:** Lần 2 gặp (Q6 đợt 01). "Chỉ nội bộ" → **Disabled + private endpoint**.
+
+---
+
+## P6-27 — Guardrail chặn bạo lực ở bước tool 🟢
+*Responsible AI cho agent · Hard*
+
+📷 [Ảnh gốc](batch_03_04/p6-q27.png)
+
+Agent1 uses gpt-4o mini (assigned Guardrail1) and an AI Search tool. Violent content is blocked in user prompts and final responses, but **not** when Agent1 sends data to the tool or receives data from it. Assign a custom guardrail to Agent1 covering the missing points, without changing the model deployment's guardrail.
+
+- A. Protected material controls for Tool call and Tool response with Annotate and block
+- B. Protected material controls for User input and Output with Annotate and block
+- **C. ✅🟢 Violence controls for Tool call and Tool response with Annotate and block**
+- D. Violence controls for User input and Output with Annotate and block
+
+**Lời giải Microsoft:** Bạo lực đã bị chặn ở prompt và output, chỉ thiếu ở tool. Protected material không xử lý bạo lực. User input + Output là trùng chỗ đã có.
+
+**Ghi nhớ:** Xem B6 — 4 điểm: user input, tool call, tool response, output.
+
+---
+
+## P6-28 — Tạo agent ít công nhất ❌
+*Agent · Easy*
+
+📷 [Ảnh gốc](batch_03_04/p6-q28.png)
+
+Create an agent that automates sending expense report emails; the solution uses multiple types of agents. Minimize administrative effort.
+
+- A. ❌ the Azure AI Agent Service SDK *(mình chọn)*
+- **B. ✅ the Microsoft Foundry portal**
+- C. the Microsoft Foundry REST API
+- D. the Microsoft Foundry SDK
+
+**Lời giải Microsoft:** Portal là giao diện no-code để tạo, cấu hình, test nhiều loại agent → ít công nhất. SDK dành cho dev cần kiểm soát bằng code; REST cần script và quản lý endpoint.
+
+**Ghi nhớ:** "Minimize administrative effort" + không yêu cầu code → **portal**.
+
+---
+
+## P6-31 — Báo cáo findings nhiều agent, minh bạch 🟢
+*Responsible AI · Medium*
+
+📷 [Ảnh gốc](batch_03_04/p6-q31.png)
+
+Multi-agent code review: security agent + code quality agent. Each returns code location, confidence, evidence, reference, recommendation. Combined report lists findings in submission order and sometimes merges findings without attribution. Support transparent Responsible AI review.
+
+- A. Group by code location, preserve agent attribution, and order findings by timestamp.
+- **B. ✅🟢 Group by code location, preserve agent attribution, and identify agreements and conflicts.**
+- C. Group by severity and remediation effort, and preserve agent attribution.
+- D. Group by code location, replace related findings with the highest-confidence summary.
+
+**Lời giải Microsoft:** Nhóm theo vị trí + giữ attribution + chỉ ra đồng ý/mâu thuẫn → người duyệt so sánh được và biết agent nào kết luận gì. Theo timestamp không cho thấy đồng ý hay không. Gộp thành 1 bản tóm tắt làm mất nguồn gốc. Theo severity không gom finding cùng đoạn code.
+
+**Ghi nhớ:** Minh bạch = **giữ ai nói gì + chỉ ra đồng ý/mâu thuẫn**.
+
+---
+
+## P6-40 — Lưu audio cho batch transcription 🟢
+*Speech · Easy*
+
+📷 [Ảnh gốc](batch_03_04/p6-q40.png)
+
+Transcribe large quantities of audio with Speech batch transcription. Recommend a storage solution, minimize development effort.
+
+- A. Azure Cosmos DB
+- B. Azure Data Lake Storage
+- C. Azure SQL Database
+- **D. ✅🟢 Azure Storage**
+
+**Lời giải Microsoft:** Azure Storage là nơi lưu duy nhất dùng được mặc định cho batch transcription.
+
+**Ghi nhớ:** Batch transcription → **Azure (Blob) Storage**.
+
+---
+
+## P6-42 — Speech MCP: dịch audio, chỉ cho quyền Container1 ❌ (ý 1)
+*Speech · Hard · dropdown*
+
+📷 [Ảnh gốc](batch_03_04/p6-q42.png)
+
+Configure the MCP server so the agent can translate uploaded meeting audio and write translated audio to Container1. Grant storage access only to Container1.
+
+- Foundry resource: **✅ Foundry1** — ❌ mình chọn *Container1*
+- Container URL: **✅🟢 Container SAS URL (read/write)**
+
+**Lời giải Microsoft:** Speech MCP Server cần **giá trị Foundry resource** (Foundry1) và quyền **theo container** (đọc audio, ghi audio đã dịch). Tên agent, tên deployment, tên container trơn, file SAS read-only, endpoint URL, connection string → không đúng cấu hình MCP hoặc vi phạm least privilege.
+
+**Ghi nhớ:** Ô "Foundry resource" → **tên Foundry resource**, đừng điền container. Xem B8.
+
+---
+
+## P6-43 — Video Indexer: dữ liệu train custom language model ❌
+*Video Indexer · Medium · chọn 3*
+
+📷 [Ảnh gốc](batch_03_04/p6-q43.png)
+
+Video Indexer, custom Language model trained on the probability of word combinations. Which three practices for training data?
+
+- A. ❌ Include at least 500,000 sentences. *(mình chọn)*
+- **B. ✅🟢 Include multiple examples of spoken sentences.**
+- C. Include special characters such as ~, #, @, %, &.
+- **D. ✅🟢 Provide multiple adaptation options.**
+- **E. ✅ Put only one sentence per line.** *(mình bỏ sót)*
+- F. Repeat the identical sentence multiple times.
+
+**Lời giải Microsoft:** Không lặp 1 câu nhiều lần (gây lệch). Không dùng ký tự lạ `~ # @ % &` (bị bỏ, cả câu chứa nó cũng bị bỏ). Không đưa dữ liệu quá lớn (hàng trăm nghìn câu) vì làm loãng hiệu quả boosting.
+
+**Ghi nhớ:** **1 câu/dòng · nhiều câu nói thật · nhiều lựa chọn adaptation**. Tránh: lặp, ký tự lạ, quá nhiều.
+
+---
+
+## P6-44 — Chính sách hình ảnh riêng, không train model ❌
+*Content Safety · Hard*
+
+📷 [Ảnh gốc](batch_03_04/p6-q44.png)
+
+Content Safety reviews facility images before publishing. Built-in image moderation already meets the general harm policy. You have reviewer-approved examples of compliant and noncompliant images. Enforce a new company-specific visual policy (incorrect logo placement, restricted facility areas). Must not require building or hosting a custom vision model.
+
+- A. ❌ Custom categories (standard) *(mình chọn)*
+- B. Prompt Shields
+- **C. ✅ Custom categories (rapid)**
+- D. Image moderation
+
+**Lời giải Microsoft:** Rapid hỗ trợ **custom category dựa trên ảnh**, định nghĩa từ ví dụ, không cần model vision riêng. **Standard chỉ cho text.** Image moderation dùng các category tác hại có sẵn. Prompt Shields phát hiện tấn công prompt.
+
+**Ghi nhớ:** Ảnh + chính sách riêng + từ ví dụ → **rapid**. Text → standard. Xem B7.
 
 ---
 
 # Bài học rút ra (mọi đợt)
 
 > Tổng hợp từ **48 câu** (đợt 01: 18 · đợt 02: 30). Sai 16, bỏ trống 2. Chi tiết từng câu ở các đợt bên dưới.
+> Đợt 03-04 **không** gộp vào đây — xem section [Đợt 03-04](#đợt-03-04) ở trên.
 
 ## 1. Cách đọc đề (hay mất điểm nhất)
 
@@ -46,7 +783,7 @@
 - Canary x% → **APIM + weighted backend**; Foundry không chia traffic (Q32).
 - 2 dự án chung model, tách dữ liệu → **1 resource, 2 project** (Q37).
 - Model router chỉ model đã duyệt + failover → **custom subset ≥ 2 model** (P3-48).
-- On-prem, mạng chập chờn → **Foundry Local**; chọn model theo việc và bộ nhớ GPU (P3-21).
+- On-prem, mạng chập chờn → **Foundry Local**; GPU 8 GB → **Phi-4-mini** (Mistral-7B quá lớn) (P3-21, đã sửa).
 - Chọn model theo 3 cột của model card: **context window, modality đầu vào, tool calling** (P3-45).
 - TPM cần = **(token vào + token ra) × request/phút** (P4-48).
 - Dùng tài nguyên đã nối vào project → **`project.connections.get()`**, không hard-code (P4-12).
@@ -498,7 +1235,7 @@ Neutral **không** làm thành Mixed. Mixed chỉ khi có **cả tích cực l�
 | P3-15 | Content Safety — prompt + ảnh + chữ trong ảnh | 🟢 |
 | P3-19 | Agent: memory + Foundry IQ + tools | 🟢 |
 | P3-20 | Phát hiện regression của agent | 🟢 |
-| P3-21 | Model chạy on-prem trên GPU 8 GB | 🟢 |
+| P3-21 | Model chạy on-prem trên GPU 8 GB | ❌ (đã sửa: Phi-4-mini) |
 | P3-24 | Nội dung giáo dục không phù hợp | ❌ |
 | P3-27 | Content Safety — custom categories + blocklist | 🟢 |
 | P3-28 | Cách xác thực Azure AI Services | 🟢 |
@@ -511,7 +1248,7 @@ Neutral **không** làm thành Mixed. Mixed chỉ khi có **cả tích cực l�
 | P3-42 | gpt-image-1 — base64 nằm ở đâu | 🟢 |
 | P3-45 | Chọn model KHÔNG hỗ trợ tool calling | ❌ |
 | P3-46 | Quyền xem trace agent | 🟢 |
-| P3-47 | Trace + feedback cho prompt flow deployment | ❌ (đã xác minh B) |
+| P3-47 | Trace + feedback cho prompt flow deployment | 🟢 (đã sửa: C) |
 | P3-48 | Model router chỉ dùng model đã duyệt | ❌ |
 | P4-10 | Knowledge store table projection | 🟢 |
 | P4-12 | Lấy connection của project qua SDK | 🟢 |
@@ -521,7 +1258,7 @@ Neutral **không** làm thành Mixed. Mixed chỉ khi có **cả tích cực l�
 | P4-44 | AI Search replica khi QPS tăng | 🟢 |
 | P4-48 | Tính TPM cho Standard deployment | ⬜ bỏ trống |
 
-**Sai 8/30, bỏ trống 2** — tập trung ôn: prompt flow trace (P3-47), Video Indexer (P3-10), OCR (P3-14), Content Safety vs train model (P3-24), pattern matching (P3-35), chọn model theo khả năng (P3-45), model router subset (P3-48), xử lý prompt injection (P3-9), custom evaluator (P3-41), tính TPM (P4-48).
+**Sai 8/30, bỏ trống 2** *(sau khi sửa đáp án: P3-21 thành sai, P3-47 thành đúng)* — tập trung ôn: Foundry Local chọn model (P3-21), Video Indexer (P3-10), OCR (P3-14), Content Safety vs train model (P3-24), pattern matching (P3-35), chọn model theo khả năng (P3-45), model router subset (P3-48), xử lý prompt injection (P3-9), custom evaluator (P3-41), tính TPM (P4-48).
 
 ---
 
@@ -666,22 +1403,24 @@ A Foundry support agent uses an AI Search index for grounding and is evaluated b
 
 ---
 
-## P3-21 — Model sinh văn bản chạy on-prem, GPU 8 GB
+## P3-21 — Model sinh văn bản chạy on-prem, GPU 8 GB ❌ (đã sửa đáp án)
 *Select and deploy models · Hard*
 
 📷 [Ảnh gốc](batch_02/p3-q21.png)
 
 An Azure Local environment at a manufacturing site has one Ampere GPU with 8 GB of memory. Maintenance notes must be processed on-premises; internet is intermittent. You need a generative model that can summarize maintenance notes and answer technician questions via chat completions.
 
-- A. Phi-4-mini-reasoning by using Foundry Local
-- **B. ✅🟢 Mistral-7B-Instruct-v0.2 by using Foundry Local**
+- **A. ✅ Phi-4-mini-reasoning by using Foundry Local**
+- B. ❌ Mistral-7B-Instruct-v0.2 by using Foundry Local *(mình chọn)*
 - C. Meta-Llama-3.1-405B-Instruct by using Microsoft Foundry Models
 - D. gpt-5.5 by using Azure OpenAI in Microsoft Foundry
 - E. text-embedding-3-large by using Azure OpenAI in Microsoft Foundry
 
-**Giải thích** *(tự soạn)*: On-prem + mạng chập chờn → **Foundry Local** (loại C, D, E vì là dịch vụ cloud; E còn là model embedding). Mistral-7B-Instruct là model **chat đa dụng**, bản GPU khoảng 4 GB, vừa 8 GB. Phi-4-mini-reasoning chuyên **toán/lập luận**, không hợp tóm tắt và hỏi đáp chung.
+> ⚠ **ĐÃ SỬA 2026-12-08.** Trước đây ghi đáp án Mistral-7B — **SAI**. Đáp án chính thức của Microsoft (câu trùng **P5-47**, đợt 03) là **Phi-4-mini-reasoning**.
 
-**Ghi nhớ:** On-prem/offline → **Foundry Local**. Chọn model theo **việc** (chat chung vs reasoning) và **bộ nhớ GPU**.
+**Giải thích** *(theo lời giải Microsoft, câu P5-47)*: On-prem + mạng chập chờn → **Foundry Local** (loại C, D, E vì chạy trên cloud; E còn là model embedding). **Phi-4-mini-reasoning** hỗ trợ chat completions và **vừa** 8 GB GPU. **Mistral-7B-Instruct-v0.2** cũng chạy được trên Foundry Local, nhưng **vượt quá** bộ nhớ GPU có sẵn.
+
+**Ghi nhớ:** On-prem/offline → **Foundry Local**. GPU nhỏ (8 GB) → chọn **SLM nhỏ nhất** (Phi-4-mini). Model 7B là bẫy "quá lớn".
 
 ---
 
@@ -900,7 +1639,7 @@ A Foundry agent's project has no connected telemetry resource. An operations eng
 
 ---
 
-## P3-47 — Bật trace + thu feedback cho prompt flow deployment ❌
+## P3-47 — Bật trace + thu feedback cho prompt flow deployment 🟢 (đã sửa đáp án)
 *Monitor generative AI apps · Medium*
 
 📷 [Ảnh gốc](batch_02/p3-q47.png)
@@ -908,13 +1647,15 @@ A Foundry agent's project has no connected telemetry resource. An operations eng
 A generative AI app deployed with Microsoft Foundry uses a flow (prompt flow). You plan to collect trace data per request, aggregate metrics, and user feedback. You need to enable tracing and collect feedback for the deployment with minimal administrative effort.
 
 - A. Add environment variables to the YAML file of the deployment.
-- **B. ✅ Add properties to the YAML file of the deployment.**
-- C. ❌ From Deployment, configure the Application Insights diagnostics settings. *(mình chọn)*
+- B. Add properties to the YAML file of the deployment.
+- **C. ✅🟢 From Deployment, configure the Application Insights diagnostics settings.** *(mình chọn — đúng)*
 - D. Modify the YAML file of the flow deployment
 
-**Giải thích** *(đã đối chiếu Microsoft Learn 2026-12-06)*: Tài liệu "Enable trace and collect feedback for a flow deployment": deploy bằng UI thì bật **Application Insights diagnostics** trong *Advanced settings* của wizard; deploy bằng SDK/CLI thì **thêm property `app_insights_enabled: true`** vào YAML deployment. Biến môi trường (A) chỉ cần khi gửi tới **App Insights khác**. Feedback có sẵn endpoint `/feedback`. Đáp án là **B**: app **đã deploy rồi**, chỉ cần 1 dòng property, tự gửi về App Insights đã liên kết → ít công nhất. C chỉ có trong wizard lúc **tạo** deployment trên portal. Trang Learn này chỉ áp dụng cho hub-based project (classic). Ghi chú: **prompt flow sẽ retire 2027-04-20** → chuyển sang Agent Framework.
+> ⚠ **ĐÃ SỬA 2026-12-08.** Trước đây ghi đáp án B (thêm property YAML) — **SAI**. Đáp án chính thức của Microsoft (thấy khi bấm *Show Solution* ở câu trùng **P5-36**, đợt 03) là **C**.
 
-**Ghi nhớ:** Flow deployment: trace = `app_insights_enabled: true` (property) hoặc bật trong wizard. Biến môi trường chỉ khi dùng App Insights khác.
+**Giải thích** *(theo lời giải Microsoft, câu P5-36)*: Cấu hình **Application Insights diagnostics từ trang Deployment** trong Foundry. Cách này bật sẵn trace từng request, metric tổng hợp và thu feedback, **không phải sửa YAML** → ít công quản trị nhất. Thêm biến môi trường hay property vào YAML deployment **không bật** trace/feedback; sửa YAML của flow chỉ đổi logic orchestration. Ghi chú: prompt flow sẽ retire 2027-04-20.
+
+**Ghi nhớ:** "Trace + feedback cho flow deployment, ít công nhất" → **Deployment → Application Insights diagnostics**. Không sửa YAML.
 
 ---
 
@@ -1095,7 +1836,7 @@ You're planning capacity for a Standard deployment. Each request uses about 2,00
 | Tránh nội dung không phù hợp | Content Safety (không train model mới) |
 | Từ cụ thể / mẫu riêng | Blocklist / custom categories |
 | Regression trên bộ test cố định + cảnh báo | Scheduled evaluation + Azure Monitor alert |
-| On-prem, mạng chập chờn | Foundry Local + model chat vừa GPU |
+| On-prem, mạng chập chờn, GPU 8 GB | Foundry Local + **Phi-4-mini** (không phải Mistral-7B) |
 | CLU training | Standard hoặc Advanced |
 | CLU đa ngôn ngữ, ngôn ngữ nào yếu | Thêm utterance cho ngôn ngữ đó |
 | Khớp đúng nguyên văn câu nói | Pattern matching (không cần CLU) |

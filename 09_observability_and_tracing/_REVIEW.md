@@ -131,7 +131,7 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 
 ### 5.1 Evaluator: chọn giám khảo nào
 
-**Ba loại giám khảo:** (1) **LLM làm giám khảo**: cần `deployment_name` của model chấm, cho điểm 1–5 (ngưỡng mặc định 3) hoặc pass/fail. (2) **Toán NLP** (F1, BLEU, ROUGE…): không cần model, cho điểm 0–1, luôn cần `ground_truth`. (3) **Dịch vụ an toàn của Microsoft**: không cần deployment, chỉ chạy ở một số region.
+**Ba loại giám khảo:** (1) **LLM làm giám khảo**: cần `deployment_name` của model chấm, cho điểm 1–5 (ngưỡng mặc định 3) hoặc pass/fail. (2) **Toán NLP** (F1, BLEU, ROUGE…): không cần model, cho điểm 0–1, luôn cần `ground_truth`. ⚠ Riêng **Custom Translator** báo BLEU theo thang **0–100** (40–60 = dịch tốt) — đề hỏi Custom Translator thì chọn 0–100. (3) **Dịch vụ an toàn của Microsoft**: không cần deployment, chỉ chạy ở một số region.
 
 | Source (evaluator) | Nhóm | Đo cái gì | Cần gì | Cần nhớ |
 |---|---|---|---|---|
@@ -279,7 +279,7 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 - **P3-20 — Regression trên bộ test cố định sau khi catalog đổi.** Đúng là **scheduled evaluation + Azure Monitor alert**. Log, APIM logging, tracing chỉ ghi lại, không chấm đúng/sai.
 - **P3-41 — Chấm phần `<think>` đã lưu, không sinh câu trả lời mới.** Đúng là **dataset evaluation + custom evaluator** với rubric riêng (điểm + lý do từng dòng). Coherence không bắt được giả định sai; chạy lại model thì vi phạm yêu cầu.
 - **P3-46 — Kỹ sư vận hành xem trace (tool call, token, latency).** **Gắn Application Insights vào project** + **Log Analytics Reader** trên App Insights đó.
-- **P3-47 — Trace + feedback cho prompt flow deployment** ⚠ chưa chắc. Tài liệu: thêm property `app_insights_enabled: true` vào YAML deployment (SDK/CLI), hoặc bật Application Insights diagnostics trong wizard (UI). Biến môi trường chỉ khi gửi sang App Insights khác. Prompt flow retire 2027-04-20.
+- **P3-47 — Trace + feedback cho prompt flow deployment.** Đúng là **From Deployment → configure Application Insights diagnostics settings** (⚠ *đã sửa 2026-12-08 theo lời giải Microsoft*, trước ghi nhầm là thêm property YAML). Sửa YAML (biến môi trường / property / flow) **không** bật trace + feedback. Prompt flow retire 2027-04-20.
 - **P4-42 — Agent hiểu sai ý người dùng.** Đúng là evaluator **intent resolution**. Gọi tool sai → tool call accuracy; lạc nhiệm vụ → task adherence.
 
 ## 7. Tình huống → chọn gì

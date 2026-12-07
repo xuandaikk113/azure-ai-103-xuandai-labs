@@ -441,7 +441,7 @@ AzureDiagnostics
 flowchart LR
   CV["Custom Vision<br/>hỗ trợ tới 25/09/2028"] -->|"1 nhãn / ảnh"| MC["Classification Multiclass<br/>≥5 ảnh/tag"]
   CV -->|"nhiều nhãn / ảnh"| ML["Classification Multilabel<br/>≥5 ảnh/tag"]
-  CV -->|"cần VỊ TRÍ, đếm"| OD["Object detection<br/>≥15 ảnh/tag · vẽ khung<br/>domain Logo, Products on shelves"]
+  CV -->|"cần VỊ TRÍ, đếm"| OD["Object detection<br/>≥15 ảnh/tag · vẽ khung<br/>domain Logo, Products on shelves<br/>⚠ đề thi: kệ hàng + tồn kho → Content Understanding (P6-18)"]
   CV -->|"training key"| TRAIN["Train: Quick / Advanced (thêm giờ)<br/>mỗi lần train = 1 iteration mới"]
   TRAIN -->|"Publish"| PRED["Prediction resource<br/>app dùng prediction key + publish_name"]
   PRED -->|"ảnh thật → tab Predictions<br/>gán nhãn lại"| TRAIN
@@ -463,6 +463,110 @@ flowchart LR
   PRO -. "không phải bản thay 1-1" .- AG
   PRO --> LIMIT["Chỉ document<br/>KHÔNG có field extract<br/>(pro: không confidence/grounding)"]
   AG --> LIMIT
+  </div>
+
+  <!-- 11. Bổ sung đợt 03-04 -->
+  <h2>11 · Bổ sung đợt 03-04 (practice P5 · P6, có lời giải Microsoft)</h2>
+  <p class="note">Mọi kiến thức mới của đợt 03-04 gom ở đây. Chi tiết từng câu: <code>review_questions/REVIEW_QUESTIONS.md</code> → section <b>Đợt 03-04</b>.</p>
+  <p class="note"><b>⚠ Đáp án cũ đã sửa:</b> P3-21 on-prem GPU 8 GB → <b>Phi-4-mini-reasoning</b> (Mistral-7B quá lớn). P3-47 trace + feedback flow deployment → <b>Deployment → Application Insights diagnostics</b> (không sửa YAML).</p>
+
+  <h3>11.1 · Voice Live: modalities &amp; audio handling (P5-20)</h3>
+  <p class="note"><b>Bẫy:</b> có giọng nói → modalities = <b>text + audio</b>, không phải "audio only". Mỗi triệu chứng audio = 1 setting riêng; đề hỏi 2 triệu chứng thì chọn đáp án có <b>cả hai</b>.</p>
+  <div class="mermaid">
+flowchart LR
+  VL["Voice Live session"] -->|"modalities"| T["text<br/>chỉ chữ, bot KHÔNG nói"]
+  VL -->|"modalities"| TA["text + audio ✅<br/>nói chuyện bằng giọng<br/>+ conversation events dạng text"]
+  VL -->|"modalities"| AO["audio only ❌ bẫy<br/>mất event dạng text"]
+  VL -->|"modalities"| AV["+ avatar / animation<br/>khuôn mặt ảo, vẫn cần audio"]
+  VL -->|"nhiều ngôn ngữ, biết lúc nói xong"| MV["azure_semantic_vad_multilingual<br/>(VAD = Voice Activity Detection)"]
+  VL -->|"loa bị micro thu lại"| EC["Echo cancellation"]
+  VL -->|"tiếng ồn xung quanh"| NR["Noise reduction"]
+  </div>
+
+  <h3>11.2 · Agent governance: guardrail 4 điểm · HITL · task-scoped (P6-27 · P5-49)</h3>
+  <p class="note"><b>Bẫy:</b> nội dung xấu lọt ở bước <b>agent ↔ tool</b> → thêm control cho <b>Tool call + Tool response</b>, không phải User input/Output. Quyền tới production → <b>task-scoped API</b>, không DB trực tiếp / Contributor / account key.</p>
+  <div class="mermaid">
+flowchart LR
+  UI["① User input"] --> AG["Agent"]
+  AG --> TC["② Tool call<br/>agent gửi dữ liệu cho tool"]
+  TC --> TOOL["Tool<br/>(AI Search, OpenAPI, MCP…)"]
+  TOOL --> TR["③ Tool response<br/>tool trả về"]
+  TR --> AG
+  AG --> OUT["④ Output"]
+  GR["Custom guardrail gán cho AGENT<br/>control theo rủi ro: Violence, Hate, Sexual,<br/>Self-harm, Jailbreak, Indirect attack, Protected material<br/>hành động: Annotate / Annotate and block"] -.-> TC
+  GR -.-> TR
+  AG -->|"việc rủi ro thấp"| AUTO["Autonomous execution"]
+  AG -->|"việc rủi ro cao (đơn > $10k)"| HITL["Human-in-the-loop execution<br/>dừng chờ người duyệt rồi mới chạy"]
+  AG -->|"chỉ gợi ý"| SUG["Suggestion-only<br/>không thực thi"]
+  AG -->|"quyền tới production"| TS["Task-scoped API access ✅<br/>chỉ mở đúng thao tác cần"]
+  TS -.->|"❌ quá rộng"| BAD["Direct DB · Contributor RG · Shared account key"]
+  </div>
+
+  <h3>11.3 · Content Safety: custom categories standard vs rapid (P6-44)</h3>
+  <p class="note"><b>Bẫy:</b> standard <b>chỉ text</b>. Chính sách <b>hình ảnh</b> riêng của công ty, định nghĩa từ ví dụ, không train/host model → <b>rapid</b>.</p>
+  <div class="mermaid">
+flowchart LR
+  NEED["Cần chặn gì?"] -->|"từ cụ thể"| BL["Blocklist"]
+  NEED -->|"tác hại chung trên ảnh/text<br/>(bạo lực, thù ghét…)"| MOD["Image / Text moderation<br/>category có sẵn"]
+  NEED -->|"loại nội dung riêng, CHỈ TEXT<br/>train lâu dài từ nhiều ví dụ"| STD["Custom categories (standard)"]
+  NEED -->|"chính sách riêng, TEXT + ẢNH<br/>từ vài ví dụ, dùng ngay<br/>vd logo đặt sai, khu vực cấm"| RAP["Custom categories (rapid) ✅"]
+  NEED -->|"tấn công prompt"| PS["Prompt Shields"]
+  </div>
+
+  <h3>11.4 · RAG: Strictness &amp; tìm bằng ảnh (P6-02 · P6-14 · P5-40 · P5-23)</h3>
+  <p class="note"><b>Bẫy:</b> "lọc tài liệu ít liên quan / ưu tiên tài liệu liên quan nhất" → <b>tăng Strictness</b>, không phải hybrid search, không tăng retrieved documents. Tìm bằng ảnh → <b>multimodal embeddings</b>, không phải image verbalization.</p>
+  <div class="mermaid">
+flowchart LR
+  OYD["Azure OpenAI On Your Data<br/>(cũ, đề vẫn hỏi)"] -->|"ngưỡng liên quan 1–5<br/>TĂNG = lọc mạnh hơn"| STR["Strictness ✅"]
+  OYD -->|"số tài liệu top N<br/>tăng = thêm nhiễu"| RD["Retrieved documents"]
+  OYD -->|"map field"| CD["Content data / File name"]
+  DOC["Sổ tay PDF/Word/PPT<br/>có ảnh, sơ đồ"] --> LAY["Document Layout skill<br/>tách ảnh + trang + bounding region"]
+  LAY --> MME["Multimodal embeddings (Azure Vision)<br/>ảnh + text chung 1 không gian vector"]
+  MME --> IDX["AI Search index<br/>query bằng TEXT hoặc ẢNH"]
+  USER["Kỹ thuật viên gửi ảnh + câu hỏi"] --> VCM["Vision-enabled chat model"]
+  VCM --> IDX
+  LAY -.->|"❌ mồi"| X1["Document Extraction + text embeddings<br/>image verbalization (ảnh → chữ)<br/>Text Split + image embeddings"]
+  </div>
+
+  <h3>11.5 · Vision &amp; Document Intelligence (P5-08 · P6-18 · P5-09 · P5-13 · P5-15 · P6-20 · P6-21)</h3>
+  <p class="note"><b>Bẫy:</b> người trong <b>video feed</b> → Spatial Analysis. Ảnh kệ hàng cần đếm/tồn kho → <b>Content Understanding</b>. <b>General Document đã deprecated</b> → Layout.</p>
+  <div class="mermaid">
+flowchart LR
+  V["Cần gì từ hình ảnh?"] -->|"người trong video camera"| SA["Spatial Analysis"]
+  V -->|"mô tả / tag ảnh tĩnh"| IA["Image Analysis"]
+  V -->|"khuôn mặt"| FD["Face detection"]
+  V -->|"chữ"| OCR["OCR (Read)"]
+  V -->|"ảnh → dữ liệu có cấu trúc<br/>kệ hàng: vị trí + tồn kho"| CU["Content Understanding ✅<br/>(không Custom Vision, không Vision prebuilt)"]
+  D["Document Intelligence"] -->|"hoá đơn"| INV["Tạo resource + prebuilt invoice"]
+  D -->|"form riêng không theo mẫu"| CUS["Custom model (dữ liệu có nhãn)"]
+  D -->|"cấu trúc, bảng, key-value"| LO["Layout<br/>General Document = deprecated"]
+  D -->|"prebuilt-read nhận"| RF["PDF · Word · Excel (+PPT, HTML, ảnh)<br/>❌ TXT · JSON · XML"]
+  D -->|"cách gọi (method)"| HOW["SDK · REST API · DI Studio<br/>'prebuilt model' không phải method"]
+  </div>
+
+  <h3>11.6 · Speech: MCP Server, batch, Video Indexer, BLEU (P5-22 · P6-42 · P6-40 · P6-43 · P5-19)</h3>
+  <p class="note"><b>Bẫy:</b> ô "Foundry resource" điền <b>tên Foundry resource</b> (không phải container). Xác thực tool = <b>Foundry resource key</b>, không phải storage connection string.</p>
+  <div class="mermaid">
+flowchart LR
+  MCP["Azure Speech MCP Server<br/>(gắn vào agent)"] -->|"xác thực tool"| KEY["Foundry resource key<br/>ô Foundry resource = Foundry1"]
+  MCP -->|"storage"| CSAS["Container SAS URL read/write<br/>đọc audio vào + ghi kết quả ra"]
+  MCP -->|"file người dùng gửi"| FSAS["File SAS chỉ read"]
+  MCP -.->|"❌"| NO["CLI token · connection string<br/>container chỉ read · file có write"]
+  BT["Batch transcription"] --> ST["Azure (Blob) Storage"]
+  VI["Video Indexer custom language model"] -->|"NÊN"| DO["1 câu / dòng · nhiều câu nói thật<br/>nhiều lựa chọn adaptation"]
+  VI -->|"TRÁNH"| DONT["Lặp 1 câu · ký tự ~ # @ % &amp;<br/>quá nhiều câu (loãng boosting)"]
+  CT["Custom Translator"] --> BLEU["BLEU 0–100<br/>40–60 = tốt"]
+  </div>
+
+  <h3>11.7 · Agent &amp; prompt: mẹo nhỏ (P6-05 · P6-07 · P6-08 · P6-28 · P6-31 · P6-25)</h3>
+  <div class="mermaid">
+flowchart LR
+  A["Đề hỏi"] -->|"sửa câu trả lời, giữ bản đầu"| CR["Critique prompt trong CÙNG conversation"]
+  A -->|"tóm tắt đúng yêu cầu tổ chức"| RP["Refine prompt, nêu rõ chi tiết"]
+  A -->|"tạo agent: bắt buộc"| MIN["name + model deployment + instructions<br/>tools = tuỳ chọn"]
+  A -->|"tạo agent ít công nhất"| PORT["Foundry portal"]
+  A -->|"báo cáo nhiều agent minh bạch"| REP["Nhóm theo vị trí code + attribution<br/>+ chỉ ra đồng ý / mâu thuẫn"]
+  A -->|"chỉ app trong subscription"| PE["Disabled + private endpoint<br/>Selected networks vẫn public"]
   </div>
 
   <p class="sub" style="margin-top:34px">Tài liệu học — không phải nguồn chính thức. Đối chiếu Microsoft Learn khi cần.</p>
