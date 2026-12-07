@@ -18,7 +18,7 @@ python _smoke_check.py                     # nghiệm thu: biên dịch mọi la
 - **`AGENTS.md`** — luật dự án (comment tiếng Việt, standalone, uv, SDK 2026…).
 - **`PLAN.md`** — kế hoạch chi tiết **từng file**: mục tiêu, SDK (+ tiền nhiệm), biến `.env`, các bước, điểm nhớ.
 - **`COVERAGE.md`** — bản đồ lab ↔ 5 nhóm kỹ năng thi (skills measured) + gap còn lại.
-- **`GLOSSARY.html`** — tra 130 thuật ngữ (có ô search live) · **`MINDMAP.html`** — sơ đồ quan hệ hệ sinh thái.
+- **`GLOSSARY.md`** — tra thuật ngữ (bảng theo chủ đề) · **`MINDMAP.html`** — sơ đồ quan hệ hệ sinh thái.
 - **`ENDPOINTS.md`** — bảng tra endpoint/URL/token-scope theo dịch vụ (portal, resource endpoint, scope keyless, SDK).
 - **`ERROR_CODES.md`** — bảng mã lỗi (HTTP 4xx/5xx, `error.code`, trạng thái run agent) + giải thích dễ hiểu + cách xử lý.
 - **`MSLEARN_SEARCH.md`** — cách tra Microsoft Learn khi thi: luật phòng thi, từ khóa đã thử, tên cũ → tên mới.

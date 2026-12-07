@@ -61,7 +61,7 @@ from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 #   cred = ManagedIdentityCredential()                                  # (B) MI system-assigned: KHÔNG secret
 #   cred = ManagedIdentityCredential(client_id="<client-id-cua-MI>")    #     MI user-assigned (chọn đúng MI)
 #   #   -> CHỈ chạy TRÊN Azure (VM/App Service/Function); Azure tự giữ & xoay vòng credential, không có gì để lộ.
-#   # Quy tắc: ở TRÊN Azure -> ưu tiên (B) MI; ở NGOÀI Azure -> (A) SP. Chi tiết 2 danh tính: GLOSSARY.html.
+#   # Quy tắc: ở TRÊN Azure -> ưu tiên (B) MI; ở NGOÀI Azure -> (A) SP. Chi tiết 2 danh tính: GLOSSARY.md.
 #   # └───────────────────────────────────────────────────────────────────────────┘
 #
 #   from azure.identity import ClientCertificateCredential   # SP dùng cert thay secret (an toàn hơn secret)

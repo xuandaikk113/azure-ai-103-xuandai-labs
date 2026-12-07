@@ -988,7 +988,7 @@ A finance team needs Content Understanding to reason over evidence in a complex 
 - **C. ✅🟢 Agentic mode (workflow set to agentic)**
 - D. prebuilt-read with layout disabled
 
-**Giải thích** *(tự soạn)*: Chế độ trích xuất thường chỉ **lấy** giá trị field. Chế độ **agentic** (giống *pro mode* ở bản preview; tên gọi chưa kiểm chứng) cho analyzer **lập luận nhiều bước**: tính lại, đối chiếu chéo, kiểm tra nhất quán. Các lựa chọn khác không thuộc Content Understanding hoặc làm giảm khả năng.
+**Giải thích** *(tự soạn)*: Chế độ trích xuất thường chỉ **lấy** giá trị field. Chế độ **agentic** (`config.workflow="agentic"`, API `2026-06-01-preview`; đã kiểm chứng trên Microsoft Learn; tiền thân gần giống là *pro mode* của `2025-05-01-preview`, đã retire) cho analyzer **lập luận nhiều bước**: tính lại, đối chiếu chéo, kiểm tra nhất quán. Các lựa chọn khác không thuộc Content Understanding hoặc làm giảm khả năng.
 
 **Ghi nhớ:** Cần **suy luận / kiểm tra chéo** chứ không chỉ trích field → Content Understanding **agentic mode**.
 

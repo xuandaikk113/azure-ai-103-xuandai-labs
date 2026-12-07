@@ -1,6 +1,6 @@
 # ENDPOINTS.md — Bảng tra endpoint, scope & SDK (AI-103)
 
-> Gom mọi URL/endpoint/token-scope hay nhầm vào một chỗ. Giải nghĩa thuật ngữ: `GLOSSARY.html`.
+> Gom mọi URL/endpoint/token-scope hay nhầm vào một chỗ. Giải nghĩa thuật ngữ: `GLOSSARY.md`.
 > Biến `.env`: `.env.example`. Thao tác tay trên Portal: comment cuối file `.py` (tìm `HƯỚNG DẪN PORTAL` / `HƯỚNG DẪN STORAGE`).
 
 ## 1. Hai Portal (giao diện web — KHÔNG dùng trong code)

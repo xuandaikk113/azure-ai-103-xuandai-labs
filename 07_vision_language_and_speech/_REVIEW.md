@@ -15,6 +15,7 @@
 | **CMS** | Content Management System | hệ thống quản lý nội dung web |
 | **CNV** | Custom Neural Voice | giọng đọc tuỳ chỉnh huấn luyện từ giọng thật |
 | **CSKH** | Chăm sóc khách hàng | customer service |
+| **EULA** | End User License Agreement | điều khoản sử dụng; container AI phải có `Eula=accept` |
 | **FAQ** | Frequently Asked Questions | câu hỏi thường gặp |
 | **HIPAA** | Health Insurance Portability and Accountability Act | luật Mỹ về dữ liệu y tế |
 | **ITN** | Inverse Text Normalization | đổi chữ thành số/ngày, vd 'hai mươi' → 20 |
@@ -22,10 +23,12 @@
 | **LLM** | Large Language Model | mô hình ngôn ngữ lớn |
 | **LRO** | Long-Running Operation | tác vụ chạy lâu, gọi `begin_*` rồi poll kết quả |
 | **LUIS** | Language Understanding Intelligent Service | dịch vụ cũ đã retire, thay bằng CLU |
+| **MCR** | Microsoft Container Registry | kho image Docker chính thức của Microsoft (`mcr.microsoft.com`) |
 | **ML** | Machine Learning | học máy |
 | **NER** | Named Entity Recognition | nhận diện tên người, nơi chốn, tổ chức… trong câu |
 | **NMT** | Neural Machine Translation | dịch máy bằng mạng nơ-ron |
 | **OCR** | Optical Character Recognition | đọc chữ trong ảnh/scan |
+| **ONNX** | Open Neural Network Exchange | định dạng model mở, chạy được trên nhiều nền tảng (vd Windows ML) |
 | **PHI** | Protected Health Information | thông tin sức khoẻ cần bảo vệ |
 | **PII** | Personally Identifiable Information | thông tin nhận diện cá nhân: tên, SĐT, email… |
 | **PSTN** | Public Switched Telephone Network | mạng điện thoại thường |
@@ -314,6 +317,42 @@ Dùng `OpenAI(base_url="https://<res>.openai.azure.com/openai/v1/")` (SDK OpenAI
 | `client.videos.create(model=, seconds="4", size="720x1280")` (lab dùng `create_and_poll`) | Sora `videos.create` | Đội social media cần video dọc ngắn cho Reels/TikTok từ 1 câu prompt. | `seconds` là chuỗi "4"/"8"/"12" (không phải số). Video dọc là `720x1280`. Đây là job bất đồng bộ: tạo xong phải poll trạng thái rồi `download_content`. |
 | `client.videos.remix(video_id, prompt=)` | `remix` | Đã có video ưng ý về bố cục, chỉ muốn đổi chi tiết (vd thêm mưa) mà không làm lại từ đầu. | Dựa trên id của video cũ, giữ bố cục và rẻ hơn tạo mới. Remix cũng là job bất đồng bộ, phải poll. |
 
+### 5.10 Kiến thức kiểu AI-102 cũ vẫn có thể ra: Custom Vision, container, Image Analysis 3.2
+
+> **Vì sao có mục này:** một thí sinh rớt (Reddit r/AzureCertification, 11/2026) kể đề hỏi Custom Vision (train, export, Docker), container + billing, REST API Image Analysis cũ và tag ảnh đa ngôn ngữ. Learn path AI-103 gần như không dạy các mục này. Nhưng study guide **có ghi** container (phần hạ tầng) và captions/tags/object detection (Vision cũ). Ôn ở mức **chọn đúng + nhớ tham số**; không có lab.
+
+**a) Custom Vision** (đã có thông báo retire, Microsoft hỗ trợ đầy đủ tới **25/09/2028**, nên vẫn có thể ra thi)
+
+| Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| Project type **Classification** · `classification_type="Multiclass"` | Multiclass | Ảnh lá cây: bị bệnh A, bệnh B hay khoẻ. | Mỗi ảnh nhận **đúng 1** tag. |
+| `classification_type="Multilabel"` | Multilabel | Ảnh món ăn có thể vừa "cay" vừa "chay". | Mỗi ảnh nhận **0 tới nhiều** tag. |
+| Project type **Object Detection** | Object detection | Đếm và khoanh từng sản phẩm trên kệ, tìm logo trong ảnh. | Gán nhãn phải **vẽ khung** (bounding box) quanh từng vật. Có domain riêng **Logo** và **Products on shelves**. Classification chỉ trả nhãn, **không** trả vị trí. |
+| Số ảnh tối thiểu | Giới hạn train | Đội mới thu được ít ảnh, hỏi đủ để train chưa. | Classification ≥ **5** ảnh mỗi tag; object detection ≥ **15** ảnh mỗi tag; Microsoft khuyên ≥ **50**. Giữ số ảnh giữa các tag cân bằng. Mỗi project có giới hạn số iteration (20). |
+| 2 resource: **Training** và **Prediction** | Key và endpoint riêng | Dev train model, còn app production chỉ được gọi dự đoán. | Train bằng **training key**. App gọi dự đoán bằng **prediction key** + `publish_name`. Phải **Publish** iteration sang prediction resource thì mới gọi được; train xong mà chưa publish thì app không dùng được. |
+| `train_project(training_type="Advanced", reserved_budget_in_hours=)` | Quick vs Advanced training | Ảnh khó phân biệt (vết nứt rất nhỏ), Quick training cho kết quả kém. | Quick = nhanh, mặc định. Advanced = cho thêm giờ train (tính tiền theo giờ) để model tốt hơn. |
+| Tab **Predictions** → gán nhãn → train lại → publish iteration mới | Retrain | Model dự đoán sai với ảnh thực tế từ camera mới. | Model **không tự học**. Ảnh gửi tới prediction endpoint được lưu ở tab Predictions; gán nhãn đúng rồi train ra **iteration mới**, sau đó publish (app giữ nguyên `publish_name`). **Smart Labeler** gợi ý tag giúp gán nhãn nhanh hơn. |
+| Domain **compact** → `export_iteration(project_id, iteration_id, platform=, flavor=)` | Export model | Chạy nhận diện **offline** trên điện thoại, camera hoặc thiết bị edge. | **Chỉ domain compact mới export được.** Project đang ở domain General thì phải đổi sang compact trong Settings rồi **train lại**. Platform: `TensorFlow` (Android, có TensorFlow Lite), `CoreML` (iOS), `ONNX` (Windows ML), **`DockerFile`** (flavor Linux / Windows / ARM), `OpenVino`, `VAIDK`. Export là bất đồng bộ: poll trạng thái rồi tải `download_uri`. |
+| Export `DockerFile` → `docker build` → `docker run` | Chạy bằng Docker | Nhà máy không có internet cần phát hiện sản phẩm lỗi ngay tại dây chuyền. | Gói tải về có **model TensorFlow + code web service**. Build image rồi chạy, app gửi ảnh tới container. Model đã nằm trong image nên **không cần** `Eula` / `Billing` / `ApiKey`, khác với container AI service ở phần b. |
+
+**b) Container AI service** (chạy chính service Azure AI trong Docker, ở máy của bạn)
+
+| Source | Variant | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| `docker run -p 5000:5000 mcr.microsoft.com/azure-cognitive-services/<service>/<feature> Eula=accept Billing=<ENDPOINT> ApiKey=<KEY>` | **Connected container** (mặc định) | Bệnh viện muốn phân tích văn bản trong mạng nội bộ vì dữ liệu bệnh nhân không được gửi lên cloud. | **Bắt buộc đủ 3 tham số** `Eula`, `Billing`, `ApiKey`; thiếu 1 thì container **không khởi động**. `Billing` = endpoint của resource **cùng loại** (vd Language resource cho container sentiment). Dữ liệu ở lại máy bạn; container chỉ gửi **số liệu đo đếm** (metering) để tính tiền, theo pricing tier của resource cấp `ApiKey`. Vẫn **cần kết nối internet định kỳ**; mất kết nối billing thì container ngừng phục vụ. |
+| Form xin duyệt + **commitment tier** · `DownloadLicense=True Mounts:License=` → chạy với `Mounts:License=` + `Mounts:Output=` | **Disconnected container** | Tàu biển, khu quân sự, nhà máy hoàn toàn không có internet. | Phải **nộp form xin duyệt** và được Microsoft chấp thuận, sau đó mua **commitment tier** (gói cam kết, tính theo năm; vd Language dùng tier DC0). Lần đầu chạy với `DownloadLicense=True` để tải file license (lúc này cần mạng). Sau đó chạy offline với file license; usage được ghi vào thư mục `Mounts:Output`. |
+| Service có container | Danh sách | Đề hỏi service nào chạy tại chỗ được. | Language (sentiment, key phrase, language detection, NER, summarization, CLU…), Speech (STT, custom STT, neural TTS, language identification), Translator, Document Intelligence, Vision Read (OCR), Content Safety. Azure OpenAI **không** có container. |
+| App gọi `http://localhost:5000/...` | Gọi container | App đang gọi cloud, muốn chuyển sang container. | Container dùng **cùng API** như cloud, nên app chỉ đổi endpoint. Image lấy từ **MCR** (Microsoft Container Registry). Chạy được trên Docker, AKS, Azure Container Instances, IoT Edge. |
+
+**c) Image Analysis 3.2 (REST cũ) và tag đa ngôn ngữ**
+
+| Source | Variant | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| `POST https://<res>.cognitiveservices.azure.com/vision/v3.2/analyze?visualFeatures=Tags,Objects&details=Landmarks&language=ja` | `visualFeatures` của 3.2 | Hệ thống cũ còn gọi REST 3.2. | Giá trị: `Categories`, `Tags`, `Description`, `Faces`, `ImageType`, `Color`, `Adult`, `Objects`, `Brands`; ghép bằng dấu phẩy. `details=Celebrities,Landmarks` là tham số **riêng**. Header `Ocp-Apim-Subscription-Key`; ảnh dạng URL dùng `application/json`, ảnh dạng byte dùng `application/octet-stream`. |
+| `visualFeatures=Brands` | Logo thương hiệu | Đếm số lần logo nhà tài trợ xuất hiện trong ảnh sự kiện. | Trả tên brand + toạ độ gần đúng. **Chỉ tiếng Anh.** 4.0 **không có** Brands (cần logo riêng của bạn → Custom Vision domain Logo). |
+| `visualFeatures=Adult` | Nội dung người lớn | Kiểm duyệt ảnh người dùng upload (hệ thống cũ). | Trả `isAdultContent`, `isRacyContent`, `isGoryContent` + điểm. Hệ thống mới nên dùng **Content Safety**. |
+| `language=` (3.2) · `analyze(visual_features=[TAGS], language=)` (4.0) | Tag đa ngôn ngữ | Web bán hàng ở Nhật muốn gắn tag ảnh bằng tiếng Nhật. | 3.2: mặc định `en`, có `es`, `ja`, `pt`, `zh`… 4.0: `TAGS` nhận tham số `language`, nhưng `CAPTION` / `DENSE_CAPTIONS` **chỉ tiếng Anh**. Cần caption tiếng khác thì lấy caption tiếng Anh rồi dịch bằng **Translator**. |
+
 ## 6. ⚠️ Bẫy đề thi
 
 ### 6.1 Chọn dịch vụ
@@ -349,6 +388,11 @@ Dùng `OpenAI(base_url="https://<res>.openai.azure.com/openai/v1/")` (SDK OpenAI
 - **Diarization không cho biết danh tính.** Đề muốn transcript ghi rõ "ông A nói…, bà B nói…". `ConversationTranscriber` chỉ cho nhãn ẩn danh `Guest-1`, `Guest-2`; Speaker Recognition (định danh giọng) đã retire 2025-09-30. Muốn có tên thì app tự map Guest-N sang người thật.
 - **dall-e-3 chỉ cho `n=1`; gpt-image không có `style`.** Đề yêu cầu sinh 4 ảnh trong 1 call bằng dall-e-3, hoặc dùng `style="vivid"` với gpt-image. Cả hai đều lỗi: dall-e-3 chỉ cho `n=1`, còn `style` và `response_format` chỉ có ở dall-e. Cần nhiều ảnh 1 lần thì dùng gpt-image (`n` tới 10).
 - **Tích cực + trung lập không ra `mixed`.** Đề cho một văn bản có một câu khen rất mạnh, còn lại là các câu trung lập mô tả thông số. Đáp án dễ nhầm là `mixed`. Đáp án đúng là **`positive`**, vì `mixed` chỉ xuất hiện khi văn bản có **cả câu tích cực lẫn câu tiêu cực**. Cách gộp nhãn cấp document: tích cực + trung lập → `positive`; tiêu cực + trung lập → `negative`; tích cực + tiêu cực → `mixed`; toàn câu trung lập → `neutral`.
+- **Export Custom Vision cần domain compact.** Đề cho project ở domain General và hỏi vì sao nút Export bị mờ. Đúng là đổi sang domain **compact** trong Settings rồi **train lại**; train thêm ảnh hay publish không giúp gì.
+- **Train xong chưa gọi được.** App gọi prediction endpoint bị lỗi dù đã train. Đúng là phải **Publish** iteration sang **prediction resource**, và app dùng **prediction key** + `publish_name` (không phải training key).
+- **Classification không trả vị trí.** Đề cần biết sản phẩm nằm **ở đâu** trên kệ hoặc đếm từng cái → **object detection** (≥ 15 ảnh/tag, phải vẽ khung). Chỉ cần biết ảnh thuộc loại gì → classification (≥ 5 ảnh/tag).
+- **Container vẫn cần internet.** Đề nói "dữ liệu không được rời mạng nội bộ" → connected container là đủ, vì chỉ gửi số liệu billing. Đề nói "**hoàn toàn không có internet**" → **disconnected container**, phải xin duyệt + mua commitment tier. Thiếu `Eula=accept`, `Billing` hoặc `ApiKey` thì container không chạy.
+- **Caption không phải tiếng Anh.** 4.0 `CAPTION` chỉ tiếng Anh, nên muốn caption tiếng Việt thì caption tiếng Anh rồi dịch bằng Translator. `TAGS` thì nhận `language` trực tiếp.
 
 ### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
 

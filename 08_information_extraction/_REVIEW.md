@@ -278,6 +278,18 @@ Mô tả category bằng lời; mỗi category có thể route sang một analyz
 | JSON `config.enableSegment = true` + `config.segmentPerPage = true` | `segmentPerPage=true` | Xấp biên lai scan, mỗi trang là một biên lai riêng. | Mỗi trang thành 1 segment, tương đương DI `perPage`. Phải bật `enableSegment` kèm theo thì mới có tác dụng. |
 | JSON `config.contentCategories.other = {"description": ...}` (không có `analyzerId`) | Category `"other"` | Hứng mọi tài liệu lạ không khớp category nào (thư rác, tờ rơi…). | **Luôn thêm** category này. Không có nó thì nội dung lạ bị **ép** vào một category khác và route sai analyzer. |
 
+### 5.12 CU — chế độ xử lý: standard vs pro (cũ) vs agentic
+
+> Đã kiểm tra Microsoft Learn (12/2026). **Pro mode** là tên của bản preview cũ `2025-05-01-preview`, nay **đã retire**. Bản thay thế là **agentic mode** trong `2026-06-01-preview`. Docs ghi rõ agentic **không phải bản thay thế 1-1** cho pro. Đề thi có thể dùng **một trong hai tên**, nên nhớ cả hai.
+
+| Source | Variant | Use case thực tế | Cần nhớ |
+|---|---|---|---|
+| Mặc định (GA `2025-11-01`) | **Standard** | Trích field từ hoá đơn, ảnh, audio, video với số lượng lớn. | Là mặc định, chạy **mọi loại** nội dung (document, image, audio, video). Nhanh và rẻ. Có đủ `extract` / `generate` / `classify`, có confidence + grounding (khi bật). **Không** suy luận nhiều bước. |
+| Preview cũ `2025-05-01-preview` (đã retire) | **Pro** | Kiểm hoá đơn + đơn đặt hàng **so với hợp đồng** để tìm chỗ lệch. | **Nhiều tài liệu đầu vào** + **reference data** (vd file hợp đồng, gắn lúc tạo analyzer); suy luận nhiều bước qua các tài liệu đó. **Chỉ document.** Chỉ có field `classify` / `generate`, **không** có `extract`, **không** có confidence/grounding. |
+| `config.workflow = "agentic"` (`2026-06-01-preview`; lưu thành `"agentic.2026-06-01-preview"`) | **Agentic** | Sao kê phức tạp: tính lại tổng và đối chiếu với từng dòng chi tiết (P4-20). | Suy luận nhiều bước, **tính toán**, **kiểm tra điều kiện**, đọc bảng/hình. **Chỉ document**, **1 file mỗi request**, **không** có field `extract`, không cải thiện bằng mẫu đã gán nhãn. Tốn token và chậm hơn standard (docs khuyên ~400.000 TPM cho mỗi job). Trích field đơn giản thì vẫn dùng standard. |
+
+**Nhớ nhanh:** Standard = **trích**. Pro (cũ) = **suy luận qua NHIỀU tài liệu + dữ liệu tham chiếu**. Agentic (mới) = **suy luận sâu trong 1 tài liệu** (tính lại, kiểm tra). Cả pro và agentic đều chỉ cho document và không có field `extract`.
+
 ## 6. ⚠️ Bẫy đề thi
 
 ### 6.1 Chọn dịch vụ
@@ -308,12 +320,13 @@ Mô tả category bằng lời; mỗi category có thể route sang một analyz
 - **DI không xử lý audio/video.** Đề cho file ghi âm cuộc gọi hoặc video và đưa DI vào đáp án. DI chỉ xử lý **tài liệu** (PDF, ảnh, Office); audio/video phải dùng **CU**.
 - **CU prebuilt dùng LLM cần model deployment.** Đề báo `prebuilt-documentSearch` hay `prebuilt-invoice` của CU bị lỗi trên resource mới. Lý do thường là chưa map model → deployment (xem `get_defaults().model_deployments`). `prebuilt-read` / `prebuilt-layout` của CU thì không cần LLM nên vẫn chạy.
 - **Kết quả analyze không lưu mãi.** Kết quả DI lưu trên service **24 giờ**. Với dữ liệu nhạy cảm, đáp án đúng là chủ động xoá sớm bằng `delete_analyze_result` thay vì chờ hết hạn.
+- **Standard vs pro vs agentic.** Đề cần "đối chiếu hoá đơn với **hợp đồng / dữ liệu tham chiếu**, nhiều tài liệu" → **pro mode**. Đề cần "tính lại tổng, kiểm tra điều kiện trong **một** tài liệu" → **agentic mode** (`config.workflow="agentic"`). Chỉ trích field, hoặc là audio/video/ảnh → **standard**. Bẫy: pro và agentic **không** có field `extract` và chỉ nhận document.
 
 ### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
 
 **Đợt 02:**
 
-- **P4-20 — Content Understanding phải tính lại tổng và đối chiếu với từng dòng.** Đúng là **agentic mode** (giống *pro mode* ở bản preview — tên gọi chưa kiểm chứng): lập luận nhiều bước, kiểm tra chéo, không chỉ trích field.
+- **P4-20 — Content Understanding phải tính lại tổng và đối chiếu với từng dòng.** Đúng là **agentic mode** (`config.workflow="agentic"`, API `2026-06-01-preview`): lập luận nhiều bước, tính lại, kiểm tra chéo, không chỉ trích field. Đã kiểm chứng trên Microsoft Learn. Tên cũ gần giống là **pro mode** (`2025-05-01-preview`, đã retire, mạnh ở **nhiều tài liệu + reference data**), xem 5.12.
 
 ## 7. Tình huống → chọn gì
 
