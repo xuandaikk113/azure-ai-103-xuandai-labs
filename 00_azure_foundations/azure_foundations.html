@@ -60,21 +60,48 @@
 flowchart TD
   T["Microsoft Entra ID<br/>(tenant / danh tính)"] --> S["Subscription<br/>(đơn vị tính tiền)"]
   S --> RG["Resource Group<br/>(nhóm tài nguyên theo vòng đời)"]
-  RG --> F["Foundry resource + project"]
+  RG --> FR["Foundry resource<br/>(Microsoft.CognitiveServices/accounts, kind AIServices)"]
+  FR --> DEP["Model deployments<br/>(gpt-4.1, embedding, Llama…)"]
+  FR --> P1["Foundry project A"]
+  FR --> P2["Foundry project B"]
+  P1 --> AG["Agents, conversations,<br/>files, vector stores, evaluations"]
   RG --> AOAI["Azure OpenAI resource riêng<br/>(kiểu cũ, nên nâng cấp lên Foundry)"]
   RG --> SEARCH["Azure AI Search"]
   RG --> ST["Storage account (blob)"]
   RG --> KV["Key Vault"]
-  F -. connection .-> SEARCH
-  F -. connection .-> ST
-  F -. connection .-> KV
+  P1 -. connection .-> SEARCH
+  P1 -. connection .-> ST
+  FR -. "connection dùng chung<br/>cho mọi project" .-> KV
   </div>
   <ul>
     <li><strong>Tenant (Entra ID):</strong> nơi quản lý danh tính (user, group, app/service principal, managed identity).</li>
     <li><strong>Subscription:</strong> ranh giới tính tiền &amp; quota.</li>
     <li><strong>Resource Group:</strong> gom tài nguyên cùng vòng đời (xoá RG = xoá hết bên trong).</li>
-    <li><strong>Foundry project:</strong> trung tâm của app/agent; kết nối (connection) tới Search/Storage/Key Vault.</li>
   </ul>
+
+  <div class="card">
+    <h3>Foundry resource vs Foundry project — đừng gộp làm một</h3>
+    <table>
+      <tr><th></th><th>Foundry resource (cha)</th><th>Foundry project (con)</th></tr>
+      <tr><td><strong>Là gì</strong></td>
+          <td>Tài nguyên Azure thật, nằm trong RG. Tính tiền, quota, mạng đều gắn ở đây.</td>
+          <td>Resource con bên trong resource (<code>accounts/&lt;res&gt;/projects/&lt;proj&gt;</code>). Một resource có nhiều project.</td></tr>
+      <tr><td><strong>Chứa gì</strong></td>
+          <td>Model deployments, API key, networking (private endpoint, firewall), các dịch vụ AI (Speech, Vision, Language, Content Safety).</td>
+          <td>Agents, conversations, files, vector stores, evaluations. Mỗi project có managed identity riêng.</td></tr>
+      <tr><td><strong>Endpoint</strong></td>
+          <td><code>https://&lt;res&gt;.openai.azure.com/openai/v1/</code> (gọi model qua OpenAI SDK), <code>https://&lt;res&gt;.cognitiveservices.azure.com/</code> (Speech/Vision/Language…)</td>
+          <td><code>https://&lt;res&gt;.services.ai.azure.com/api/projects/&lt;proj&gt;</code> (dùng với <code>AIProjectClient</code>)</td></tr>
+      <tr><td><strong>Connection</strong></td>
+          <td>Tạo ở đây → mọi project dùng chung.</td>
+          <td>Tạo ở đây → chỉ project đó thấy.</td></tr>
+      <tr><td><strong>RBAC hay gán</strong></td>
+          <td>Quản trị resource, deploy model (vd <em>Foundry Account Owner</em>).</td>
+          <td>Dev build agent / gọi model (vd <em>Foundry User</em>) — gán ở scope project là đủ, ít quyền nhất.</td></tr>
+    </table>
+    <p class="warn">Bẫy thi: “deploy model ở đâu?” → <strong>resource</strong>. “Tạo agent ở đâu / endpoint của <code>AIProjectClient</code>?” → <strong>project</strong>.
+    Hub + project kiểu cũ (Azure ML workspace) là mô hình <em>classic</em>; mô hình mới không cần hub.</p>
+  </div>
 
   <!-- ============================================================ -->
   <h2>2 · Định danh &amp; xác thực (keyless)</h2>
@@ -145,8 +172,17 @@ flowchart TD
       <tr><td>Foundry Owner <em>(cũ: Azure AI Owner)</em></td><td>làm được tất cả các việc trên</td></tr>
       <tr><td>Cognitive Services Usages Reader</td><td>xem quota (gán ở subscription)</td></tr>
       <tr><td>Search Index Data Reader / Contributor</td><td>query / ghi dữ liệu index (RAG)</td></tr>
-      <tr><td>Storage Blob Data Contributor</td><td>đọc/ghi blob (ingest dữ liệu, output)</td></tr>
+      <tr><td>Search Service Contributor</td><td>quản lý service Search: tạo/sửa index, indexer, skillset (không query dữ liệu)</td></tr>
+      <tr><td>Storage Blob Data Reader / Contributor</td><td>đọc / đọc+ghi blob (ingest dữ liệu, output)</td></tr>
+      <tr><td>Key Vault Secrets User</td><td>app <strong>đọc</strong> secret</td></tr>
+      <tr><td>Key Vault Secrets Officer</td><td>quản lý secret (tạo/sửa/xoá). MI của Foundry cần role này khi dùng Key Vault của bạn cho connection</td></tr>
+      <tr><td>Log Analytics Reader</td><td>đọc log/trace. Xem trace agent = gán role này trên Application Insights gắn với project</td></tr>
+      <tr><td>Cost Management Reader</td><td>xem chi phí (gán ở subscription)</td></tr>
     </table>
+    <p class="warn"><strong>Bẫy thi — quản lý resource vs đọc dữ liệu:</strong> <em>Storage Account Contributor</em>, <em>Key Vault Contributor</em>,
+    <em>Search Service Contributor</em>, <em>Contributor</em>, <em>Owner</em> chỉ <strong>quản lý resource</strong> (control plane),
+    <strong>không</strong> cho đọc blob/secret/dữ liệu index. Muốn đọc dữ liệu phải dùng role có chữ <strong>Data</strong>
+    (vd <em>Storage Blob Data Reader</em>, <em>Search Index Data Reader</em>) hoặc <em>Key Vault Secrets …</em>.</p>
     <p class="warn"><strong>Bẫy thi:</strong> <em>Azure AI Developer</em> không dùng cho Foundry project (chỉ cho Azure ML workspace / hub đời cũ).
     Với Foundry cũng tránh các role <em>Cognitive Services …</em>, trừ <em>Cognitive Services Usages Reader</em>.</p>
     <p class="warn">Nguyên tắc <strong>least privilege</strong>: cấp role hẹp nhất đủ dùng, scope nhỏ nhất đủ dùng.</p>
