@@ -169,20 +169,27 @@ flowchart TD
       <tr><td>Foundry Agent Consumer</td><td>chỉ gọi agent endpoint (hẹp nhất)</td></tr>
       <tr><td>Foundry Project Manager <em>(cũ: Azure AI Project Manager)</em></td><td>như Foundry User, thêm publish agent và gán Foundry User</td></tr>
       <tr><td>Foundry Account Owner <em>(cũ: Azure AI Account Owner)</em></td><td>tạo project và deployment; không gọi model/agent</td></tr>
-      <tr><td>Foundry Owner <em>(cũ: Azure AI Owner)</em></td><td>làm được tất cả các việc trên</td></tr>
+      <tr><td>Foundry Owner <em>(cũ: Azure AI Owner)</em></td><td>làm được tất cả các việc trên (cả quản lý lẫn gọi model/agent)</td></tr>
+      <tr><td>Owner <em>(chung của Azure)</em></td><td>quản lý mọi resource <strong>và</strong> gán role cho người khác. <strong>Không</strong> gọi được model/agent, không đọc dữ liệu</td></tr>
+      <tr><td>Contributor <em>(chung của Azure)</em></td><td>như Owner nhưng <strong>không</strong> gán role được. Cũng không gọi model/đọc dữ liệu</td></tr>
+      <tr><td>Reader <em>(chung của Azure)</em></td><td>chỉ xem cấu hình resource. Không sửa, không đọc dữ liệu</td></tr>
       <tr><td>Cognitive Services Usages Reader</td><td>xem quota (gán ở subscription)</td></tr>
-      <tr><td>Search Index Data Reader / Contributor</td><td>query / ghi dữ liệu index (RAG)</td></tr>
-      <tr><td>Search Service Contributor</td><td>quản lý service Search: tạo/sửa index, indexer, skillset (không query dữ liệu)</td></tr>
-      <tr><td>Storage Blob Data Reader / Contributor</td><td>đọc / đọc+ghi blob (ingest dữ liệu, output)</td></tr>
+      <tr><td>Search Index Data Reader</td><td><strong>chỉ query</strong> index (app/agent RAG tìm kiếm). Least privilege cho app chỉ đọc</td></tr>
+      <tr><td>Search Index Data Contributor</td><td>query <strong>và</strong> upload/sửa/xoá document trong index (pipeline ingest dữ liệu)</td></tr>
+      <tr><td>Search Service Contributor</td><td>quản lý <strong>cấu trúc</strong> (control plane): xem/tạo/sửa/xoá <em>định nghĩa</em> index (schema), indexer, skillset.
+          <strong>Không</strong> đọc/ghi <em>document</em> bên trong index</td></tr>
+      <tr><td>Storage Blob Data Reader</td><td><strong>chỉ đọc</strong> blob (vd indexer/agent đọc tài liệu nguồn)</td></tr>
+      <tr><td>Storage Blob Data Contributor</td><td>đọc <strong>và</strong> ghi/xoá blob (upload dữ liệu, ghi output)</td></tr>
       <tr><td>Key Vault Secrets User</td><td>app <strong>đọc</strong> secret</td></tr>
       <tr><td>Key Vault Secrets Officer</td><td>quản lý secret (tạo/sửa/xoá). MI của Foundry cần role này khi dùng Key Vault của bạn cho connection</td></tr>
       <tr><td>Log Analytics Reader</td><td>đọc log/trace. Xem trace agent = gán role này trên Application Insights gắn với project</td></tr>
       <tr><td>Cost Management Reader</td><td>xem chi phí (gán ở subscription)</td></tr>
     </table>
     <p class="warn"><strong>Bẫy thi — quản lý resource vs đọc dữ liệu:</strong> <em>Storage Account Contributor</em>, <em>Key Vault Contributor</em>,
-    <em>Search Service Contributor</em>, <em>Contributor</em>, <em>Owner</em> chỉ <strong>quản lý resource</strong> (control plane),
+    <em>Search Service Contributor</em>, và <em>Contributor</em> / <em>Owner</em> <strong>chung của Azure</strong> (không có chữ Foundry) chỉ <strong>quản lý resource</strong> (control plane),
     <strong>không</strong> cho đọc blob/secret/dữ liệu index. Muốn đọc dữ liệu phải dùng role có chữ <strong>Data</strong>
-    (vd <em>Storage Blob Data Reader</em>, <em>Search Index Data Reader</em>) hoặc <em>Key Vault Secrets …</em>.</p>
+    (vd <em>Storage Blob Data Reader</em>, <em>Search Index Data Reader</em>) hoặc <em>Key Vault Secrets …</em>.
+    Riêng <em>Foundry Owner</em> là role <strong>riêng của Foundry</strong>, có cả quyền quản lý lẫn quyền gọi model/agent, nên không giống <em>Owner</em> chung.</p>
     <p class="warn"><strong>Bẫy thi:</strong> <em>Azure AI Developer</em> không dùng cho Foundry project (chỉ cho Azure ML workspace / hub đời cũ).
     Với Foundry cũng tránh các role <em>Cognitive Services …</em>, trừ <em>Cognitive Services Usages Reader</em>.</p>
     <p class="warn">Nguyên tắc <strong>least privilege</strong>: cấp role hẹp nhất đủ dùng, scope nhỏ nhất đủ dùng.</p>
