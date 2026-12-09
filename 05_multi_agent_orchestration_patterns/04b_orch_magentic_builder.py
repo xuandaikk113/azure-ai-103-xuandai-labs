@@ -7,8 +7,7 @@ Biến .env    : FOUNDRY_PROJECT_ENDPOINT, FOUNDRY_MODEL
 SDK tiền nhiệm: AutoGen + Semantic Kernel -> Agent Framework.
 Chạy         : uv run 05_multi_agent_orchestration_patterns/04b_orch_magentic_builder.py
 Trọng tâm    : DÙNG ĐÚNG MagenticBuilder — manager_agent lập kế hoạch và điều phối
-               các participants qua nhiều vòng trao đổi, thay vì tự gọi cứng hoặc
-               chỉ gọi tool một cấp.
+               các participants qua nhiều vòng trao đổi.
 ====================================================================
 """
 

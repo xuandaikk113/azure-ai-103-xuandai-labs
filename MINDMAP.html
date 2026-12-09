@@ -10,331 +10,247 @@
   :root{--bg:#0f1115;--card:#171a21;--fg:#e6e8eb;--muted:#9aa4b2;--accent:#4aa3ff;--line:#2a2f3a;--code:#0b0d11;}
   @media (prefers-color-scheme:light){:root{--bg:#f6f7f9;--card:#fff;--fg:#1b1f27;--muted:#5a6472;--accent:#0a66c2;--line:#e2e6ec;--code:#f0f2f5;}}
   *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
   body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,Segoe UI,Roboto,sans-serif;}
   .wrap{max-width:90vw;margin:0 auto;padding:28px 20px 80px;}
   h1{font-size:1.7rem;margin:0 0 4px;}
   .sub{color:var(--muted);margin:0 0 10px;}
-  h2{font-size:1.2rem;margin:34px 0 8px;color:var(--accent);border-top:1px solid var(--line);padding-top:14px;}
+  nav.toc{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0;margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px;}
+  nav.toc a{font-size:.85rem;text-decoration:none;border:1px solid var(--line);border-radius:14px;padding:2px 10px;background:var(--card);}
+  h2{font-size:1.3rem;margin:40px 0 6px;color:var(--accent);border-top:1px solid var(--line);padding-top:16px;scroll-margin-top:56px;}
+  h3{font-size:1.02rem;margin:22px 0 4px;}
   p.note{color:var(--muted);margin:0 0 8px;font-size:.92rem;}
   .mermaid{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin:12px 0;height:72vh;position:relative;}
+  .mermaid.short{height:48vh;}
   .mermaid svg{width:100%;height:100%;max-width:none;display:block;}
   .hint{color:var(--muted);font-size:.85rem;margin:2px 0 0;}
   code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.88em;}
   pre{background:var(--code);padding:10px 14px;border-radius:8px;overflow:auto;font-size:.85rem;margin:6px 0;}
   pre code{background:none;padding:0;}
-  h3{font-size:1.02rem;margin:22px 0 4px;}
   a{color:var(--accent);}
+  table.kb{border-collapse:collapse;margin:10px 0;background:var(--card);font-size:.92rem;}
+  table.kb th,table.kb td{border:1px solid var(--line);padding:6px 12px;text-align:left;vertical-align:top;}
+  table.kb th{color:var(--accent);}
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <h1>Mindmap · Hệ sinh thái AI-103</h1>
-  <p class="sub">Quan hệ giữa các thuật ngữ quan trọng trong Microsoft Foundry / Azure AI.
-  Giải thích từng thuật ngữ: xem <code>GLOSSARY.md</code>. Map vào kỹ năng thi: <code>COVERAGE.md</code>.</p>
+  <p class="sub">Bản đồ kiến thức xếp <b>theo chương 00 → 09</b>, khớp với thư mục lab và <code>_REVIEW.md</code> của từng chương.
+  Mỗi chương đi từ tổng quát đến chi tiết: <b>Thống kê</b> (bảng thành phần) → <b>Tổng quan</b> (sơ đồ quan hệ) → <b>Chi tiết</b> (phóng to khối cần hiểu sâu). Bẫy thi + "đề nói gì → chọn gì": xem <code>_REVIEW.md</code> và <code>REVIEW_QUESTIONS.md</code>. Thuật ngữ: <code>GLOSSARY.md</code> · Câu practice: <code>review_questions/REVIEW_QUESTIONS.md</code> · Kỹ năng thi: <code>COVERAGE.md</code>.</p>
   <p class="hint">💡 Mỗi sơ đồ: <b>Ctrl + lăn chuột</b> để phóng to/thu nhỏ (hoặc nút +/− góc dưới), <b>kéo</b> để di chuyển. Lăn chuột trần vẫn cuộn trang bình thường.</p>
 
-  <!-- 1. Tổng quan phân cấp -->
-  <h2>1 · Bản đồ tổng quan (mindmap)</h2>
-  <p class="note">Microsoft Foundry là trung tâm; các nhánh là nhóm năng lực chính của AI-103.</p>
+  <nav class="toc">
+    <a href="#overview">Toàn cảnh</a>
+    <a href="#ch00">00 Nền tảng Azure</a>
+    <a href="#ch01">01 Foundry setup</a>
+    <a href="#ch02">02 GenAI chat</a>
+    <a href="#ch03">03 Agent</a>
+    <a href="#ch04">04 Hội thoại &amp; memory</a>
+    <a href="#ch05">05 Multi-agent</a>
+    <a href="#ch06">06 RAG &amp; Search</a>
+    <a href="#ch07">07 Vision · Language · Speech</a>
+    <a href="#ch08">08 Trích xuất</a>
+    <a href="#ch09">09 Observability</a>
+  </nav>
+
+  <!-- ===================== TOÀN CẢNH ===================== -->
+  <h2 id="overview">Toàn cảnh</h2>
+
+  <h3>Bản đồ tổng quan: mỗi nhánh = 1 chương</h3>
+  <p class="note">Microsoft Foundry là trung tâm. Số trên nhánh = số chương (thư mục lab).</p>
   <div class="mermaid">
 mindmap
   root((Microsoft Foundry))
-    Platform
-      Project
-      Deployment
-      Playground
-      Connections
-      RBAC / Entra ID
-    Generative AI
-      LLM / SLM
-      Multimodal
-      Embedding
-      Prompt engineering
-      Responses API
-    Agents
-      Prompt agent
-      Tools
-      Conversation / Run
-      Agent Framework
-      Multi-agent
-    RAG
-      Azure AI Search
-      Hybrid / Semantic
-      Foundry IQ
-      Agentic retrieval
-    Vision
-      Image Analysis
-      Image generation
-      Video generation
-    Language and Speech
-      NER / PII / Sentiment
-      CLU
-      Translator
-      STT / TTS / SSML
-      Voice Live
-    Information Extraction
-      Document Intelligence
-      Content Understanding
-    Responsible AI
+    00 Nền tảng
+      Entra ID / RBAC
+        :::leaf
+      Token và OAuth
+        :::leaf
+      Private endpoint
+        :::leaf
+      CMK
+        :::leaf
+    01 Deployment và safety
+      Loại deployment / PTU
+        :::leaf
+      Model router
+        :::leaf
+      APIM gateway
+        :::leaf
       Content Safety
-      Guardrails
-      Evaluators
-    Observability
+        :::leaf
+    02 GenAI chat
+      OpenAI SDK /v1
+        :::leaf
+      Chat vs Responses
+        :::leaf
+      Structured output
+        :::leaf
+      Image generation
+        :::leaf
+      Video generation
+        :::leaf
+    03 Agent
+      Prompt agent
+        :::leaf
+      Tools
+        :::leaf
+      Guardrail / HITL
+        :::leaf
+    04 Hội thoại
+      Conversation state
+        :::leaf
+      Foundry Memory
+        :::leaf
+    05 Multi-agent
+      Sequential / Concurrent
+        :::leaf
+      Handoff / Group chat
+        :::leaf
+      Magentic / Workflow
+        :::leaf
+    06 RAG
+      AI Search
+        :::leaf
+      Indexer + skillset
+        :::leaf
+      Foundry IQ
+        :::leaf
+    07 Vision Language Speech
+      Image Analysis
+        :::leaf
+      Custom Vision
+        :::leaf
+      Language / CLU / Translator
+        :::leaf
+      Speech / Voice Live
+        :::leaf
+    08 Trích xuất
+      Document Intelligence
+        :::leaf
+      Content Understanding
+        :::leaf
+    09 Observability
       Tracing
-      Application Insights
-      Monitoring
+        :::leaf
+      Evaluation
+        :::leaf
+      Monitoring / KQL
+        :::leaf
   </div>
 
-  <!-- 2. Tên/SDK cũ -> mới -->
-  <h2>2 · Đổi tên & hợp nhất (cũ → mới) — hay ra thi</h2>
-  <p class="note">Nhớ các chuyển đổi này để không dùng nhầm SDK/tên lỗi thời.</p>
+  <h3>Đổi tên &amp; hợp nhất (cũ → mới)</h3>
+  <p class="note">Có thể gặp tên cũ trong đề thi</p>
+  <table class="kb">
+    <tr><th>Tên cũ</th><th>Tên mới</th><th>Chương</th></tr>
+    <tr><td>Azure AI Foundry</td><td><b>Microsoft Foundry</b></td><td>01</td></tr>
+    <tr><td>Content Moderator</td><td><b>Content Safety</b></td><td>01</td></tr>
+    <tr><td><code>azure-ai-inference</code> (retire 2026-08-26)<br><code>AzureOpenAI(api_version=...)</code></td><td><b>OpenAI SDK</b> trỏ endpoint <code>/openai/v1/</code></td><td>02</td></tr>
+    <tr><td><code>azure-ai-agents</code> (gói riêng)</td><td><b><code>azure-ai-projects</code> 2.x</b></td><td>03</td></tr>
+    <tr><td>Semantic Kernel · AutoGen</td><td><b>Microsoft Agent Framework</b></td><td>03 · 05</td></tr>
+    <tr><td>Azure Cognitive Search</td><td><b>Azure AI Search</b></td><td>06</td></tr>
+    <tr><td>Azure OpenAI On Your Data</td><td><b>Foundry IQ</b></td><td>06</td></tr>
+    <tr><td>LUIS</td><td><b>CLU</b> (Conversational Language Understanding)</td><td>07</td></tr>
+    <tr><td>Form Recognizer</td><td><b>Document Intelligence</b></td><td>08</td></tr>
+    <tr><td>DI General Document model (<code>prebuilt-document</code>)</td><td><b>DI Layout</b> (<code>prebuilt-layout</code> + keyValuePairs)</td><td>08</td></tr>
+  </table>
+
+  <!-- ===================== 00 ===================== -->
+  <h2 id="ch00">00 · Nền tảng Azure: danh tính, quyền, mạng, mã hoá</h2>
+  <p class="note">Mọi resource AI đều nằm trong cây quản trị Azure, được truy cập bằng danh tính Entra ID + RBAC, đi qua mạng (public / private) và có thể mã hoá bằng khoá của bạn. Chi tiết: <code>00_azure_foundations/_REVIEW.md</code>.</p>
+
+  <h3>00.1 · Thống kê: chương này có những gì</h3>
+  <table class="kb">
+    <tr><th>Nhóm</th><th>Thành phần</th><th>Là gì / làm gì</th></tr>
+    <tr><td rowspan="2">Cây quản trị</td><td><b>Tenant</b> (Entra ID)</td><td>Ranh giới danh tính của tổ chức: user, group, app, managed identity.</td></tr>
+    <tr><td>Management group → <b>Subscription</b> → <b>Resource group</b> → <b>Resource</b></td><td>4 cấp scope. Quyền và Azure Policy gán ở cấp trên thì cấp dưới kế thừa.</td></tr>
+    <tr><td rowspan="3">Danh tính</td><td><b>Managed identity</b> (system / user-assigned)</td><td>Danh tính Azure cấp cho resource, không cần secret. User-assigned dùng lại cho nhiều resource.</td></tr>
+    <tr><td><b>Service principal</b> + secret / certificate</td><td>Danh tính của app chạy ngoài Azure. GitHub Actions dùng <b>federated credential (OIDC)</b>, không cần secret.</td></tr>
+    <tr><td><code>DefaultAzureCredential</code></td><td>Tự thử lần lượt: Environment → Workload Identity → Managed Identity → … → Azure CLI.</td></tr>
+    <tr><td rowspan="2">RBAC (Role-Based Access Control)</td><td><b>Role assignment</b> = ai + role + scope</td><td>Gán quyền. Role <b>control plane</b> (Owner, Contributor) quản lý resource; role <b>data plane</b> (Foundry User, … Data Reader) dùng dữ liệu.</td></tr>
+    <tr><td>Role Foundry</td><td><b>Foundry Account Owner</b>: tạo deployment, không gọi model. <b>Foundry User</b>: gọi model, dùng agent. <b>Foundry Project Manager</b>: quản lý project. <b>Foundry Owner</b>: deploy model, không xem billing.</td></tr>
+    <tr><td rowspan="3">Mạng</td><td><b>Public network access</b></td><td>Enabled · Selected networks (vẫn là endpoint public, chỉ lọc IP/VNet) · <b>Disabled</b>.</td></tr>
+    <tr><td><b>Private endpoint</b> + <b>Private DNS zone</b></td><td>Cho resource 1 IP riêng trong VNet; DNS trỏ tên resource về IP riêng đó.</td></tr>
+    <tr><td><b>Conditional Access</b></td><td>Chính sách Entra xét thiết bị, vị trí, rủi ro <b>trước khi cấp token</b>.</td></tr>
+    <tr><td rowspan="3">Quản trị &amp; chi phí</td><td><b>Azure Policy</b></td><td>Ép quy tắc lên resource (vd bắt buộc CMK, cấm public).</td></tr>
+    <tr><td><b>Cost allocation tags</b> · Budget</td><td>Tag chia chi phí theo project / phòng ban. Budget chỉ <b>cảnh báo</b>, không chặn.</td></tr>
+    <tr><td><b>Key Vault</b> · <b>CMK</b> (Customer-Managed Key)</td><td>Khoá do bạn giữ để mã hoá dữ liệu lưu trữ của resource.</td></tr>
+    <tr><td rowspan="3">SDK</td><td><code>azure-identity</code></td><td>Lấy token Entra (keyless).</td></tr>
+    <tr><td><code>azure-mgmt-authorization</code> → <code>AuthorizationManagementClient</code></td><td>Gán role bằng code (<code>RoleAssignmentCreateParameters</code>).</td></tr>
+    <tr><td><code>azure-mgmt-storage</code> → <code>StorageManagementClient</code></td><td>Tạo storage account / container bằng code (lab provisioning).</td></tr>
+  </table>
+
+  <h3>00.2 · Tổng quan: cây quản trị, danh tính, quyền, mạng</h3>
+  <p class="note">Nét liền = chứa / gọi. Nét đứt = cấp quyền / kiểm tra / giới hạn.</p>
   <div class="mermaid">
 flowchart LR
-  FR["Form Recognizer"] --> DI["Document Intelligence"]
-  CS["Azure Cognitive Search"] --> AIS["Azure AI Search"]
-  CM["Content Moderator"] --> CSAFE["Content Safety"]
-  LUIS["LUIS"] --> CLU["CLU"]
-  INF["azure-ai-inference<br/>(retire 2026-08-26)"] --> V1["OpenAI SDK /v1"]
-  AOAI["AzureOpenAI(api_version)"] --> V1
-  AGT["azure-ai-agents"] --> PROJ["azure-ai-projects 2.x"]
-  SK["Semantic Kernel"] --> AF["Microsoft Agent Framework"]
-  AUTOGEN["AutoGen"] --> AF
-  AAIF["Azure AI Foundry"] --> MF["Microsoft Foundry"]
-  </div>
-
-  <!-- 3. Auth & deploy -->
-  <h2>3 · Xác thực & Deploy model</h2>
-  <div class="mermaid">
-flowchart LR
-  ENTRA["Entra ID"] --> DAC["DefaultAzureCredential<br/>(keyless)"]
-  DAC --> TOK["token scope<br/>ai.azure.com/.default"]
-  TOK --> V1["OpenAI /v1 client"]
-  KEY["API key"] -. cách cũ .-> V1
-  V1 --> DEP["Deployment<br/>(Standard/Global/PTU)"]
-  DEP --> MODEL["Model (gpt-4o...)"]
-  RBAC["RBAC role"] -. cấp quyền .-> DAC
-  </div>
-
-  <!-- 4. Agent + tools + orchestration -->
-  <h2>4 · Agent · Tools · Multi-agent</h2>
-  <div class="mermaid">
-flowchart TD
-  AGENT["Prompt agent<br/>model + instructions"] --> TOOLS["Tools"]
-  TOOLS --> FUNC["Function"]
-  TOOLS --> CI["Code Interpreter"]
-  TOOLS --> FS["File Search → Vector store"]
-  TOOLS --> MCP["MCP"]
-  TOOLS --> OAPI["OpenAPI"]
-  TOOLS --> AZF["Azure Functions"]
-  TOOLS --> BING["Bing grounding"]
-  TOOLS --> WEBIQ["Web IQ"]
-  TOOLS --> WORKIQ["Work IQ"]
-  TOOLS --> FABRICIQ["Fabric IQ"]
-  TOOLS --> SEARCH["Azure AI Search / Foundry IQ"]
-  AGENT --> CONV["Conversation / Run"]
-  AGENT --> ORCH["Multi-agent"]
-  ORCH --> SEQ["Sequential"]
-  ORCH --> CONC["Concurrent"]
-  ORCH --> HAND["Handoff"]
-  ORCH --> SUP["Supervisor (as_tool)"]
-  ORCH --> REF["Reflection / Group chat"]
-  ORCH --> MAG["Magentic<br/>(manager + task ledger)"]
-  ORCH --> WF["WorkflowBuilder<br/>(graph tuỳ biến)"]
-  </div>
-
-  <!-- 5. RAG & grounding -->
-  <h2>5 · RAG & Grounding</h2>
-  <div class="mermaid">
-flowchart LR
-  DOC["Tài liệu / Blob"] --> IDXR["Indexer + Skillset<br/>(OCR, chunk, embed)"]
-  IDXR --> INDEX["Index (vector)"]
-  INDEX --> HYB["Hybrid + Semantic ranker"]
-  INDEX --> ANL["Analyzer: tách từ cho full-text (đặt lúc tạo field)<br/>• standard.lucene: mặc định<br/>• standardasciifolding.lucene: bỏ dấu → tìm không dấu<br/>• keyword: giữ nguyên cả chuỗi (mã SP)<br/>• simple / whitespace / stop / pattern<br/>• ngôn ngữ: vi.microsoft, en.lucene… (stemming)<br/>• custom: tokenizer + filter (asciifolding, lowercase…)"]
-  INDEX --> NRM["Normalizer: chuẩn hoá filter / sort / facet<br/>• standard: lowercase + asciifolding<br/>• lowercase → samsung khớp Samsung<br/>• uppercase / asciifolding / elision (l'avion → avion)<br/>• custom: tự ghép token filter"]
-  INDEX --> KB["Foundry IQ<br/>Knowledge base"]
-  KB --> AR["Agentic retrieval"]
-  HYB --> AGENT["Agent / App"]
-  AR --> AGENT
-  AGENT --> ANS["Trả lời + citation"]
-  </div>
-
-  <!-- 6. Information extraction -->
-  <h2>6 · Trích xuất thông tin</h2>
-  <p class="note">6 sơ đồ: <b>6a</b> chọn DI hay CU · <b>6b / 6b'</b> Document Intelligence (DI) · <b>6c / 6c'</b> Content Understanding (CU) · <b>6d</b> so sánh Copy DI vs CU. Chi tiết đầy đủ: <code>08_information_extraction/_REVIEW.md</code>.</p>
-
-  <p class="note"><b>6a · Chọn dịch vụ nào?</b> Mẹo nhìn tham số: <code>model_id</code> = DI, <code>analyzer_id</code> = CU. Tất cả DI/CU đều <b>long-running</b> (poller → <code>.result()</code>).</p>
-  <div class="mermaid">
-flowchart LR
-  Q{"Input là gì?"} -->|"audio / video"| CUAV["CU<br/>prebuilt-audioSearch / videoSearch<br/>prebuilt-callCenter"]
-  Q -->|"ảnh lẻ, cần kết quả NGAY (đồng bộ)"| VREAD["Vision Image Analysis<br/>feature READ"]
-  Q -->|"tài liệu PDF / ảnh / Office"| Q2{"Cần gì?"}
-  Q2 -->|"chỉ lấy chữ, rẻ nhất,<br/>searchable PDF"| DIREAD["DI prebuilt-read"]
-  Q2 -->|"bảng, checkbox, heading,<br/>markdown cho RAG"| DILAY["DI prebuilt-layout<br/>+ MARKDOWN"]
-  Q2 -->|"field chuẩn (hoá đơn, ID...)<br/>ổn định, không cần LLM"| DIPRE["DI prebuilt<br/>invoice / receipt / idDocument"]
-  Q2 -->|"form riêng, có ≥5 mẫu để train"| DICUS["DI custom model<br/>template / neural"]
-  Q2 -->|"field mô tả bằng lời,<br/>generate / classify, không train"| CUCUS["CU custom analyzer<br/>fieldSchema"]
-  Q2 -->|"tính lại tổng, đối chiếu chéo<br/>nhiều bước"| CUAG["CU agentic mode<br/>(practice P4-20)"]
-  Q2 -->|"tự động trong pipeline index"| SKILL["AI Search indexer + skillset<br/>Document Layout skill / OCR skill"]
-  </div>
-
-  <p class="note"><b>6b · Document Intelligence — analyze</b> (cũ: Form Recognizer, SDK <code>azure-ai-formrecognizer</code> → <code>azure-ai-documentintelligence</code>). Chỉ xử lý <b>tài liệu</b>, không audio/video. Chọn model rẻ nhất đủ dùng.</p>
-  <div class="mermaid">
-flowchart LR
-  DIC["DocumentIntelligenceClient<br/>begin_analyze_document(model_id)<br/>PDF / ảnh / Office"]
-  DIC -->|"chỉ lấy chữ"| READ["prebuilt-read<br/>RẺ NHẤT · chữ in + viết tay<br/>❌ bảng/checkbox ❌ markdown"]
-  DIC -->|"cấu trúc"| LAYOUT["prebuilt-layout<br/>bảng · checkbox · heading · figure<br/>nền chuẩn cho RAG"]
-  DIC -->|"field chuẩn"| PRE["Prebuilt theo ngành<br/>invoice · receipt · contract<br/>idDocument → doc_type<br/>tax.us → tự phân loại form"]
-  DIC -.->|"⚠ bỏ ở v4.0"| DEAD["prebuilt-document → layout + keyValuePairs<br/>prebuilt-businessCard → layout + queryFields"]
-  DIC -->|"mọi model"| COMMON["pages='1-3': chỉ trả tiền trang phân tích<br/>kết quả lưu 24 giờ → delete_analyze_result"]
-
-  READ -->|"output=PDF"| SPDF["Searchable PDF<br/>CHỈ prebuilt-read · MIỄN PHÍ"]
-  LAYOUT -->|"output_content_format"| MDOUT["MARKDOWN (mặc định text)<br/>giữ heading + bảng để chunk"]
-  LAYOUT -->|"output=FIGURES"| FIG["Cắt từng hình<br/>get_analyze_result_figure"]
-  LAYOUT -->|"features=[...] tính tiền"| PAID["ocrHighResolution · formulas · styleFont"]
-  LAYOUT -->|"features=[...] miễn phí"| FREE["barcodes · languages · keyValuePairs"]
-  LAYOUT -->|"features=[...] giá riêng"| QF["queryFields<br/>BẬT feature + truyền query_fields=[...]<br/>❌ không dùng với tax"]
-  FREE -. "keyValuePairs: tài liệu tự chọn key<br/>queryFields: BẠN đặt tên field" .- QF
-  PRE --> FIELDS["Fields + confidence (luôn có)<br/>dưới 0.8 → human-in-the-loop"]
-  </div>
-
-  <p class="note"><b>6b' · Document Intelligence — custom / classifier / compose / copy</b> (dùng <code>DocumentIntelligenceAdministrationClient</code>).</p>
-  <div class="mermaid">
-flowchart LR
-  ADMIN["DocumentIntelligenceAdministrationClient<br/>dữ liệu train trên Blob (SAS Read + List)"]
-  ADMIN -->|"≥5 mẫu ĐÃ gán nhãn"| CUSTOM["begin_build_document_model<br/>build_mode = ?"]
-  CUSTOM -->|"bố cục CỐ ĐỊNH"| TPL["TEMPLATE<br/>vài phút · train miễn phí<br/>≤500 trang / 50 MB"]
-  CUSTOM -->|"cùng loại, NHIỀU bố cục"| NEU["NEURAL<br/>10 giờ free/tháng · ≤50.000 trang / 1 GB<br/>MS khuyên thử trước"]
-  ADMIN -->|"≥2 loại × ≥5 mẫu<br/>KHÔNG gán nhãn field"| CLS["CLASSIFIER: nhận ra LOẠI tài liệu<br/>begin_build_classifier<br/>KHÔNG có sẵn class 'other' → tự thêm class 'other' hoặc đặt ngưỡng confidence"]
-  CLS -->|"begin_classify_document(split=)"| SPLIT["none: cả file = 1 loại<br/>perPage: mỗi trang = 1 tài liệu<br/>auto: tự tìm ranh giới"]
-  TPL --> COMP["COMPOSED: gom nhiều custom model → 1 model ID<br/>begin_compose_model<br/>v4.0 BẮT BUỘC classifier_id + doc_types<br/>≤500 model · confidence_threshold"]
-  NEU --> COMP
-  CLS --> COMP
-  COMP --> COPY["Copy sang resource/region khác<br/>1. authorize_model_copy ở ĐÍCH<br/>2. begin_copy_model_to từ NGUỒN"]
-  </div>
-
-  <p class="note"><b>6c · Content Understanding — analyzer</b> (GA 2025, SDK <code>azure-ai-contentunderstanding</code>). Đa phương thức, <b>chung 1 API</b>, chỉ đổi <code>analyzer_id</code>. Field do <b>LLM</b> trích theo mô tả → không cần train, nhưng phải map model deployment.</p>
-  <div class="mermaid">
-flowchart LR
-  CUC["ContentUnderstandingClient<br/>begin_analyze(analyzer_id) / begin_analyze_binary<br/>document · image · audio · video"]
-  CUC -.-> DEPLOY["⚠ Analyzer dùng LLM: map model → deployment<br/>get_defaults().model_deployments<br/>thiếu → analyze lỗi"]
-  CUC -->|"KHÔNG cần LLM"| EXT["prebuilt-read · layout · digitalParse<br/>trùng tên DI (model_id = DI, analyzer_id = CU)"]
-  CUC -->|"RAG, cần LLM"| RAGA["documentSearch: hình TRONG tài liệu<br/>imageSearch: file ảnh RỜI<br/>audioSearch · videoSearch"]
-  CUC -->|"domain ~79, cần LLM"| DOM["invoice · receipt · idDocument<br/>contract · tax.us.* · callCenter"]
-  CUC -->|"custom"| BASE["begin_create_analyzer(analyzer_id, resource=)<br/>baseAnalyzerId CHỈ 4 base:<br/>prebuilt-document / -image / -audio / -video<br/>❌ base = prebuilt-invoice là SAI"]
-  DOM -. "production: copy schema thành custom" .-> BASE
-  BASE --> MODELS["models: completion + embedding"]
-  BASE -->|"fieldSchema<br/>description = mini-prompt"| EX["extract: giá trị NGUYÊN VĂN<br/>bắt buộc estimateSourceAndConfidence"]
-  BASE -->|"fieldSchema"| GEN["generate: LLM suy luận / tóm tắt / đếm"]
-  BASE -->|"fieldSchema"| CLSF["classify: luôn 1 giá trị trong enum<br/>+ enumDescriptions, có 'other'"]
-  BASE --> CCOPY["Copy analyzer (NGƯỢC DI)<br/>1. grant_copy_authorization ở NGUỒN<br/>2. begin_copy_analyzer ở ĐÍCH"]
-  BASE --> CLEAN["Dọn test: delete_analyzer"]
-  </div>
-
-  <p class="note"><b>6d · So sánh Copy: DI vs CU — thứ tự NGƯỢC nhau.</b> Mẹo: DI = <b>Đích</b> xin phép trước (cùng chữ <b>D</b>). CU = nguồn <b>cho</b> phép trước. Bước 2 luôn là bên <b>còn lại</b> gọi lệnh copy.</p>
-  <div class="mermaid">
-flowchart LR
-  subgraph DI["DI — copy MODEL"]
-    D1["① ĐÍCH: authorize_model_copy<br/>(đích tạo giấy phép)"] -->|"đưa giấy phép cho nguồn"| D2["② NGUỒN: begin_copy_model_to<br/>(nguồn đẩy model sang)"]
+  subgraph TEN["Tenant Entra ID"]
+    USR["User / group"]
+    MI["Managed identity"]
+    SP["Service principal<br/>(app ngoài Azure, GitHub OIDC)"]
+    CA["Conditional Access"]
   end
-  subgraph CU["CU — copy ANALYZER"]
-    C1["① NGUỒN: grant_copy_authorization<br/>(nguồn cấp giấy phép)"] -->|"đưa giấy phép cho đích"| C2["② ĐÍCH: begin_copy_analyzer<br/>(đích kéo analyzer về)"]
+  subgraph TREE["Cây quản trị"]
+    MG["Management group"] --> SUB["Subscription<br/>quota · billing"]
+    SUB --> RG["Resource group"]
+    RG --> RES["Resource<br/>(Foundry, Search, Storage…)"]
   end
+  RA["Role assignment<br/>= ai + role + scope"]
+  USR -.->|"được gán"| RA
+  MI -.->|"được gán"| RA
+  SP -.->|"được gán"| RA
+  RA -.->|"áp lên scope, cấp dưới kế thừa"| RG
+  CA -.->|"kiểm tra trước khi cấp token"| USR
+  POL["Azure Policy"] -.->|"ép quy tắc"| SUB
+  TAG["Cost tags"] -.->|"gắn lên"| RES
+  CODE["Code"] -->|"DefaultAzureCredential<br/>lấy token"| TEN
+  CODE -->|"gọi bằng token"| RES
+  subgraph NET["Mạng"]
+    VNET["VNet"] --> PE["Private endpoint<br/>(IP riêng)"]
+    DNS["Private DNS zone"] -.->|"tên → IP riêng"| PE
+  end
+  PE -->|"đường riêng tới"| RES
+  RES --> PNA["Public network access<br/>Enabled · Selected networks · Disabled"]
+  KV["Key Vault (CMK)"] -.->|"khoá mã hoá"| RES
   </div>
 
-  <p class="note"><b>6c' · Content Understanding — config, audio/video, route</b>. Nhiều thứ <b>mặc định TẮT</b> — quên bật là bẫy.</p>
+  <h3>00.3 · Chi tiết: token &amp; OAuth flow</h3>
+  <p class="note">Token scope (OAuth) khác RBAC scope (management group → resource).</p>
   <div class="mermaid">
 flowchart LR
-  CFG["config của analyzer"]
-  CFG -->|"document"| RD["returnDetails<br/>vị trí paragraph / table / figure"]
-  CFG -->|"document"| TF["tableFormat<br/>html MẶC ĐỊNH (giữ merge cell)<br/>markdown (ít token)"]
-  CFG -->|"document, cần LLM"| FIGD["enableFigureDescription / Analysis<br/>mặc định TẮT"]
-  CFG -->|"muốn có confidence"| CONF["estimateFieldSourceAndConfidence<br/>mặc định TẮT<br/>❌ đừng bắt LLM tự chấm điểm"]
-  CFG -->|"compliance / GDPR"| LOC["processingLocation<br/>global (mặc định) → geography / dataZone"]
-  CFG -->|"audio"| AUD["prebuilt-audio<br/>locales (vi-VN, en-US) + returnDetails"]
-  CFG -->|"video"| VID["prebuilt-video: chia cảnh · key frame<br/>MẶC ĐỊNH làm mờ mặt (disableFaceBlurring)<br/>chỉ 1 content category"]
-  CFG -->|"cắt đoạn"| RANGE["contentRange<br/>document = TRANG<br/>audio/video = MILLISECOND"]
-  CFG -->|"phân loại + route, không train"| CAT["contentCategories<br/>mô tả bằng lời, gắn analyzerId để route<br/>≈ DI classifier + composed model (nhưng KHÔNG train)"]
-  CAT --> SEG0["enableSegment=false<br/>cả file = 1 category"]
-  CAT --> SEG1["enableSegment=true<br/>≈ DI split=auto"]
-  SEG1 --> SEGP["+ segmentPerPage=true<br/>≈ DI perPage"]
-  CAT --> OTHER["Luôn thêm category 'other'<br/>thiếu → tài liệu lạ bị ép sai"]
+  ENTRA["Entra ID<br/>cấp access token"] -->|"có người dùng đăng nhập"| AC["Authorization code + PKCE<br/>(Proof Key for Code Exchange: chống đánh cắp code)<br/>delegated: app thay mặt user"]
+  ENTRA -->|"không có người (app/daemon)"| CC["Client credentials<br/>app-only · managed identity = bản không cần secret"]
+  ENTRA -->|"API gọi tiếp API khác"| OBO["On-behalf-of<br/>đổi token user lấy token mới, giữ danh tính user"]
+  ENTRA -->|"thiết bị không có trình duyệt"| DC["Device code"]
+  CA["Conditional Access<br/>xét thiết bị, vị trí, rủi ro"] -.->|"TRƯỚC khi cấp token"| ENTRA
+  CC --> DAC["DefaultAzureCredential (keyless)<br/>scope https://ai.azure.com/.default"]
+  KEY["API key"] -. "cách thứ 2 tới AI service<br/>(không SAML, không Kerberos)" .-> DAC
+  AC --> MCP["MCP tool: OAuth identity passthrough<br/>lần đầu trả oauth_consent_request + consent_link<br/>user đồng ý → gọi tiếp previous_response_id<br/>offline_access để tự làm mới token<br/>user cần role Foundry Agent Consumer"]
+  AC --> SRCH["AI Search document-level security<br/>token user qua x-ms-query-source-authorization<br/>scope https://search.azure.com/.default"]
+  CC --> OAPI["OpenAPI tool: anonymous / key / bearer /<br/>project managed identity (khai audience)<br/>không có OAuth passthrough"]
   </div>
 
-  <!-- 7. Vision -->
-  <h2>7 · Vision (phân tích & tạo sinh)</h2>
-  <p class="note">Một lần gọi Image Analysis chọn nhiều <code>VisualFeatures</code>; nhớ enum nào trả toạ độ (hay ra thi). <b>Bẫy:</b> <code>CAPTION</code> = 1 câu cả ảnh, <b>không</b> toạ độ; còn <code>DENSE_CAPTIONS</code> = mô tả từng vùng nên <b>CÓ</b> <code>bounding_box</code>.</p>
-  <div class="mermaid">
+  <h3>00.4 · Chi tiết: mạng riêng cho Foundry</h3>
+  <p class="note"><i>Selected networks</i> vẫn là endpoint public (chỉ lọc nguồn). Chỉ cho truy cập trong VNet = <b>Disabled</b> + private endpoint.</p>
+  <div class="mermaid short">
 flowchart LR
-  IMG["Ảnh"] --> IA["Image Analysis 4.0<br/>VisualFeatures"]
-  IA --> CAPT["Caption (1 câu cả ảnh)"]
-  IA --> DENSE["Dense captions (≤10 vùng)"]
-  IA --> TAGS["Tags"]
-  IA --> OBJP["Objects / People"]
-  IA --> READ["Read (OCR)"]
-  IA --> CROP["Smart crops"]
-  OBJP -. bounding_box .-> BOX["Toạ độ HỘP<br/>(x,y,width,height)"]
-  CROP -. bounding_box .-> BOX
-  DENSE -. bounding_box .-> BOX
-  READ -. bounding_polygon .-> POLY["Toạ độ ĐA GIÁC<br/>(lines + words)"]
-  CAPT -. không toạ độ .-> NONE["Không toạ độ"]
-  TAGS -. không toạ độ .-> NONE
-  PROMPT["Prompt / ảnh nguồn"] --> IGEN["Image generation<br/>(gpt-image, inpainting)"]
-  PROMPT --> VGEN["Video generation<br/>(Sora, async job)"]
+  subgraph VN["VNet công ty"]
+    APP["App / VM / Function"]
+    PE["Private endpoint<br/>IP riêng của Foundry"]
+  end
+  DNS["Private DNS zone<br/>privatelink…"] -.->|"phân giải tên Foundry → IP riêng"| APP
+  APP -->|"đi đường riêng"| PE
+  PE --> FDY["Foundry resource"]
+  FDY --> MODE["Public network access"]
+  MODE --> M1["Enabled: ai cũng tới được endpoint"]
+  MODE --> M2["Selected networks: endpoint public,<br/>chỉ nhận IP / VNet cho phép"]
+  MODE --> M3["Disabled: chỉ đi qua private endpoint"]
+  INET["Internet"] -.->|"bị chặn khi Disabled"| FDY
   </div>
 
-  <!-- 8. Language & Speech -->
-  <h2>8 · Language & Speech</h2>
-  <p class="note">Phân biệt nhánh con hay nhầm: CLU nằm trong Language; Voice Live = gộp STT+LLM+TTS realtime.</p>
-  <div class="mermaid">
-flowchart LR
-  LANG["Language service"] --> TA["Text Analytics"]
-  TA --> NER["NER"]
-  TA --> PII["PII redaction<br/>(redacted_text)"]
-  TA --> SENT["Sentiment /<br/>Opinion mining"]
-  TA --> SUMM["Summarization<br/>(extractive/abstractive)"]
-  LANG --> CLU["CLU<br/>(intent + entity)"]
-  LANG --> TRANS["Translator<br/>(text / document)"]
-  SPEECH["Speech service"] --> STT["STT"]
-  SPEECH --> TTS["TTS + SSML"]
-  SPEECH --> VLIVE["Voice Live<br/>(STT+LLM+TTS realtime)"]
-  </div>
-
-  <!-- 9. Observability -->
-  <h2>9 · Observability (tracing · monitoring · evaluation)</h2>
-  <p class="note">Tracing cần 2 bước; đừng nhầm tracing (1 lần chạy) ↔ monitoring (liên tục) ↔ evaluation (chất lượng).</p>
-  <div class="mermaid">
-flowchart LR
-  RUN["Agent chạy"] --> INST["enable_instrumentation<br/>(Agent Framework phát span)"]
-  INST --> EXP["configure_azure_monitor<br/>(exporter)"]
-  EXP --> APPI["Application Insights<br/>span: token/latency/tool"]
-  APPI --> MON["Monitoring<br/>(liên tục: traffic/lỗi/chi phí)"]
-  RUN --> ONL["Online evaluation<br/>(traffic thật, sau deploy)"]
-  ONL --> EVR["Groundedness / Relevance / Safety"]
-  ONL -. khác .-> OFF["Offline eval<br/>(dataset cố định, trước deploy)"]
-  </div>
-
-  <!-- 10. Điểm yếu cần ôn -->
-  <h2>10 · Điểm yếu cần ôn (review nhanh bằng hình)</h2>
-  <p class="note">7 chủ đề hay nhầm. Mỗi chủ đề: 1 dòng bẫy thi + 1 sơ đồ. Chi tiết: <code>_REVIEW.md</code> của chương ghi trong ngoặc.</p>
-
-  <h3>10.1 · Model router (chương 01)</h3>
-  <p class="note"><b>Bẫy:</b> chỉ dùng model đã duyệt + vẫn failover → <b>custom subset ≥ 2 model</b> (P3-48). Chia % traffic để canary → <b>APIM</b>, không phải model router.</p>
-  <div class="mermaid">
-flowchart LR
-  APP["App gọi như 1 chat model bình thường<br/>model = tên deployment router"] --> MR["Model router<br/>1 deployment · GA<br/>GlobalStandard / DataZoneStandard"]
-  MR -->|"routing mode"| BAL["Balanced (MẶC ĐỊNH)<br/>model rẻ nhất trong ~1-2% chất lượng tốt nhất"]
-  MR -->|"routing mode"| COST["Cost<br/>nới lên ~5-6% → rẻ hơn<br/>việc nhiều, đơn giản"]
-  MR -->|"routing mode"| QUAL["Quality<br/>bỏ qua giá, chọn model tốt nhất<br/>pháp lý, y tế"]
-  MR -->|"model subset"| ALL["Để trống = toàn bộ pool<br/>❌ có thể ra model chưa duyệt"]
-  MR -->|"model subset"| SUB["Custom subset ≥ 2 model đã duyệt<br/>✅ giới hạn model + giữ failover<br/>subset 1 model = mất failover"]
-  MR --> CTX["Context window = model NHỎ NHẤT trong nhóm"]
-  MR --> RESP["Response trả model thật đã chọn<br/>theo dõi phân bố routing ở Azure Monitor<br/>đổi cấu hình: tới 5 phút mới có hiệu lực"]
-  MR -.->|"per-request (preview)"| OVR["routing_config.models<br/>chỉ THU HẸP, không thêm model"]
-  </div>
-
-  <h3>10.2 · CMK — Customer-Managed Key (chương 00)</h3>
-  <p class="note"><b>Bẫy:</b> CMK = <b>mã hoá dữ liệu lưu trữ</b>, KHÔNG lọc nội dung (P3-27 → blocklist / custom categories). Đề nói "tự giữ và thu hồi được khoá" → CMK.</p>
+  <h3>00.5 · Chi tiết: CMK — Customer-Managed Key</h3>
   <div class="mermaid">
 flowchart LR
   KV["Key Vault<br/>CÙNG region với resource<br/>BẬT soft delete + purge protection<br/>khoá RSA ≥ 2048"] -->|"khoá"| MI["Managed identity của Foundry resource<br/>user-assigned tiện hơn (deploy 1 lần)"]
@@ -346,38 +262,329 @@ flowchart LR
   KV -->|"thu hồi / xoá khoá"| REVOKE["Dữ liệu KHÔNG đọc được nữa"]
   RES -.->|"một chiều"| NOBACK["Đã bật CMK → KHÔNG quay lại<br/>Microsoft-managed key"]
   POL["Azure Policy"] -.->|"bắt buộc"| RES
+  RES -.->|"không làm"| FILTER["Lọc nội dung<br/>(việc của guardrail, chương 01)"]
   </div>
 
-  <h3>10.3 · APIM — Azure API Management làm AI gateway (chương 01 · 09)</h3>
-  <p class="note"><b>Bẫy:</b> Foundry <b>không có</b> traffic split theo % → canary dùng APIM. Budget chỉ <b>cảnh báo</b>; muốn <b>chặn</b> → <code>llm-token-limit</code> hoặc Foundry cost controls. APIM <b>không</b> biết thiết bị → chặn theo thiết bị là Conditional Access.</p>
+  <!-- ===================== 01 ===================== -->
+  <h2 id="ch01">01 · Foundry setup &amp; deployments</h2>
+  <p class="note">Foundry resource là "nhà chung": chứa deployment (model), project, connection, guardrail. Code gọi model qua endpoint <code>/openai/v1/</code>, quản trị qua control plane. Chi tiết: <code>01_foundry_setup_and_deployments/_REVIEW.md</code>.</p>
+
+  <h3>01.1 · Thống kê: chương này có những gì</h3>
+  <table class="kb">
+    <tr><th>Nhóm</th><th>Thành phần</th><th>Là gì / làm gì</th></tr>
+    <tr><td rowspan="6">Resource &amp; object</td><td><b>Foundry resource</b> (kind <code>AIServices</code>)</td><td>Ranh giới quản trị: network, policy, CMK (Customer-Managed Key), connection dùng chung. Có managed identity riêng.</td></tr>
+    <tr><td><b>Project</b></td><td>Không gian làm việc của 1 giải pháp: agent, file, evaluation, connection riêng. Có managed identity riêng. Một số tính năng (Batch, fine-tuning) chỉ có ở <b>default project</b>.</td></tr>
+    <tr><td><b>Deployment</b></td><td>= model + version + SKU (loại) + capacity + guardrail. Code gọi model bằng <b>tên deployment</b>.</td></tr>
+    <tr><td><b>Model</b></td><td>OpenAI (gpt-…) hoặc model khác trong catalog (Llama, Mistral, DeepSeek…): sold by Azure hoặc partner qua Marketplace.</td></tr>
+    <tr><td><b>Connection</b></td><td>"Địa chỉ" tới resource ngoài (Storage, AI Search, Key Vault, App Insights, Cosmos DB). Cấp resource hoặc cấp project.</td></tr>
+    <tr><td><b>Guardrail</b> (RAI policy, RAI = Responsible AI)</td><td>Bộ lọc nội dung gắn vào deployment (hoặc agent) qua <code>raiPolicyName</code>.</td></tr>
+    <tr><td rowspan="2">Endpoint</td><td><code>https://&lt;res&gt;.openai.azure.com/openai/v1/</code></td><td>Data plane: gọi model (cả OpenAI lẫn non-OpenAI).</td></tr>
+    <tr><td><code>https://&lt;res&gt;.services.ai.azure.com/api/projects/&lt;project&gt;</code></td><td>Project endpoint: agent, connection, evaluation.</td></tr>
+    <tr><td rowspan="5">SDK / client</td><td><code>azure-identity</code> → <code>DefaultAzureCredential</code></td><td>Lấy token Entra (keyless). Thay cho API key.</td></tr>
+    <tr><td><code>openai</code> → <code>OpenAI(base_url=…/openai/v1/)</code></td><td>Gọi model: chat, responses, embeddings, fine_tuning.jobs.</td></tr>
+    <tr><td><code>azure-ai-projects</code> → <code>AIProjectClient</code></td><td>Làm việc với project: <code>connections.get()</code>, <code>get_openai_client()</code>.</td></tr>
+    <tr><td><code>azure-mgmt-cognitiveservices</code> → <code>CognitiveServicesManagementClient</code></td><td>Control plane: tạo deployment, tạo guardrail (<code>rai_policies</code>).</td></tr>
+    <tr><td><code>azure-ai-contentsafety</code> → <code>ContentSafetyClient</code></td><td>API Content Safety riêng: tự gọi <code>analyze_text</code> / <code>analyze_image</code>.</td></tr>
+    <tr><td rowspan="3">Role</td><td><b>Foundry Account Owner</b></td><td>Tạo resource, project, <b>deployment</b>. Không gọi được model.</td></tr>
+    <tr><td><b>Foundry User</b></td><td>Gọi model, dùng connection, tạo / test agent. Không tạo deployment, không tạo connection cấp resource.</td></tr>
+    <tr><td>Role data-plane ở resource <b>đích</b></td><td>vd <i>Storage Blob Data Contributor</i>, <i>Search Index Data Reader</i>: cấp cho managed identity của Foundry. Owner / Contributor vẫn 403 khi đọc data.</td></tr>
+    <tr><td>Bên ngoài</td><td><b>APIM</b> (Azure API Management) · <b>Foundry Local</b></td><td>APIM đứng trước deployment làm AI gateway. Foundry Local chạy model ngay trên máy / on-prem, không cần cloud (GPU nhỏ → SLM nhỏ như Phi-4-mini-reasoning).</td></tr>
+  </table>
+
+  <h3>01.2 · Tổng quan: cái gì chứa cái gì, nối với cái gì</h3>
+  <p class="note">Nét liền = chứa / chạy / gọi. Nét đứt = giới hạn / cần quyền. Mẹo: connection = <b>địa chỉ nhà</b>, role = <b>chìa khoá</b>; thiếu một trong hai là không vào được.</p>
+  <div class="mermaid">
+flowchart LR
+  QUOTA["Quota TPM / RPM (cấp subscription)<br/>theo region + model + loại deployment"]
+  subgraph RES["Foundry resource (kind AIServices)"]
+    RMI["Managed identity<br/>của resource"]
+    RCONN["Connection cấp resource<br/>mọi project dùng chung"]
+    DEPA["Deployment gpt-…"]
+    DEPB["Deployment Llama / Mistral …"]
+    subgraph PRJ["Project"]
+      PMI["Managed identity<br/>của project"]
+      WORK["Agent · file · evaluation"]
+      PCONN["Connection cấp project"]
+    end
+  end
+  subgraph EXT["Resource ngoài"]
+    STG["Storage"]
+    SRCH["AI Search"]
+    KV["Key Vault"]
+    APPI["App Insights"]
+    COS["Cosmos DB"]
+  end
+  QUOTA -.->|"giới hạn capacity"| DEPA
+  QUOTA -.->|"giới hạn capacity"| DEPB
+  DEPA -->|"chạy"| MA["Model OpenAI"]
+  DEPB -->|"chạy"| MB["Model non-OpenAI<br/>sold by Azure / partner (Marketplace)"]
+  WORK -->|"dùng chung deployment"| DEPA
+  RCONN -->|"địa chỉ tới"| EXT
+  PCONN -->|"địa chỉ tới"| EXT
+  RMI -.->|"cần role data-plane (chìa)"| EXT
+  PMI -.->|"cần role data-plane (chìa)"| EXT
+  </div>
+
+  <h3>01.3 · Chi tiết: đường gọi — control plane vs data plane</h3>
+  <p class="note">Control plane = <b>tạo / sửa</b> tài nguyên (token <code>management.azure.com</code>). Data plane = <b>dùng</b> model (token <code>ai.azure.com</code>).</p>
+  <div class="mermaid">
+flowchart LR
+  APP["Code / app"] --> CRED["DefaultAzureCredential<br/>(azure-identity)"]
+  KEY["API key"] -.->|"thay token, chỉ để thử nhanh"| OAI
+  CRED -->|"token scope<br/>ai.azure.com/.default"| OAI["OpenAI client<br/>base_url = …/openai/v1/"]
+  CRED -->|"token"| PC["AIProjectClient<br/>(azure-ai-projects)"]
+  PC -->|"get_openai_client()"| OAI
+  PC -->|"connections.get()"| CONN["Connection<br/>(không hard-code key)"]
+  CRED -->|"token scope<br/>management.azure.com/.default"| MGMT["CognitiveServicesManagementClient<br/>(azure-mgmt-cognitiveservices)"]
+  subgraph CP["Control plane — tạo / sửa"]
+    MGMT -->|"deployments.begin_create_or_update"| DEPC["Deployment"]
+    MGMT -->|"rai_policies.create_or_update"| RAIC["Guardrail"]
+  end
+  subgraph DPL["Data plane — dùng"]
+    OAI -->|"model = tên deployment"| DEP["Deployment"]
+    OAI -->|"fine_tuning.jobs"| FTJ["Fine-tuning job"]
+  end
+  OAI -.->|"hoặc đi qua"| APIM["APIM AI gateway<br/>token limit · token metric<br/>weighted backend · failover"]
+  APIM -->|"đứng trước"| DEP
+  CSC["ContentSafetyClient<br/>(azure-ai-contentsafety)"] -->|"analyze_text / analyze_image<br/>API riêng, tự gọi"| CSAPI["Content Safety API"]
+  </div>
+
+  <h3>01.4 · Chi tiết: bên trong 1 deployment</h3>
+  <p class="note">Mỗi nhánh là 1 thuộc tính của deployment. Ba khối dưới là các <b>dạng đặc biệt</b> của deployment.</p>
+  <div class="mermaid">
+flowchart LR
+  DEP["Deployment<br/>(tên riêng)"]
+  DEP -->|"sku.name"| SKU["Phạm vi xử lý: Global / Data Zone / Regional<br/>× cách trả tiền: Standard (token) · Provisioned PTU (giờ)<br/>· Batch (job 24 giờ) · Developer (test, 24 giờ)"]
+  DEP -->|"sku.capacity"| CAP["Capacity<br/>Standard: 1 = 1.000 TPM · Provisioned: số PTU"]
+  DEP -->|"model + version"| MV["Vòng đời version<br/>Preview → GA → Deprecated → Retired (410)"]
+  DEP -->|"versionUpgradeOption"| UPG["OnceNewDefaultVersionAvailable<br/>OnceCurrentVersionExpired (mặc định)<br/>NoAutoUpgrade"]
+  DEP -->|"raiPolicyName"| RAI["Guardrail (RAI policy)"]
+  RAI --> HARM["4 nhóm: Hate · Sexual · Violence · Self-harm<br/>mặc định chặn Medium trở lên"]
+  RAI --> PSH["Prompt Shields<br/>jailbreak (bật sẵn) · document attack (phải bật)"]
+  RAI --> PMAT["Protected material (text / code)"]
+  RAI --> BLK["Blocklist · Custom categories<br/>(standard: text · rapid: text + ảnh)"]
+  RAI --> SMODE["Streaming mode<br/>Default (buffer) · Asynchronous Filter"]
+  DEP -->|"dạng đặc biệt"| PTUD["PTU deployment"]
+  PTUD -->|"đầy (429) → spillover"| STDD["Standard deployment"]
+  DEP -->|"dạng đặc biệt"| ROUTER["Model router deployment<br/>mode: Balanced · Cost · Quality"]
+  ROUTER -->|"chọn trong model subset"| POOL["Các model con<br/>context window = model nhỏ nhất"]
+  DEP -->|"dạng đặc biệt"| FTD["Fine-tuned deployment<br/>phí hosting theo giờ"]
+  FTJ2["Fine-tuning job<br/>SFT · DPO · RFT · dữ liệu JSONL"] -->|"tạo model mới"| FTD
+  </div>
+
+
+  <h3>01.5 · Chi tiết: model router</h3>
+  <div class="mermaid">
+flowchart LR
+  APP["App gọi như 1 chat model bình thường<br/>model = tên deployment router"] --> MR["Model router<br/>1 deployment · GA<br/>GlobalStandard / DataZoneStandard"]
+  MR -->|"routing mode"| BAL["Balanced (MẶC ĐỊNH)<br/>model rẻ nhất trong ~1-2% chất lượng tốt nhất"]
+  MR -->|"routing mode"| COST["Cost<br/>nới lên ~5-6% → rẻ hơn"]
+  MR -->|"routing mode"| QUAL["Quality<br/>bỏ qua giá, chọn model tốt nhất"]
+  MR -->|"model subset"| ALL["Để trống = toàn bộ pool<br/>có thể ra model chưa duyệt"]
+  MR -->|"model subset"| SUB["Custom subset ≥ 2 model đã duyệt<br/>giới hạn model + giữ failover<br/>subset 1 model = mất failover"]
+  MR --> CTX["Context window = model NHỎ NHẤT trong nhóm"]
+  MR --> RESP["Response trả model thật đã chọn<br/>theo dõi phân bố routing ở Azure Monitor<br/>đổi cấu hình: tới 5 phút mới có hiệu lực"]
+  MR -.->|"per-request (preview)"| OVR["routing_config.models<br/>chỉ THU HẸP, không thêm model"]
+  </div>
+
+  <h3>01.6 · Chi tiết: APIM — Azure API Management làm AI gateway</h3>
+  <p class="note">Foundry không chia traffic theo % → chia % nằm ở APIM. Budget chỉ cảnh báo; chặn thật bằng <code>llm-token-limit</code>.</p>
   <div class="mermaid">
 flowchart LR
   APPS["Nhiều app / phòng ban<br/>mỗi bên 1 subscription key"] --> APIM["APIM = AI gateway<br/>đứng TRƯỚC Foundry deployment"]
-  APIM -->|"chặn đốt token"| TL["llm-token-limit<br/>vượt tokens-per-minute → 429<br/>hết token-quota (giờ/ngày/tháng) → 403<br/>counter-key: theo app / khách"]
-  APIM -->|"chia chi phí"| TM["llm-emit-token-metric<br/>→ App Insights, ≤5 dimension tuỳ chỉnh<br/>streaming phải bật include_usage"]
-  APIM -->|"canary x%"| WB["Weighted backend pool<br/>vd 95% bản cũ / 5% bản fine-tuned"]
-  APIM -->|"chịu lỗi"| LB["Backend pool + circuit breaker<br/>cân tải / failover giữa region"]
+  APIM -->|"policy"| TL["llm-token-limit<br/>vượt tokens-per-minute → 429<br/>hết token-quota (giờ/ngày/tháng) → 403<br/>counter-key: theo app / khách"]
+  APIM -->|"policy"| TM["llm-emit-token-metric<br/>→ App Insights, ≤5 dimension tuỳ chỉnh<br/>streaming phải bật include_usage"]
+  APIM -->|"backend"| WB["Weighted backend pool<br/>vd 95% bản cũ / 5% bản fine-tuned"]
+  APIM -->|"backend"| LB["Backend pool + circuit breaker<br/>cân tải / failover giữa region"]
   APIM -->|"xác thực"| AUTH["Kiểm tra token Entra của app<br/>gọi backend bằng managed identity"]
-  APIM -.->|"KHÔNG làm được"| NO["Xét thiết bị / vị trí → Conditional Access<br/>chia % trên Foundry native → không có"]
+  APIM -.->|"không biết"| NO["Thiết bị / vị trí của user<br/>(việc của Conditional Access)"]
   </div>
 
-  <h3>10.4 · OAuth &amp; token (chương 00 · 03 · 06)</h3>
-  <p class="note"><b>Bẫy:</b> agent gọi tool <b>dưới tên từng người dùng</b> → MCP <b>OAuth identity passthrough</b>; OpenAPI tool <b>không</b> làm được. <b>Token scope</b> (OAuth) khác <b>RBAC scope</b> (management group → resource).</p>
+  <!-- ===================== 02 ===================== -->
+  <h2 id="ch02">02 · GenAI chat: client, API, output</h2>
+  <p class="note">Một client OpenAI trỏ endpoint <code>/openai/v1/</code> gọi được mọi model đã deploy (chương 01). Khác nhau ở <b>API</b> (Chat Completions / Responses) và <b>dạng output</b>. Chi tiết: <code>02_genai_chat_alternatives/_REVIEW.md</code>.</p>
+
+  <h3>02.1 · Thống kê: chương này có những gì</h3>
+  <table class="kb">
+    <tr><th>Nhóm</th><th>Thành phần</th><th>Là gì / làm gì</th></tr>
+    <tr><td rowspan="3">Client</td><td><code>openai</code> → <code>OpenAI(base_url=…/openai/v1/)</code></td><td>Client khuyến nghị, cho cả model OpenAI lẫn Llama / Mistral / DeepSeek.</td></tr>
+    <tr><td><code>AzureOpenAI(api_version=…)</code></td><td>Cách cũ, cần <code>api_version</code>, token scope <code>cognitiveservices.azure.com</code>.</td></tr>
+    <tr><td><code>azure-ai-inference</code></td><td>Đã retire 2026-08-26 → không dùng.</td></tr>
+    <tr><td rowspan="4">API</td><td><b>Chat Completions</b></td><td><code>messages[]</code> vào, <code>choices[0].message</code> ra. Stateless: tự gửi lại lịch sử.</td></tr>
+    <tr><td><b>Responses API</b></td><td><code>instructions</code> + <code>input</code> vào, <code>output_text</code> ra. Có <code>id</code> để nối lượt (chương 04), có tool built-in, chạy nền.</td></tr>
+    <tr><td><b>Embeddings</b></td><td>Text → vector (dùng cho RAG, chương 06).</td></tr>
+    <tr><td><b>Images</b> (gpt-image-1) · <b>Video</b> (Sora)</td><td>Sinh ảnh (ảnh base64 ở <code>data[].b64_json</code>, sửa vùng bằng mask) · sinh video bằng job async.</td></tr>
+    <tr><td rowspan="4">Tuỳ chọn</td><td><b>Streaming</b></td><td><code>stream=True</code>: nhận từng đoạn. Lọc an toàn khi stream: Default hoặc Asynchronous Filter (chương 01).</td></tr>
+    <tr><td><b>Structured output</b></td><td>JSON schema <code>strict</code> → bảo đảm đúng dạng. Gọn nhất: <code>responses.parse(text_format=PydanticModel)</code>.</td></tr>
+    <tr><td><b>Reasoning model</b></td><td>Model suy luận (o-series, gpt-5…): chỉnh <code>reasoning effort</code>.</td></tr>
+    <tr><td>Tham số sinh</td><td><code>temperature</code> / <code>top_p</code>, <code>max_output_tokens</code>.</td></tr>
+    <tr><td rowspan="3">Prompt</td><td>System / developer message · few-shot</td><td>Đặt vai trò, ví dụ mẫu.</td></tr>
+    <tr><td><b>Refine prompt</b></td><td>Nêu rõ chi tiết cần có khi kết quả chưa đúng yêu cầu.</td></tr>
+    <tr><td><b>Critique</b> (reflection)</td><td>Model tự sửa bản trước, trong <b>cùng</b> conversation.</td></tr>
+    <tr><td rowspan="1">Xuất xứ ảnh</td><td><b>Content Credentials (C2PA)</b></td><td>Metadata gắn sẵn vào ảnh sinh ra, chứng minh ảnh do AI tạo.</td></tr>
+  </table>
+
+  <h3>02.2 · Tổng quan: client → API → output</h3>
+  <div class="mermaid short">
+flowchart LR
+  CRED["Token Entra / API key"] --> CL["OpenAI client /v1<br/>(hoặc project.get_openai_client())"]
+  CL -->|"model = tên deployment"| DEP["Deployment (chương 01)"]
+  CL --> CHAT["Chat Completions<br/>messages[] → choices[0].message"]
+  CL --> RSP["Responses API<br/>instructions + input → output_text<br/>id → nối lượt (chương 04)"]
+  CL --> EMB["Embeddings → vector (chương 06)"]
+  CL --> IMG["Images (gpt-image-1)"]
+  CL --> VID["Video (Sora)<br/>job async, poll trạng thái"]
+  CHAT --> OPT["Tuỳ chọn chung"]
+  RSP --> OPT
+  OPT --> STR["stream=True"]
+  OPT --> SO["Structured output<br/>json_schema strict"]
+  OPT --> RSN["Reasoning effort"]
+  PROMPT["Prompt: system message · few-shot<br/>refine · critique"] -->|"đưa vào"| CHAT
+  PROMPT -->|"đưa vào"| RSP
+  </div>
+
+  <h3>02.3 · Chi tiết: hình dạng request / response</h3>
+  <p class="note">Cùng 1 việc, mỗi API đặt tham số và kết quả ở chỗ khác nhau.</p>
   <div class="mermaid">
 flowchart LR
-  ENTRA["Entra ID<br/>cấp access token"] -->|"có người dùng đăng nhập"| AC["Authorization code + PKCE<br/>(Proof Key for Code Exchange: chống đánh cắp code)<br/>delegated: app thay mặt user"]
-  ENTRA -->|"không có người (app/daemon)"| CC["Client credentials<br/>app-only · managed identity = bản không cần secret"]
-  ENTRA -->|"API gọi tiếp API khác"| OBO["On-behalf-of<br/>đổi token user lấy token mới, giữ danh tính user"]
-  ENTRA -->|"thiết bị không có trình duyệt"| DC["Device code"]
-  CA["Conditional Access<br/>xét thiết bị, vị trí, rủi ro"] -.->|"TRƯỚC khi cấp token"| ENTRA
-  CC --> FOUNDRY["Gọi Foundry: DefaultAzureCredential<br/>scope https://ai.azure.com/.default"]
-  AC --> MCP["MCP tool: OAuth identity passthrough<br/>lần đầu trả oauth_consent_request + consent_link<br/>user đồng ý → gọi tiếp previous_response_id<br/>offline_access để tự làm mới token<br/>user cần role Foundry Agent Consumer"]
-  AC --> SRCH["AI Search document-level security<br/>token user qua x-ms-query-source-authorization<br/>scope https://search.azure.com/.default"]
-  CC --> OAPI["OpenAPI tool: anonymous / key / bearer /<br/>project managed identity (khai audience)<br/>❌ không có OAuth passthrough"]
+  subgraph CC["Chat Completions"]
+    C1["messages = [system, user, assistant…]"] --> C2["choices[0].message.content"]
+    C3["response_format = json_schema strict"] --> C2
+    C2 --> C4["finish_reason: stop · length · content_filter"]
+  end
+  subgraph RS["Responses"]
+    R1["instructions + input"] --> R2["output_text<br/>output[] = message · function_call · …"]
+    R3["text.format = json_schema strict<br/>hoặc responses.parse → output_parsed"] --> R2
+    R2 --> R4["id → previous_response_id ở lượt sau<br/>background=True → responses.retrieve(id)"]
+  end
+  subgraph IM["Images"]
+    I1["prompt (+ ảnh gốc + mask = inpainting)"] --> I2["data[].b64_json"]
+    I2 --> I3["Content Credentials (C2PA)<br/>gắn sẵn trong ảnh"]
+  end
   </div>
 
-  <h3>10.5 · Foundry Memory — preview (chương 04)</h3>
-  <p class="note"><b>Bẫy:</b> "nhớ sở thích user qua nhiều phiên" → <b>memory</b>, KHÔNG phải fine-tune, KHÔNG phải conversation history. Khách đòi xoá dữ liệu → xoá conversation + <code>delete_scope</code>.</p>
+  <!-- ===================== 03 ===================== -->
+  <h2 id="ch03">03 · Build &amp; deploy agent: tool, guardrail, quản trị</h2>
+  <p class="note">Agent = model + instructions + tools, sống trong <b>project</b>. App gọi agent qua Responses API; agent tự quyết định gọi tool. Chi tiết: <code>03_build_and_deploy_agents/_REVIEW.md</code>.</p>
+
+  <h3>03.1 · Thống kê: chương này có những gì</h3>
+  <table class="kb">
+    <tr><th>Nhóm</th><th>Thành phần</th><th>Là gì / làm gì</th></tr>
+    <tr><td rowspan="3">Agent</td><td><b>Prompt agent</b></td><td>Khai báo trên Foundry: <b>name + model deployment + instructions</b> (bắt buộc), tools (tuỳ chọn). Có version.</td></tr>
+    <tr><td><b>Hosted agent</b></td><td>Code agent của bạn (vd Agent Framework) đóng container, chạy trên Foundry.</td></tr>
+    <tr><td><b>Agent Framework agent</b></td><td><code>Agent(client=FoundryChatClient(...))</code>: code-first, chạy ở app của bạn.</td></tr>
+    <tr><td rowspan="3">SDK / object</td><td><code>azure-ai-projects</code> → <code>AIProjectClient</code></td><td><code>agents.create_version(PromptAgentDefinition(...))</code>, <code>delete_version</code>.</td></tr>
+    <tr><td><code>project.get_openai_client(agent_name=…)</code></td><td>Gọi agent: <code>responses.create(input=...)</code>.</td></tr>
+    <tr><td><code>agent-framework-foundry</code> → <code>FoundryChatClient</code>, <code>@tool</code></td><td>Agent code-first; <code>@tool(approval_mode="always_require")</code> để người duyệt.</td></tr>
+    <tr><td rowspan="6">Tool</td><td><code>FunctionTool</code></td><td>Hàm của bạn; app chạy hàm rồi gửi <code>FunctionCallOutput</code> lại.</td></tr>
+    <tr><td><code>CodeInterpreterTool</code> · <code>FileSearchTool</code></td><td>Chạy Python trong sandbox · tìm trong vector store.</td></tr>
+    <tr><td><code>MCPTool</code> · <code>OpenApiTool</code> · <code>AzureFunctionTool</code></td><td>Gọi server MCP (có bước duyệt) · REST API theo spec · Azure Functions.</td></tr>
+    <tr><td>Bing grounding · <code>web_search</code> · Web IQ</td><td>Tìm trên web.</td></tr>
+    <tr><td>Azure AI Search tool · Foundry IQ</td><td>Tìm trong dữ liệu công ty (chương 06).</td></tr>
+    <tr><td>Work IQ · Fabric IQ</td><td>Dữ liệu Microsoft 365 · dữ liệu Fabric.</td></tr>
+    <tr><td rowspan="4">Quản trị</td><td><b>Guardrail</b> cho agent</td><td>4 điểm: User input · Tool call · Tool response · Output; hành động Annotate / Annotate and block.</td></tr>
+    <tr><td><b>Chế độ thực thi</b></td><td>Autonomous · <b>Human-in-the-loop</b> (dừng chờ duyệt) · Suggestion-only.</td></tr>
+    <tr><td><b>Task-scoped API access</b></td><td>Agent chỉ được gọi đúng thao tác cần qua API, không DB trực tiếp / Contributor / account key.</td></tr>
+    <tr><td>Publish</td><td>Đưa agent ra Teams / Microsoft 365 Copilot.</td></tr>
+  </table>
+
+  <h3>03.2 · Tổng quan: agent và mọi thứ xung quanh</h3>
+  <div class="mermaid">
+flowchart LR
+  subgraph PRJ["Foundry project"]
+    AGENT["Prompt agent (có version)<br/>name + model + instructions"]
+    TOOLS["Tools"]
+    GR["Guardrail"]
+  end
+  AGENT -->|"chạy trên"| DEP["Model deployment (chương 01)"]
+  AGENT -->|"dùng"| TOOLS
+  GR -.->|"lọc"| AGENT
+  TOOLS --> FUNC["Function"]
+  TOOLS --> CI["Code Interpreter"]
+  TOOLS --> FS["File Search → vector store"]
+  TOOLS --> MCP["MCP server"]
+  TOOLS --> OAPI["OpenAPI · Azure Functions"]
+  TOOLS --> WEB["Bing / web_search / Web IQ"]
+  TOOLS --> IQ["Work IQ · Fabric IQ"]
+  TOOLS --> SEARCH["Azure AI Search / Foundry IQ (chương 06)"]
+  APP["App"] -->|"responses.create"| AGENT
+  AGENT --> CONV["Conversation / memory (chương 04)"]
+  AGENT --> MULTI["Nhiều agent (chương 05)"]
+  HOST["Hosted agent<br/>container code của bạn"] -->|"chạy trong"| PRJ
+  AGENT -->|"publish"| TEAMS["Teams / M365 Copilot"]
+  </div>
+
+  <h3>03.3 · Chi tiết: vòng gọi agent và tool</h3>
+  <p class="note">Function tool do <b>app</b> chạy; MCP mặc định cần <b>duyệt</b> trước khi gọi.</p>
+  <div class="mermaid short">
+flowchart LR
+  APP["App"] -->|"1. responses.create(input)"| AG["Agent"]
+  AG -->|"2. model quyết định gọi tool"| OUT["response.output[]"]
+  OUT -->|"item function_call"| RUN["3a. App chạy hàm Python"]
+  RUN -->|"FunctionCallOutput(call_id)<br/>+ previous_response_id"| AG
+  OUT -->|"item mcp_approval_request"| APR["3b. App / người duyệt"]
+  APR -->|"mcp_approval_response(approve)"| AG
+  AG -->|"tool built-in<br/>(Code Interpreter, File Search, Search…)"| BUILTIN["Foundry tự gọi, app không làm gì"]
+  BUILTIN --> AG
+  AG -->|"4. output_text<br/>(structured output nếu có schema)"| APP
+  </div>
+
+  <h3>03.4 · Chi tiết: guardrail 4 điểm · chế độ thực thi · quyền</h3>
+  <div class="mermaid">
+flowchart LR
+  UI["① User input"] --> AG["Agent"]
+  AG --> TC["② Tool call<br/>agent gửi dữ liệu cho tool"]
+  TC --> TOOL["Tool<br/>(AI Search, OpenAPI, MCP…)"]
+  TOOL --> TR["③ Tool response<br/>tool trả về"]
+  TR --> AG
+  AG --> OUT["④ Output"]
+  GR["Custom guardrail gán cho AGENT<br/>control: Violence, Hate, Sexual, Self-harm,<br/>Jailbreak, Indirect attack, Protected material<br/>hành động: Annotate / Annotate and block"] -.-> UI
+  GR -.-> TC
+  GR -.-> TR
+  GR -.-> OUT
+  AG -->|"việc rủi ro thấp"| AUTO["Autonomous execution"]
+  AG -->|"việc rủi ro cao (vd đơn > $10k)"| HITL["Human-in-the-loop execution<br/>dừng chờ người duyệt rồi mới chạy"]
+  AG -->|"chỉ gợi ý"| SUG["Suggestion-only"]
+  AG -->|"quyền tới production"| TS["Task-scoped API access<br/>chỉ mở đúng thao tác cần"]
+  TS -.->|"thay cho (quá rộng)"| BAD["Direct DB · Contributor RG · Shared account key"]
+  </div>
+
+  <!-- ===================== 04 ===================== -->
+  <h2 id="ch04">04 · Hội thoại &amp; memory của agent</h2>
+  <p class="note">3 tầng nhớ: <b>lịch sử 1 cuộc chat</b> (ngắn hạn) → <b>memory theo user</b> (dài hạn, nhiều phiên) → <b>tri thức chung</b> (Foundry IQ, chương 06). Chi tiết: <code>04_agent_conversation_management/_REVIEW.md</code>.</p>
+
+  <h3>04.1 · Thống kê: chương này có những gì</h3>
+  <table class="kb">
+    <tr><th>Nhóm</th><th>Thành phần</th><th>Là gì / làm gì</th></tr>
+    <tr><td rowspan="4">Responses / Foundry</td><td><b>Conversations API</b> (conversation id)</td><td>Server giữ lịch sử của 1 cuộc chat.</td></tr>
+    <tr><td><code>previous_response_id</code></td><td>Nối lượt nhẹ, không cần object conversation.</td></tr>
+    <tr><td><code>store=False</code></td><td>Zero data retention: server không lưu, app tự nối output item.</td></tr>
+    <tr><td>Compaction</td><td>Rút gọn lịch sử khi quá dài (tóm tắt / cắt bớt).</td></tr>
+    <tr><td rowspan="3">Agent Framework</td><td><code>AgentSession</code></td><td>Phiên hội thoại của agent code-first.</td></tr>
+    <tr><td><code>FileHistoryProvider</code> · <code>FileMemoryProvider</code></td><td>Framework tự lưu / nạp lịch sử và memory.</td></tr>
+    <tr><td><code>ContextWindowCompactionStrategy</code></td><td>Tự rút gọn khi gần đầy context window.</td></tr>
+    <tr><td rowspan="4">Foundry Memory (preview)</td><td><b>Memory store</b></td><td>Kho nhớ dài hạn; cần chat model + embedding model.</td></tr>
+    <tr><td>3 loại memory</td><td>User profile · Chat summary · Procedural.</td></tr>
+    <tr><td><code>MemorySearchPreviewTool</code> · scope</td><td>Gắn memory vào prompt agent; scope = mỗi user 1 vùng nhớ.</td></tr>
+    <tr><td><code>delete_scope</code> · TTL</td><td>Xoá memory 1 người · tự hết hạn.</td></tr>
+  </table>
+
+  <h3>04.2 · Tổng quan: ai giữ ngữ cảnh?</h3>
+  <div class="mermaid short">
+flowchart LR
+  CTX["Ngữ cảnh của agent"] -->|"app tự giữ"| SL["Stateless<br/>gửi lại toàn bộ messages[]"]
+  CTX -->|"server giữ 1 cuộc chat"| CV["Conversations API<br/>conversation id"]
+  CTX -->|"server nối từng lượt"| PR["previous_response_id"]
+  PR -.->|"store=False thì không lưu"| ZDR["Zero data retention<br/>app tự nối output item"]
+  CTX -->|"framework giữ (code-first)"| AFS["AgentSession<br/>+ FileHistoryProvider"]
+  CV --> CMP["Compaction khi quá dài"]
+  AFS --> CMP2["ContextWindowCompactionStrategy"]
+  CTX -->|"dài hạn, nhiều phiên, theo user"| MEM["Foundry Memory (04.3)<br/>(tự làm: vector index + top-K)"]
+  CTX -->|"tài liệu chung có phân quyền"| FIQ["Foundry IQ (chương 06)"]
+  CV --> CRIT["Critique / reflection<br/>sửa câu trả lời trong CÙNG conversation"]
+  </div>
+
+  <h3>04.3 · Chi tiết: Foundry Memory (preview)</h3>
   <div class="mermaid">
 flowchart LR
   STORE["Memory store<br/>project.beta.memory_stores.create<br/>cần chat model + embedding model<br/>khuyên: mỗi agent 1 store"] -->|"LLM tự làm"| PIPE["Trích fact → gộp trùng,<br/>giải quyết mâu thuẫn → tìm khi cần"]
@@ -388,187 +595,473 @@ flowchart LR
   STORE -->|"app tự điều khiển"| LOW["search_memories / begin_update_memories<br/>phải tự truyền scope"]
   STORE -->|"quyền riêng tư"| PRIV["delete_scope: xoá memory 1 người<br/>default_ttl_seconds (0 = không hết hạn)<br/>user_profile_details: đừng lưu dữ liệu nhạy cảm"]
   STORE -->|"giới hạn và rủi ro"| LIM["100 scope/store · 10.000 memory/scope<br/>chưa hỗ trợ VNet<br/>memory bị đầu độc → bật Prompt Shields"]
-  CMP["So sánh"] -.-> C1["Conversation history = ngắn hạn, 1 cuộc chat<br/>Memory = dài hạn, nhiều phiên, theo user<br/>Foundry IQ = tài liệu chung có phân quyền"]
+  CMPR["So sánh"] -.-> C1["Conversation history = ngắn hạn, 1 cuộc chat<br/>Memory = dài hạn, nhiều phiên, theo user<br/>Foundry IQ = tài liệu chung có phân quyền<br/>Fine-tune = đổi trọng số, KHÔNG phải để nhớ user"]
   </div>
 
-  <h3>10.6 · Document-level security — AI Search / Foundry IQ (chương 06)</h3>
-  <p class="note"><b>Bẫy:</b> phân quyền từng tài liệu <b>không tự bật</b>. Thiếu header token user → kết quả <b>không được lọc</b>. Role trên Search service chỉ quyết định ai vào được index, <b>không</b> lọc từng tài liệu.</p>
+  <!-- ===================== 05 ===================== -->
+  <h2 id="ch05">05 · Multi-agent orchestration</h2>
+  <p class="note">Nhiều agent dùng chung 1 chat client, được ghép bằng <b>builder dựng sẵn</b> (pattern) hoặc <b>WorkflowBuilder</b> (graph tự vẽ). Chi tiết: <code>05_multi_agent_orchestration_patterns/_REVIEW.md</code>.</p>
+
+  <h3>05.1 · Thống kê: chương này có những gì</h3>
+  <table class="kb">
+    <tr><th>Nhóm</th><th>Thành phần</th><th>Là gì / làm gì</th></tr>
+    <tr><td rowspan="3">Gói</td><td><code>agent-framework-core</code></td><td><code>Agent</code>, <code>WorkflowBuilder</code>, <code>Executor</code>, <code>WorkflowContext</code>, <code>@handler</code>, checkpoint.</td></tr>
+    <tr><td><code>agent-framework-orchestrations</code></td><td>Builder dựng sẵn: Sequential, Concurrent, Handoff, GroupChat, Magentic.</td></tr>
+    <tr><td><code>agent-framework-foundry</code> → <code>FoundryChatClient</code></td><td>Chat client tới model trong Foundry project; tạo 1 lần, dùng chung.</td></tr>
+    <tr><td rowspan="6">Pattern dựng sẵn</td><td><b>Sequential</b></td><td>A → B → C, đầu ra nối đầu vào.</td></tr>
+    <tr><td><b>Concurrent</b></td><td>Chạy song song, aggregator gộp kết quả (gắn nhãn nguồn).</td></tr>
+    <tr><td><b>Handoff</b></td><td>Agent tự chuyển người phụ trách; framework sinh tool "chuyển cho X".</td></tr>
+    <tr><td><b>Group chat</b></td><td>Nhiều agent bàn luận; orchestrator chọn lượt; cần max rounds + điều kiện dừng.</td></tr>
+    <tr><td><b>Magentic</b></td><td>Manager lập kế hoạch (task ledger) nhiều vòng; có duyệt kế hoạch.</td></tr>
+    <tr><td><b>Supervisor</b></td><td><code>agent.as_tool()</code>: agent con thành tool của agent điều phối.</td></tr>
+    <tr><td rowspan="4">Graph tự vẽ</td><td><code>WorkflowBuilder</code></td><td>Graph executor + edge (thẳng, switch-case, fan-out / fan-in), <code>max_iterations</code>.</td></tr>
+    <tr><td><code>Executor</code> + <code>@handler</code></td><td>1 nút xử lý; <code>ctx.send_message</code> đi theo edge, <code>ctx.yield_output</code> ra output.</td></tr>
+    <tr><td>Checkpoint</td><td><code>FileCheckpointStorage</code>: lưu trạng thái, chạy tiếp từ <code>checkpoint_id</code>.</td></tr>
+    <tr><td>Human-in-the-loop</td><td><code>ctx.request_info</code> ↔ <code>@response_handler</code>; <code>approval_mode="always_require"</code>.</td></tr>
+  </table>
+
+  <h3>05.2 · Tổng quan: các pattern ghép agent</h3>
+  <div class="mermaid short">
+flowchart LR
+  CLIENT["FoundryChatClient<br/>(tạo 1 lần, dùng chung)"] --> AGS["Các Agent<br/>name + instructions + tools"]
+  subgraph ORCH["Builder dựng sẵn · gói agent-framework-orchestrations"]
+    direction TB
+    SEQ["Sequential<br/>A → B → C"]
+    CONC["Concurrent<br/>song song + aggregator gắn nhãn"]
+    HAND["Handoff<br/>agent tự chuyển người phụ trách"]
+    GC["Group chat / Reflection<br/>orchestrator chọn lượt<br/>generator ↔ critic"]
+    MAG["Magentic<br/>manager + task ledger"]
+  end
+  subgraph CORE["Tự ghép · gói agent-framework-core"]
+    direction TB
+    SUP["Supervisor<br/>agent con = tool (as_tool)"]
+    WF["WorkflowBuilder (05.3)<br/>graph tự vẽ<br/>(5 builder kia cũng dựng trên nó)"]
+  end
+  AGS --> ORCH
+  AGS --> CORE
+  CONC --> REP["Báo cáo minh bạch<br/>nhóm theo vị trí + attribution<br/>+ đồng ý / mâu thuẫn"]
+  </div>
+
+  <h3>05.3 · Chi tiết: bên trong WorkflowBuilder</h3>
+  <div class="mermaid short">
+flowchart LR
+  WB["WorkflowBuilder(start_executor, max_iterations,<br/>checkpoint_storage)"] --> E1["Executor A<br/>@handler(input, ctx)"]
+  E1 -->|"ctx.send_message → edge"| E2["Executor B"]
+  E1 -->|"add_switch_case_edge_group<br/>Case(condition) / Default"| E3["Executor C"]
+  E2 -->|"ctx.yield_output"| OUTW["Output của workflow"]
+  E3 -->|"ctx.yield_output"| OUTW
+  AGENTX["Agent"] -.->|"bọc thành executor"| E2
+  E1 -->|"ctx.request_info"| HIL["App nhận event request_info<br/>trả lời bằng run(responses=...)"]
+  HIL -->|"@response_handler"| E1
+  WB -.->|"lưu trạng thái"| CK["FileCheckpointStorage<br/>run(checkpoint_id=…) chạy tiếp"]
+  </div>
+
+  <!-- ===================== 06 ===================== -->
+  <h2 id="ch06">06 · RAG, Azure AI Search, Foundry IQ</h2>
+  <p class="note">Dữ liệu đi qua <b>indexer + skillset</b> vào <b>index</b> của Azure AI Search; agent / app tìm bằng hybrid + semantic hoặc qua <b>Foundry IQ</b> (knowledge base + agentic retrieval). Chi tiết: <code>06_rag_and_foundry_iq_grounding/_REVIEW.md</code>.</p>
+
+  <h3>06.1 · Thống kê: chương này có những gì</h3>
+  <table class="kb">
+    <tr><th>Nhóm</th><th>Thành phần</th><th>Là gì / làm gì</th></tr>
+    <tr><td rowspan="5">Search service</td><td><b>Replica</b> · <b>Partition</b></td><td>Replica = thêm sức chịu truy vấn (QPS, Queries Per Second). Partition = thêm dung lượng dữ liệu / tốc độ index.</td></tr>
+    <tr><td><b>Index</b></td><td>Field (searchable / filterable / vector), analyzer, normalizer, vector profile, semantic configuration, scoring profile.</td></tr>
+    <tr><td><b>Data source</b> · <b>Indexer</b> · <b>Skillset</b></td><td>Nguồn (Blob, ADLS Gen2…) → indexer kéo dữ liệu → skillset làm giàu (OCR, chunk, embed).</td></tr>
+    <tr><td><b>Index projection</b> · <b>Knowledge store</b></td><td>1 chunk → 1 document con · lưu enrichment ra Storage (table / object / file projection).</td></tr>
+    <tr><td><b>Enrichment cache</b></td><td>Lưu output của skill để re-index nhanh.</td></tr>
+    <tr><td rowspan="4">Skill hay gặp</td><td>DocumentExtractionSkill (<code>Util</code>)</td><td>Lấy nội dung file bên trong skillset.</td></tr>
+    <tr><td>Document Layout skill · ContentUnderstandingSkill</td><td>Chunk theo heading / bảng, tách ảnh kèm trang + vị trí.</td></tr>
+    <tr><td>OCR · Merge · Split · AzureOpenAIEmbedding</td><td>Đọc chữ ảnh · gộp text · chia chunk cố định · tạo vector.</td></tr>
+    <tr><td>Custom skill (Web API)</td><td>Gọi API ngoài; <code>batchSize</code> + <code>degreeOfParallelism</code> giới hạn tốc độ.</td></tr>
+    <tr><td rowspan="3">Truy vấn</td><td><b>Hybrid</b> = BM25 + vector</td><td><code>search_text</code> + <code>vector_queries</code> cùng 1 call.</td></tr>
+    <tr><td><b>Semantic ranker</b></td><td>Xếp hạng lại (L2) + captions / answers.</td></tr>
+    <tr><td><b>Multimodal embeddings</b> (Azure Vision)</td><td>Ảnh + text chung 1 không gian vector → tìm bằng ảnh hoặc chữ.</td></tr>
+    <tr><td rowspan="3">Foundry IQ</td><td><b>Knowledge source</b></td><td>1 nguồn: index · Blob · SharePoint · web…</td></tr>
+    <tr><td><b>Knowledge base</b></td><td>Gom nhiều source sau 1 endpoint; agent nối qua MCP tool <code>knowledge_base_retrieve</code>.</td></tr>
+    <tr><td><b>Agentic retrieval</b></td><td>Tách câu hỏi thành subquery (<code>low</code> / <code>medium</code>; <code>minimal</code> không tách), gộp kết quả có citation.</td></tr>
+    <tr><td rowspan="1">Cũ (đề vẫn hỏi)</td><td><b>Azure OpenAI On Your Data</b></td><td><b>Strictness</b> 1–5 (tăng = lọc tài liệu ít liên quan) · Retrieved documents (top N).</td></tr>
+    <tr><td rowspan="1">SDK</td><td><code>azure-search-documents</code></td><td><code>SearchIndexClient</code> (index) · <code>SearchIndexerClient</code> (indexer, skillset) · <code>SearchClient</code> (truy vấn).</td></tr>
+  </table>
+
+  <h3>06.2 · Tổng quan: pipeline RAG — nạp → tìm → trả lời</h3>
   <div class="mermaid">
 flowchart LR
-  NEED["Mỗi người chỉ thấy<br/>tài liệu mình được xem"] -->|"cách cũ, GA, mọi API"| SF["Security filter (tự làm)<br/>index có field group_ids (filterable)<br/>APP tự tra nhóm của user rồi thêm $filter<br/>group_ids/any(g: search.in(g, 'g1,g2'))"]
-  NEED -->|"cách mới, native"| NAT["Index bật permissionFilterOption<br/>field permissionFilter = userIds / groupIds / rbacScope<br/>lưu Entra object ID (GUID = Globally Unique Identifier), không phải email"]
-  NAT -->|"nạp quyền từ nguồn"| SRC["ADLS Gen2 (Azure Data Lake Storage Gen2):<br/>ACL (Access Control List) = ai được đọc TỪNG file<br/>≤32 entry/file · tự làm mới ~hằng ngày<br/>Blob thường: chỉ RBAC scope của CẢ container<br/>Purview sensitivity labels"]
+  DOC["Tài liệu / Blob / ADLS Gen2<br/>(PDF, Word, PPT có ảnh)"] -->|"data source"| IDXR["Indexer"]
+  IDXR -->|"chạy"| SKS["Skillset (06.3)"]
+  SKS --> INDEX["Index (06.4)<br/>text + vector"]
+  SKS --> KS["Knowledge store<br/>table projection → phân tích"]
+  SKS -.-> CACHE["Enrichment cache"]
+  INDEX --> HYB["Hybrid (BM25 + vector)<br/>+ Semantic ranker"]
+  INDEX -->|"knowledge source"| KB["Foundry IQ<br/>knowledge base"]
+  KB --> AR["Agentic retrieval"]
+  HYB --> AGENT["Agent / app<br/>(ảnh + câu hỏi → vision-enabled chat model)"]
+  AR -->|"MCP tool knowledge_base_retrieve"| AGENT
+  AGENT --> ANS["Trả lời + citation"]
+  SEC["Document-level security (06.5)"] -.->|"lọc kết quả theo user"| INDEX
+  OYD["Azure OpenAI On Your Data (cũ)"] -->|"cũng dùng"| INDEX
+  OYD --> STRC["Strictness 1–5 · Retrieved documents (top N)"]
+  </div>
+
+  <h3>06.3 · Chi tiết: skillset</h3>
+  <div class="mermaid">
+flowchart LR
+  FILE["File gốc<br/>(allowSkillsetToReadFileData → /document/file_data)"] --> DEX["DocumentExtractionSkill<br/>tự điều khiển việc tách nội dung"]
+  FILE --> LAY["Document Layout skill<br/>chunk theo heading / bảng<br/>tách ảnh + trang + bounding region"]
+  FILE --> CUS["ContentUnderstandingSkill<br/>1 skill thay OCR + Merge + Split"]
+  IMG["Ảnh chuẩn hoá<br/>(imageAction = generateNormalizedImages)"] --> OCR["OCR skill"]
+  OCR --> MRG["Merge skill"]
+  MRG --> SPL["Split skill<br/>chia cố định (không semantic)"]
+  LAY -.->|"mục quá dài"| SPL
+  SPL --> EMB["AzureOpenAIEmbedding skill"]
+  LAY --> MME["Multimodal embeddings<br/>(Azure Vision): ảnh + text"]
+  EMB --> PROJ["Index projection<br/>1 chunk → 1 document con<br/>parent_key_field_name: string, filterable"]
+  MME --> PROJ
+  WEBAPI["Custom skill (Web API)"] -->|"giới hạn tốc độ"| RATE["batchSize + degreeOfParallelism"]
+  WEBAPI -->|"lỗi tạm thời"| NUL["trả null + continue on partial failure"]
+  </div>
+
+  <h3>06.4 · Chi tiết: index &amp; service</h3>
+  <div class="mermaid short">
+flowchart LR
+  INDEX["Index"] --> FLD["Field: searchable · filterable · sortable<br/>facetable · vector (dimensions)"]
+  INDEX --> ANL["Analyzer (đặt lúc tạo field, cho full-text)<br/>• standard.lucene: mặc định<br/>• standardasciifolding.lucene: bỏ dấu<br/>• keyword: giữ nguyên cả chuỗi (mã SP)<br/>• ngôn ngữ: vi.microsoft, en.lucene… (stemming)<br/>• custom: tokenizer + filter"]
+  INDEX --> NRM["Normalizer (cho filter / sort / facet)<br/>• lowercase → samsung khớp Samsung<br/>• standard: lowercase + asciifolding"]
+  INDEX --> VEC["Vector profile<br/>thuật toán HNSW + vectorizer"]
+  INDEX --> SEM["Semantic configuration<br/>(Foundry IQ cần nếu dùng index có sẵn)"]
+  INDEX --> SCP["Scoring profile<br/>KHÔNG đổi điểm vector thuần"]
+  SVC["Search service"] -->|"thêm sức truy vấn (QPS)"| REPL["Replica"]
+  SVC -->|"thêm dung lượng dữ liệu"| PART["Partition"]
+  SVC -->|"chứa"| INDEX
+  </div>
+
+  <h3>06.5 · Chi tiết: document-level security</h3>
+  <p class="note">Thiếu header token user → kết quả <b>không được lọc</b>. Role trên Search service chỉ quyết định ai vào được index.</p>
+  <div class="mermaid">
+flowchart LR
+  NEED["Mỗi người chỉ thấy<br/>tài liệu mình được xem"] -->|"cách cũ, GA, mọi API"| SF["Security filter (tự làm)<br/>field group_ids (filterable)<br/>APP tự tra nhóm rồi thêm $filter<br/>group_ids/any(g: search.in(g, 'g1,g2'))"]
+  NEED -->|"cách mới, native"| NAT["Index bật permissionFilterOption<br/>field permissionFilter = userIds / groupIds / rbacScope<br/>lưu Entra object ID (GUID), không phải email"]
+  NAT -->|"nạp quyền từ nguồn"| SRC["ADLS Gen2 (Azure Data Lake Storage Gen2):<br/>ACL (Access Control List) từng file, ≤32 entry/file<br/>Blob thường: chỉ RBAC scope của CẢ container<br/>Purview sensitivity labels"]
   NAT -->|"Foundry IQ knowledge source"| ING["ingestionPermissionOptions<br/>chỉ nguồn CÓ index"]
-  NAT -->|"lúc hỏi"| HDR["Header x-ms-query-source-authorization<br/>= token của NGƯỜI DÙNG<br/>engine tự tạo filter, app không viết"]
+  NAT -->|"lúc hỏi"| HDR["Header x-ms-query-source-authorization<br/>= token của NGƯỜI DÙNG<br/>engine tự tạo filter"]
   HDR --> AUTHZ["Header Authorization vẫn là token APP<br/>app cần Search Index Data Reader"]
   </div>
 
-  <h3>10.7 · Diagnostic setting &amp; KQL (chương 09)</h3>
-  <p class="note"><b>Bẫy:</b> log của resource <b>không tự có</b> → phải tạo diagnostic setting. "Kiểm toán ai gọi resource" → category <b>Audit</b> vào Log Analytics. Log / tracing chỉ <b>ghi lại</b>, không chấm đúng sai → muốn phát hiện chất lượng giảm thì dùng evaluation + alert.</p>
+  <!-- ===================== 07 ===================== -->
+  <h2 id="ch07">07 · Vision, Language, Speech</h2>
+  <p class="note">Các dịch vụ AI "có sẵn" (Foundry Tools) cùng nằm trong Foundry resource: mỗi dịch vụ 1 client riêng. Custom Vision, Video Indexer, Spatial Analysis là sản phẩm riêng. Chi tiết: <code>07_vision_language_and_speech/_REVIEW.md</code>.</p>
+
+  <h3>07.1 · Thống kê: chương này có những gì</h3>
+  <table class="kb">
+    <tr><th>Nhóm</th><th>Thành phần</th><th>Là gì / làm gì</th></tr>
+    <tr><td rowspan="5">Vision</td><td><b>Image Analysis 4.0</b> → <code>ImageAnalysisClient</code></td><td>1 call nhiều <code>VisualFeatures</code>: caption, dense captions, tags, objects, people, read (OCR), smart crops.</td></tr>
+    <tr><td><b>Face</b></td><td>Phát hiện khuôn mặt.</td></tr>
+    <tr><td><b>Spatial Analysis</b></td><td>Phân tích video camera <b>trực tiếp</b>: có người, đếm, đi qua vùng; chạy container ở edge.</td></tr>
+    <tr><td><b>Custom Vision</b></td><td>Train phân loại / object detection bằng ảnh của bạn; training key ≠ prediction key.</td></tr>
+    <tr><td><b>Video Indexer</b></td><td>Phân tích video đã upload: transcript, cảnh, ngôn ngữ, custom language model.</td></tr>
+    <tr><td rowspan="3">Language</td><td><b>Text Analytics</b> → <code>TextAnalyticsClient</code></td><td>NER, PII redaction, sentiment / opinion mining, summarization, detect language.</td></tr>
+    <tr><td><b>CLU</b> → <code>ConversationAnalysisClient</code></td><td>Intent + entity; train Standard / Advanced; đánh giá precision / recall / F1.</td></tr>
+    <tr><td><b>Translator</b></td><td><code>TextTranslationClient</code> (dịch, transliterate, dictionary lookup) · <code>DocumentTranslationClient</code> (batch) · <code>SingleDocumentTranslationClient</code> · Custom Translator (BLEU 0–100).</td></tr>
+    <tr><td rowspan="3">Speech</td><td><b>STT / TTS</b> (Speech SDK, REST)</td><td>Realtime, fast, batch transcription (audio ở Blob) · giọng đọc + SSML.</td></tr>
+    <tr><td><b>Voice Live</b> → <code>azure.ai.voicelive.aio.connect</code></td><td>STT + LLM + TTS realtime, async-only, websocket.</td></tr>
+    <tr><td><b>Azure Speech MCP Server</b></td><td>Gắn Speech vào agent: Foundry resource key + SAS (Shared Access Signature) cho container / file.</td></tr>
+    <tr><td rowspan="1">Triển khai</td><td><b>Container</b> AI service</td><td>Connected (gửi billing) / Disconnected (offline, cần duyệt). Không có container cho Azure OpenAI.</td></tr>
+  </table>
+
+  <h3>07.2 · Tổng quan: các dịch vụ và chức năng chính</h3>
   <div class="mermaid">
+flowchart LR
+  FR["Foundry resource<br/>(Foundry Tools)"] --> VIS["Vision"]
+  FR --> LAN["Language"]
+  FR --> TRN["Translator"]
+  FR --> SPE["Speech"]
+  VIS --> IA["Image Analysis 4.0 (07.3)"]
+  VIS --> FACE["Face detection"]
+  VIS --> SA["Spatial Analysis<br/>video camera live · container edge"]
+  CVX["Custom Vision (07.4)<br/>sản phẩm riêng"] -.->|"model riêng của bạn"| VIS
+  VIX["Video Indexer (07.6)<br/>video đã upload"] -.->|"dùng"| SPE
+  LAN --> TA["Text Analytics: NER · PII<br/>sentiment · summarization (07.5)"]
+  LAN --> CLU["CLU: intent + entity"]
+  TRN --> TT["Text · Document · Custom Translator"]
+  SPE --> STT["STT · TTS + SSML"]
+  SPE --> VL["Voice Live (07.6)"]
+  SPE --> SMCP["Speech MCP Server → agent (chương 03)"]
+  FR -.->|"chạy ở on-prem"| CONT["Container AI service (07.4)"]
+  IMG2["Ảnh → dữ liệu có cấu trúc<br/>(vd kệ hàng: vị trí + tồn kho)"] -.->|"thuộc"| CU["Content Understanding (chương 08)"]
+  </div>
+
+  <h3>07.3 · Chi tiết: Image Analysis 4.0 — feature nào có toạ độ</h3>
+  <p class="note"><code>CAPTION</code> = 1 câu cả ảnh, không toạ độ; <code>DENSE_CAPTIONS</code> = mô tả từng vùng nên có <code>bounding_box</code>.</p>
+  <div class="mermaid short">
+flowchart LR
+  IMG["Ảnh"] --> IA["ImageAnalysisClient.analyze<br/>1 call nhiều VisualFeatures"]
+  IA --> CAPT["Caption (1 câu cả ảnh)"]
+  IA --> DENSE["Dense captions (≤10 vùng)"]
+  IA --> TAGS["Tags"]
+  IA --> OBJP["Objects / People"]
+  IA --> READ["Read (OCR)<br/>chữ in + viết tay"]
+  IA --> CROP["Smart crops"]
+  OBJP -. bounding_box .-> BOX["Toạ độ HỘP<br/>(x,y,width,height)"]
+  CROP -. bounding_box .-> BOX
+  DENSE -. bounding_box .-> BOX
+  READ -. bounding_polygon .-> POLY["Toạ độ ĐA GIÁC<br/>(lines + words)"]
+  CAPT -. không toạ độ .-> NONE["Không toạ độ"]
+  TAGS -. không toạ độ .-> NONE
+  </div>
+
+  <h3>07.4 · Chi tiết: Custom Vision &amp; container AI service</h3>
+  <div class="mermaid">
+flowchart LR
+  CV["Custom Vision<br/>hỗ trợ tới 25/09/2028"] -->|"1 nhãn / ảnh"| MC["Classification Multiclass<br/>≥5 ảnh/tag"]
+  CV -->|"nhiều nhãn / ảnh"| ML["Classification Multilabel<br/>≥5 ảnh/tag"]
+  CV -->|"vị trí, đếm"| OD["Object detection<br/>≥15 ảnh/tag · vẽ khung"]
+  CV -->|"training key"| TRAIN["Train: Quick / Advanced<br/>mỗi lần train = 1 iteration mới"]
+  TRAIN -->|"Publish"| PRED["Prediction resource<br/>app dùng prediction key + publish_name"]
+  PRED -->|"ảnh thật → tab Predictions<br/>gán nhãn lại"| TRAIN
+  TRAIN -->|"domain COMPACT<br/>export_iteration"| EXP["TensorFlow · CoreML · ONNX<br/>OpenVino · DockerFile (Linux / Windows / ARM)"]
+  EXP --> CVDOCK["Docker từ Custom Vision<br/>KHÔNG cần Eula/Billing/ApiKey"]
+  AIC["Container AI service<br/>image từ MCR"] -->|"mặc định"| CONN["Connected<br/>Eula=accept Billing=ENDPOINT ApiKey=KEY<br/>chỉ gửi số liệu billing, cần internet định kỳ"]
+  AIC -->|"hoàn toàn offline"| DISC["Disconnected<br/>xin duyệt + commitment tier<br/>DownloadLicense=True → Mounts:License"]
+  AIC --> LIST["Có container: Language · Speech · Translator<br/>Document Intelligence · Vision Read · Content Safety<br/>Azure OpenAI: KHÔNG có"]
+  </div>
+
+  <h3>07.5 · Chi tiết: Language — Text Analytics, CLU, Translator</h3>
+  <div class="mermaid">
+flowchart LR
+  LANG["Language service"] --> TA["TextAnalyticsClient"]
+  TA --> NER["NER"]
+  TA --> PII["PII redaction (redacted_text)"]
+  TA --> SENT["Sentiment / opinion mining<br/>positive + neutral → positive<br/>mixed = có cả positive và negative"]
+  TA --> SUMM["Summarization<br/>extractive / abstractive"]
+  LANG --> CLU["CLU (ConversationAnalysisClient)<br/>intent + entity<br/>train: Standard / Advanced<br/>đa ngôn ngữ: 1 project, thêm utterance ngôn ngữ yếu"]
+  CLU -.->|"chỉ khớp nguyên văn"| PM["Pattern matching (không cần CLU)"]
+  CLU --> MET["Đánh giá: Precision = TP / tất cả đoán positive<br/>Recall = TP / tất cả positive thật · F1 kết hợp"]
+  LANG --> TRANS["Translator"]
+  TRANS --> TT["Text: dịch · detect · dictionary lookup<br/>transliterate (chỉ đổi hệ chữ)"]
+  TRANS --> TD["Document: giữ layout<br/>batch (blob, async) / single (đồng bộ)"]
+  TRANS --> CTR["Custom Translator<br/>BLEU 0–100, 40–60 là tốt<br/>(evaluator Foundry: 0–1)"]
+  </div>
+
+  <h3>07.6 · Chi tiết: Speech, Voice Live, Video Indexer</h3>
+  <div class="mermaid">
+flowchart LR
+  SPEECH["Speech service"] --> STT["STT: realtime / fast / batch transcription<br/>batch: audio nằm ở Azure Blob Storage"]
+  SPEECH --> TTS["TTS + SSML"]
+  SPEECH --> VL["Voice Live session<br/>STT + LLM + TTS realtime, async-only"]
+  VL -->|"modalities"| TAU["text + audio: nói chuyện bằng giọng<br/>text: bot không nói · audio only: mất event text<br/>+ avatar: khuôn mặt ảo"]
+  VL -->|"turn detection"| MV["azure_semantic_vad_multilingual<br/>(VAD = Voice Activity Detection)"]
+  VL -->|"audio input"| EC["Echo cancellation (loa bị micro thu lại)<br/>Noise reduction (tiếng ồn)"]
+  SPEECH --> MCP["Azure Speech MCP Server (gắn vào agent)<br/>xác thực: Foundry resource key<br/>container SAS read/write · file SAS chỉ read"]
+  VIX["Video Indexer"] -->|"sourceLanguage"| MUL["multi: nhiều ngôn ngữ<br/>auto: 1 ngôn ngữ chưa biết"]
+  VIX -->|"custom language model"| CLM["NÊN: 1 câu/dòng, câu nói thật<br/>TRÁNH: lặp 1 câu, ký tự ~ # @ % &amp;,<br/>quá nhiều câu (loãng boosting)"]
+  </div>
+
+  <!-- ===================== 08 ===================== -->
+  <h2 id="ch08">08 · Trích xuất thông tin: Document Intelligence (DI) &amp; Content Understanding (CU)</h2>
+  <p class="note">DI = model chuyên cho <b>tài liệu</b> (<code>model_id</code>). CU = analyzer dùng LLM cho <b>document · image · audio · video</b> (<code>analyzer_id</code>). Cả hai đều long-running (poller → <code>.result()</code>). Chi tiết: <code>08_information_extraction/_REVIEW.md</code>.</p>
+
+  <h3>08.1 · Thống kê: chương này có những gì</h3>
+  <table class="kb">
+    <tr><th>Nhóm</th><th>Thành phần</th><th>Là gì / làm gì</th></tr>
+    <tr><td rowspan="5">Document Intelligence</td><td><code>azure-ai-documentintelligence</code> → <code>DocumentIntelligenceClient</code><br>(cũ: Form Recognizer, <code>azure-ai-formrecognizer</code>)</td><td><code>begin_analyze_document(model_id)</code>: nhận PDF, Word, Excel, PowerPoint, HTML, ảnh (không TXT / JSON / XML).</td></tr>
+    <tr><td><code>DocumentIntelligenceAdministrationClient</code></td><td>Build custom model, classifier, compose, copy.</td></tr>
+    <tr><td>Prebuilt</td><td><b>read</b> (chữ, rẻ nhất) · <b>layout</b> (bảng, heading, markdown) · invoice · receipt · idDocument · contract · tax.us. General Document đã bỏ → layout.</td></tr>
+    <tr><td>Custom</td><td><b>Template</b> (bố cục cố định) · <b>Neural</b> (nhiều bố cục) · <b>Classifier</b> (nhận loại) · <b>Composed</b> (gom nhiều model).</td></tr>
+    <tr><td>Cách gọi</td><td>SDK · REST API · Document Intelligence Studio.</td></tr>
+    <tr><td rowspan="5">Content Understanding</td><td><code>azure-ai-contentunderstanding</code> → <code>ContentUnderstandingClient</code></td><td><code>begin_analyze(analyzer_id)</code>: document · image · audio · video, chung 1 API.</td></tr>
+    <tr><td>Prebuilt analyzer</td><td>read / layout (không LLM) · documentSearch / imageSearch / audioSearch / videoSearch · domain (invoice, callCenter…).</td></tr>
+    <tr><td>Custom analyzer</td><td>baseAnalyzerId (document / image / audio / video) + <code>fieldSchema</code>: extract · generate · classify.</td></tr>
+    <tr><td>Config</td><td>returnDetails · tableFormat · contentCategories (route) · processingLocation · contentRange · confidence.</td></tr>
+    <tr><td>Chế độ xử lý</td><td>Standard (GA) · Pro (đã retire) · Agentic (preview, tính toán / đối chiếu).</td></tr>
+    <tr><td rowspan="2">Liên quan</td><td>Vision Read (chương 07)</td><td>Đọc chữ 1 ảnh, đồng bộ.</td></tr>
+    <tr><td>AI Search skillset (chương 06)</td><td>Document Layout skill / ContentUnderstandingSkill dùng DI / CU trong pipeline index.</td></tr>
+  </table>
+
+  <h3>08.2 · Tổng quan: 2 dịch vụ và các họ model / analyzer</h3>
+  <div class="mermaid">
+flowchart LR
+  subgraph DIS["Document Intelligence — model_id · chỉ tài liệu"]
+    DIC["DocumentIntelligenceClient"] --> DREAD["prebuilt-read"]
+    DIC --> DLAY["prebuilt-layout"]
+    DIC --> DPRE["prebuilt theo ngành<br/>invoice · receipt · idDocument…"]
+    DADM["AdministrationClient"] --> DCUS["custom template / neural"]
+    DADM --> DCLS["classifier"]
+    DCUS --> DCOMP["composed model"]
+    DCLS --> DCOMP
+  end
+  subgraph CUS["Content Understanding — analyzer_id · đa phương thức · dùng LLM"]
+    CUC["ContentUnderstandingClient"] --> CPRE["prebuilt analyzer<br/>read · layout · *Search · domain"]
+    CUC --> CCUS["custom analyzer<br/>base + fieldSchema"]
+    CCUS --> CCAT["contentCategories<br/>phân loại + route"]
+    CUC -.->|"cần"| CDEP["model deployment (chương 01)"]
+  end
+  INP["Input"] -->|"PDF · Office · ảnh"| DIC
+  INP -->|"document · image · audio · video"| CUC
+  DLAY -->|"Document Layout skill"| SRCH["AI Search pipeline (chương 06)"]
+  CPRE -->|"ContentUnderstandingSkill"| SRCH
+  </div>
+
+  <h3>08.3 · Chi tiết: DI — analyze</h3>
+  <div class="mermaid">
+flowchart LR
+  DIC["DocumentIntelligenceClient<br/>begin_analyze_document(model_id)<br/>PDF · Word · Excel · PPT · HTML · ảnh<br/>không TXT · JSON · XML"]
+  DIC -->|"chỉ lấy chữ"| READ["prebuilt-read<br/>RẺ NHẤT · chữ in + viết tay<br/>không bảng/checkbox, không markdown"]
+  DIC -->|"cấu trúc"| LAYOUT["prebuilt-layout<br/>bảng · checkbox · heading · figure<br/>nền chuẩn cho RAG"]
+  DIC -->|"field chuẩn"| PRE["Prebuilt theo ngành<br/>invoice: số HĐ, ngày đến hạn, tổng tiền<br/>receipt · contract · idDocument<br/>tax.us → tự phân loại form"]
+  DIC -.->|"bỏ ở v4.0"| DEAD["prebuilt-document (General Document) → layout + keyValuePairs<br/>prebuilt-businessCard → layout + queryFields"]
+  DIC -->|"mọi model"| COMMON["pages='1-3': chỉ trả tiền trang phân tích<br/>kết quả lưu 24 giờ → delete_analyze_result"]
+  READ -->|"output=PDF"| SPDF["Searchable PDF<br/>CHỈ prebuilt-read · MIỄN PHÍ"]
+  LAYOUT -->|"output_content_format"| MDOUT["MARKDOWN (mặc định text)<br/>giữ heading + bảng để chunk"]
+  LAYOUT -->|"output=FIGURES"| FIG["Cắt từng hình<br/>get_analyze_result_figure"]
+  LAYOUT -->|"features=[...] tính tiền"| PAID["ocrHighResolution · formulas · styleFont"]
+  LAYOUT -->|"features=[...] miễn phí"| FREE["barcodes · languages · keyValuePairs"]
+  LAYOUT -->|"features=[...] giá riêng"| QF["queryFields<br/>BẬT feature + truyền query_fields=[...]<br/>không dùng với tax"]
+  FREE -. "keyValuePairs: tài liệu tự chọn key<br/>queryFields: BẠN đặt tên field" .- QF
+  PRE --> FIELDS["Fields + confidence (luôn có)<br/>dưới 0.8 → human-in-the-loop"]
+  </div>
+
+  <h3>08.4 · Chi tiết: DI — custom / classifier / compose</h3>
+  <div class="mermaid">
+flowchart LR
+  ADMIN["DocumentIntelligenceAdministrationClient<br/>dữ liệu train trên Blob (SAS Read + List)"]
+  ADMIN -->|"≥5 mẫu ĐÃ gán nhãn"| CUSTOM["begin_build_document_model<br/>build_mode = ?"]
+  CUSTOM -->|"bố cục CỐ ĐỊNH"| TPL["TEMPLATE<br/>vài phút · train miễn phí<br/>≤500 trang / 50 MB"]
+  CUSTOM -->|"cùng loại, NHIỀU bố cục"| NEU["NEURAL<br/>10 giờ free/tháng · ≤50.000 trang / 1 GB<br/>MS khuyên thử trước"]
+  ADMIN -->|"≥2 loại × ≥5 mẫu<br/>KHÔNG gán nhãn field"| CLS["CLASSIFIER: nhận ra LOẠI tài liệu<br/>begin_build_classifier<br/>không có sẵn class 'other' → tự thêm hoặc đặt ngưỡng"]
+  CLS -->|"begin_classify_document(split=)"| SPLIT["none: cả file = 1 loại<br/>perPage: mỗi trang = 1 tài liệu<br/>auto: tự tìm ranh giới"]
+  TPL --> COMP["COMPOSED: gom nhiều custom model → 1 model ID<br/>begin_compose_model<br/>v4.0 BẮT BUỘC classifier_id + doc_types<br/>≤500 model · confidence_threshold"]
+  NEU --> COMP
+  CLS --> COMP
+  COMP --> COPY["Copy sang resource/region khác (08.7)"]
+  </div>
+
+  <h3>08.5 · Chi tiết: CU — analyzer</h3>
+  <p class="note">Field do <b>LLM</b> trích theo mô tả → không cần train, nhưng phải map model deployment.</p>
+  <div class="mermaid">
+flowchart LR
+  CUC["ContentUnderstandingClient<br/>begin_analyze(analyzer_id) / begin_analyze_binary<br/>document · image · audio · video"]
+  CUC -.-> DEPLOY["Analyzer dùng LLM: map model → deployment<br/>get_defaults().model_deployments<br/>thiếu → analyze lỗi"]
+  CUC -->|"KHÔNG cần LLM"| EXT["prebuilt-read · layout · digitalParse<br/>trùng tên DI"]
+  CUC -->|"RAG, cần LLM"| RAGA["documentSearch: hình TRONG tài liệu<br/>imageSearch: file ảnh RỜI<br/>audioSearch · videoSearch"]
+  CUC -->|"domain ~79, cần LLM"| DOM["invoice · receipt · idDocument<br/>contract · tax.us.* · callCenter"]
+  CUC -->|"custom"| BASE["begin_create_analyzer(analyzer_id, resource=)<br/>baseAnalyzerId CHỈ 4 base:<br/>prebuilt-document / -image / -audio / -video<br/>base = prebuilt-invoice là SAI"]
+  DOM -. "production: copy schema thành custom" .-> BASE
+  BASE --> MODELS["models: completion + embedding"]
+  BASE -->|"fieldSchema<br/>description = mini-prompt"| EX["extract: giá trị NGUYÊN VĂN<br/>bắt buộc estimateFieldSourceAndConfidence"]
+  BASE -->|"fieldSchema"| GEN["generate: LLM suy luận / tóm tắt / đếm"]
+  BASE -->|"fieldSchema"| CLSF["classify: luôn 1 giá trị trong enum<br/>+ enumDescriptions, có 'other'"]
+  BASE --> CLEAN["Dọn test: delete_analyzer"]
+  </div>
+
+  <h3>08.6 · Chi tiết: CU — config, audio/video, chế độ xử lý</h3>
+  <p class="note">Nhiều thứ <b>mặc định TẮT</b>.</p>
+  <div class="mermaid">
+flowchart LR
+  CFG["config của analyzer"]
+  CFG -->|"document"| RD["returnDetails<br/>vị trí paragraph / table / figure"]
+  CFG -->|"document"| TF["tableFormat<br/>html MẶC ĐỊNH (giữ merge cell)<br/>markdown (ít token)"]
+  CFG -->|"document, cần LLM"| FIGD["enableFigureDescription / Analysis<br/>mặc định TẮT"]
+  CFG -->|"confidence"| CONF["estimateFieldSourceAndConfidence<br/>mặc định TẮT<br/>đừng bắt LLM tự chấm điểm"]
+  CFG -->|"nơi xử lý"| LOC["processingLocation<br/>global (mặc định) → geography / dataZone"]
+  CFG -->|"audio"| AUD["prebuilt-audio<br/>locales (vi-VN, en-US) + returnDetails"]
+  CFG -->|"video"| VID["prebuilt-video: chia cảnh · key frame<br/>MẶC ĐỊNH làm mờ mặt (disableFaceBlurring)"]
+  CFG -->|"cắt đoạn"| RANGE["contentRange<br/>document = TRANG<br/>audio/video = MILLISECOND"]
+  CFG -->|"phân loại + route, không train"| CAT["contentCategories<br/>≈ DI classifier + composed (nhưng KHÔNG train)<br/>enableSegment (≈ split=auto) · segmentPerPage<br/>luôn thêm category 'other'"]
+  CFG -->|"config.workflow"| MODE["Chế độ xử lý"]
+  MODE --> STD["STANDARD · GA 2025-11-01 · mặc định<br/>mọi modality · extract / generate / classify<br/>confidence + grounding · nhanh, rẻ"]
+  MODE --> PRO["PRO · 2025-05-01-preview · ĐÃ RETIRE<br/>NHIỀU tài liệu + reference data<br/>chỉ document, không extract"]
+  MODE --> AGT["AGENTIC · 2026-06-01-preview<br/>1 file/request · tính lại tổng, đối chiếu<br/>chỉ document, không extract · tốn token"]
+  </div>
+
+  <h3>08.7 · Chi tiết: copy model / analyzer — thứ tự NGƯỢC nhau</h3>
+  <p class="note">Mẹo: DI = <b>Đích</b> xin phép trước (cùng chữ <b>D</b>). CU = nguồn <b>cho</b> phép trước.</p>
+  <div class="mermaid short">
+flowchart LR
+  subgraph DIG["DI — copy MODEL"]
+    D1["① ĐÍCH: authorize_model_copy<br/>(đích tạo giấy phép)"] -->|"đưa giấy phép cho nguồn"| D2["② NGUỒN: begin_copy_model_to<br/>(nguồn đẩy model sang)"]
+  end
+  subgraph CUG["CU — copy ANALYZER"]
+    C1["① NGUỒN: grant_copy_authorization<br/>(nguồn cấp giấy phép)"] -->|"đưa giấy phép cho đích"| C2["② ĐÍCH: begin_copy_analyzer<br/>(đích kéo analyzer về)"]
+  end
+  </div>
+
+  <!-- ===================== 09 ===================== -->
+  <h2 id="ch09">09 · Observability: tracing, evaluation, monitoring</h2>
+  <p class="note">3 việc khác nhau: <b>tracing</b> (xem 1 lần chạy) · <b>evaluation</b> (chấm chất lượng) · <b>monitoring</b> (theo dõi liên tục + alert). Dữ liệu đổ về Application Insights / Log Analytics. Chi tiết: <code>09_observability_and_tracing/_REVIEW.md</code>.</p>
+
+  <h3>09.1 · Thống kê: chương này có những gì</h3>
+  <table class="kb">
+    <tr><th>Nhóm</th><th>Thành phần</th><th>Là gì / làm gì</th></tr>
+    <tr><td rowspan="4">Nơi chứa dữ liệu</td><td><b>Application Insights</b> (gắn vào project)</td><td>Trace của agent / app (span: token, latency, tool call). Người xem cần <b>Log Analytics Reader</b>.</td></tr>
+    <tr><td><b>Log Analytics workspace</b></td><td>Log của resource (bảng <code>AzureDiagnostics</code>), truy vấn bằng KQL (Kusto Query Language).</td></tr>
+    <tr><td><b>Diagnostic setting</b></td><td>Phải tự tạo để đẩy log resource (Audit, RequestResponse…) ra Log Analytics / Storage / Event Hub.</td></tr>
+    <tr><td>Platform metrics · Activity log</td><td>Có sẵn: token, latency, 429, request bị lọc · ai tạo / xoá deployment.</td></tr>
+    <tr><td rowspan="3">Tracing</td><td><code>agent_framework.observability.enable_instrumentation</code></td><td>Agent Framework phát span OpenTelemetry.</td></tr>
+    <tr><td><code>azure.monitor.opentelemetry.configure_azure_monitor</code></td><td>Exporter đẩy span về Application Insights.</td></tr>
+    <tr><td><code>AIProjectInstrumentor().instrument()</code></td><td>Trace client-side với <code>azure-ai-projects</code> (preview); cần env bật GenAI tracing.</td></tr>
+    <tr><td rowspan="3">Evaluation</td><td>Evaluator</td><td>Groundedness · Relevance · Coherence · Fluency · Safety · <b>Intent resolution</b> · <b>Tool call accuracy</b> · <b>Task adherence</b> · NLP (BLEU, F1…) · custom evaluator.</td></tr>
+    <tr><td>Cách chạy</td><td>Offline / local (<code>azure-ai-evaluation</code>) · cloud evaluation (qua project) · <b>online</b> (traffic thật, evaluation rule) · <b>scheduled</b> (timer).</td></tr>
+    <tr><td>Fairness</td><td>Demographic parity trên output.</td></tr>
+    <tr><td rowspan="2">Monitoring</td><td><b>Azure Monitor alert</b></td><td>Cảnh báo theo metric / log / activity log / kết quả evaluation.</td></tr>
+    <tr><td>Prompt flow deployment</td><td>Bật trace + feedback ở trang Deployment → Application Insights diagnostics.</td></tr>
+  </table>
+
+  <h3>09.2 · Tổng quan: dữ liệu đi đâu, ai đọc</h3>
+  <div class="mermaid short">
+flowchart LR
+  APP["Agent / app code"] -->|"OpenTelemetry span"| APPI["Application Insights<br/>(gắn vào Foundry project)"]
+  RES["Foundry / Azure OpenAI resource"] -->|"tự có"| MET["Platform metrics · Activity log"]
+  RES -->|"diagnostic setting"| LAW["Log Analytics workspace"]
+  APPI -->|"lưu trong"| LAW
+  EVAL["Evaluation<br/>offline · cloud · online · scheduled"] -->|"chạy trên"| DATA["Dataset / traffic thật / trace"]
+  EVAL -->|"kết quả trong"| PRJ["Foundry project"]
+  LAW -->|"KQL"| ALERT["Azure Monitor alert"]
+  MET --> ALERT
+  EVAL -.->|"điểm giảm"| ALERT
+  ENG["Kỹ sư vận hành"] -.->|"Log Analytics Reader"| APPI
+  </div>
+
+  <h3>09.3 · Chi tiết: tracing</h3>
+  <div class="mermaid short">
+flowchart LR
+  RUN["Agent chạy"] --> INST["enable_instrumentation<br/>(Agent Framework phát span)"]
+  RUN --> AIPI["AIProjectInstrumentor().instrument()<br/>(azure-ai-projects, preview)<br/>OTEL_…_CAPTURE_MESSAGE_CONTENT=true → ghi cả nội dung"]
+  INST --> EXP["configure_azure_monitor (exporter)"]
+  AIPI --> EXP
+  EXP --> APPI["Application Insights<br/>span: model call · tool call · token · latency"]
+  APPI --> SLOW["P95 chậm → xem span, sửa đúng bước chậm"]
+  HOSTED["Agent trên Foundry + project đã nối App Insights"] -->|"tự có trace, không cần code"| APPI
+  FLOW["Prompt flow deployment"] -->|"Deployment → Application Insights diagnostics<br/>trace + metric + feedback"| APPI
+  </div>
+
+  <h3>09.4 · Chi tiết: evaluation</h3>
+  <div class="mermaid">
+flowchart LR
+  EVAL["Evaluation"] --> OFF["Offline / local<br/>azure-ai-evaluation · dataset cố định<br/>trước deploy"]
+  EVAL --> CLOUD["Cloud evaluation<br/>qua OpenAI client của project"]
+  EVAL --> ONL["Online evaluation<br/>evaluation rule trên traffic thật"]
+  EVAL --> SCH["Scheduled<br/>TIMER_TRIGGER + RecurrenceTrigger<br/>bắt regression"]
+  EVAL --> EVR["Evaluator"]
+  EVR --> Q["Chất lượng: Groundedness (có dựa nguồn)<br/>Relevance (đúng câu hỏi, không nhận context)<br/>Coherence · Fluency"]
+  EVR --> AGT["Agent: Intent resolution (hiểu đúng ý)<br/>Tool call accuracy · Task adherence"]
+  EVR --> SAFE["Safety: violence · hate · self-harm…"]
+  EVR --> NLP["NLP: BLEU · F1 · ROUGE (thang 0–1)"]
+  EVR --> CUS["Custom evaluator<br/>rubric riêng, chấm dữ liệu có sẵn"]
+  EVAL --> FAIR["Fairness: demographic parity trên output"]
+  EVAL --> CONF["Confidence: evaluator riêng chấm sau khi sinh"]
+  </div>
+
+  <h3>09.5 · Chi tiết: diagnostic setting &amp; KQL</h3>
+  <p class="note">Log của resource <b>không tự có</b>. "Kiểm toán ai gọi resource" → category <b>Audit</b>.</p>
+  <div class="mermaid short">
 flowchart LR
   RES["Foundry / Azure OpenAI resource"] -->|"TỰ CÓ"| MET["Platform metrics<br/>token, latency, 429,<br/>RAI (Responsible AI): request bị content filter chặn"]
   RES -->|"TỰ CÓ"| ACT["Activity log<br/>control plane: ai tạo / xoá deployment"]
-  RES -->|"PHẢI tạo"| DS["Diagnostic setting<br/>chọn category: Audit · RequestResponse<br/>Trace · AzureOpenAIRequestUsage · AllMetrics"]
+  RES -->|"PHẢI tạo"| DS["Diagnostic setting<br/>category: Audit · RequestResponse<br/>Trace · AzureOpenAIRequestUsage · AllMetrics"]
   DS -->|"truy vấn, alert"| LAW["Log Analytics workspace<br/>bảng AzureDiagnostics"]
   DS -->|"lưu lâu, rẻ"| STG["Storage account (archive)"]
   DS -->|"stream ra SIEM"| EH["Event Hub<br/>→ SIEM (Security Information and Event Management)<br/>vd Microsoft Sentinel"]
   LAW -->|"KQL"| KQL["Lọc ResourceProvider = MICROSOFT.COGNITIVESERVICES<br/>ResultSignature = mã HTTP · DurationMs = latency"]
   KQL --> ALERT["Alert: metric / log / activity log"]
-  APP["Agent / app code"] -->|"OpenTelemetry trace"| AI["Application Insights<br/>bước bên trong agent, KHÔNG phải log resource"]
   </div>
-  <p class="note">KQL mẫu (chạy trong Log Analytics):</p>
-<pre><code>// Đếm request theo mã HTTP mỗi giờ (tìm 429 / 5xx)
-AzureDiagnostics
-| where ResourceProvider == "MICROSOFT.COGNITIVESERVICES" and Category == "RequestResponse"
-| summarize Requests = count() by ResultSignature, bin(TimeGenerated, 1h)
-
-// Latency P50 / P95 / P99 theo thao tác
-AzureDiagnostics
-| where ResourceProvider == "MICROSOFT.COGNITIVESERVICES" and Category == "RequestResponse"
-| summarize percentiles(DurationMs, 50, 95, 99) by OperationName
-
-// Kiểm toán: ai gọi, từ IP nào, lúc nào
-AzureDiagnostics
-| where ResourceProvider == "MICROSOFT.COGNITIVESERVICES" and Category == "Audit"
-| project TimeGenerated, OperationName, CallerIPAddress, ResultSignature
-| order by TimeGenerated desc</code></pre>
-  <p class="note">Nhớ cú pháp KQL: bắt đầu bằng <b>tên bảng</b>, mỗi bước nối bằng <code>|</code>. <code>where</code> = lọc · <code>project</code> = chọn cột · <code>summarize ... by</code> = gom nhóm · <code>bin(TimeGenerated, 1h)</code> = chia theo giờ · <code>order by</code> = sắp xếp.</p>
-
-  <h3>10.8 · Custom Vision &amp; container AI service — kiến thức kiểu AI-102 (chương 07)</h3>
-  <p class="note"><b>Bẫy:</b> export cần domain <b>compact</b> + train lại. Train xong phải <b>Publish</b> mới gọi được (prediction key, không phải training key). Container thiếu <code>Eula</code> / <code>Billing</code> / <code>ApiKey</code> là không chạy; "không có internet" → <b>disconnected</b>.</p>
-  <div class="mermaid">
-flowchart LR
-  CV["Custom Vision<br/>hỗ trợ tới 25/09/2028"] -->|"1 nhãn / ảnh"| MC["Classification Multiclass<br/>≥5 ảnh/tag"]
-  CV -->|"nhiều nhãn / ảnh"| ML["Classification Multilabel<br/>≥5 ảnh/tag"]
-  CV -->|"cần VỊ TRÍ, đếm"| OD["Object detection<br/>≥15 ảnh/tag · vẽ khung<br/>domain Logo, Products on shelves<br/>⚠ đề thi: kệ hàng + tồn kho → Content Understanding (P6-18)"]
-  CV -->|"training key"| TRAIN["Train: Quick / Advanced (thêm giờ)<br/>mỗi lần train = 1 iteration mới"]
-  TRAIN -->|"Publish"| PRED["Prediction resource<br/>app dùng prediction key + publish_name"]
-  PRED -->|"ảnh thật → tab Predictions<br/>gán nhãn lại"| TRAIN
-  TRAIN -->|"domain COMPACT<br/>export_iteration"| EXP["TensorFlow · CoreML · ONNX<br/>OpenVino · DockerFile (Linux/Windows/ARM)"]
-  EXP --> CVDOCK["Docker từ Custom Vision<br/>model nằm sẵn trong image<br/>KHÔNG cần Eula/Billing/ApiKey"]
-
-  AIC["Container AI service<br/>image từ MCR"] -->|"mặc định"| CONN["Connected<br/>docker run ... Eula=accept<br/>Billing=ENDPOINT ApiKey=KEY<br/>dữ liệu ở lại, chỉ gửi số liệu billing<br/>vẫn cần internet định kỳ"]
-  AIC -->|"hoàn toàn offline"| DISC["Disconnected<br/>nộp form xin duyệt + commitment tier<br/>DownloadLicense=True → Mounts:License<br/>usage ghi ở Mounts:Output"]
-  AIC --> LIST["Có container: Language · Speech · Translator<br/>Document Intelligence · Vision Read · Content Safety<br/>Azure OpenAI: KHÔNG có"]
-  </div>
-
-  <h3>10.9 · Content Understanding: standard · pro (cũ) · agentic (chương 08)</h3>
-  <p class="note"><b>Bẫy:</b> "đối chiếu với hợp đồng / dữ liệu tham chiếu, nhiều tài liệu" → <b>pro</b>. "Tính lại tổng, kiểm tra trong 1 tài liệu" → <b>agentic</b> (P4-20). Pro và agentic chỉ nhận document và <b>không</b> có field <code>extract</code>.</p>
-  <div class="mermaid">
-flowchart LR
-  CU["Content Understanding<br/>chọn chế độ xử lý"] -->|"mặc định · GA 2025-11-01"| STD["STANDARD<br/>document · image · audio · video<br/>extract / generate / classify<br/>confidence + grounding · nhanh, rẻ"]
-  CU -->|"2025-05-01-preview · ĐÃ RETIRE"| PRO["PRO<br/>NHIỀU tài liệu đầu vào<br/>+ reference data (vd hợp đồng)<br/>suy luận qua các tài liệu"]
-  CU -->|"2026-06-01-preview<br/>config.workflow = agentic"| AG["AGENTIC<br/>1 file mỗi request<br/>tính toán · kiểm tra điều kiện<br/>đọc bảng / hình · tốn token, chậm"]
-  PRO -. "không phải bản thay 1-1" .- AG
-  PRO --> LIMIT["Chỉ document<br/>KHÔNG có field extract<br/>(pro: không confidence/grounding)"]
-  AG --> LIMIT
-  </div>
-
-  <!-- 11. Bổ sung đợt 03-04 -->
-  <h2>11 · Bổ sung đợt 03-04 (practice P5 · P6, có lời giải Microsoft)</h2>
-  <p class="note">Mọi kiến thức mới của đợt 03-04 gom ở đây. Chi tiết từng câu: <code>review_questions/REVIEW_QUESTIONS.md</code> → section <b>Đợt 03-04</b>.</p>
-  <p class="note"><b>⚠ Đáp án cũ đã sửa:</b> P3-21 on-prem GPU 8 GB → <b>Phi-4-mini-reasoning</b> (Mistral-7B quá lớn). P3-47 trace + feedback flow deployment → <b>Deployment → Application Insights diagnostics</b> (không sửa YAML).</p>
-
-  <h3>11.1 · Voice Live: modalities &amp; audio handling (P5-20)</h3>
-  <p class="note"><b>Bẫy:</b> có giọng nói → modalities = <b>text + audio</b>, không phải "audio only". Mỗi triệu chứng audio = 1 setting riêng; đề hỏi 2 triệu chứng thì chọn đáp án có <b>cả hai</b>.</p>
-  <div class="mermaid">
-flowchart LR
-  VL["Voice Live session"] -->|"modalities"| T["text<br/>chỉ chữ, bot KHÔNG nói"]
-  VL -->|"modalities"| TA["text + audio ✅<br/>nói chuyện bằng giọng<br/>+ conversation events dạng text"]
-  VL -->|"modalities"| AO["audio only ❌ bẫy<br/>mất event dạng text"]
-  VL -->|"modalities"| AV["+ avatar / animation<br/>khuôn mặt ảo, vẫn cần audio"]
-  VL -->|"nhiều ngôn ngữ, biết lúc nói xong"| MV["azure_semantic_vad_multilingual<br/>(VAD = Voice Activity Detection)"]
-  VL -->|"loa bị micro thu lại"| EC["Echo cancellation"]
-  VL -->|"tiếng ồn xung quanh"| NR["Noise reduction"]
-  </div>
-
-  <h3>11.2 · Agent governance: guardrail 4 điểm · HITL · task-scoped (P6-27 · P5-49)</h3>
-  <p class="note"><b>Bẫy:</b> nội dung xấu lọt ở bước <b>agent ↔ tool</b> → thêm control cho <b>Tool call + Tool response</b>, không phải User input/Output. Quyền tới production → <b>task-scoped API</b>, không DB trực tiếp / Contributor / account key.</p>
-  <div class="mermaid">
-flowchart LR
-  UI["① User input"] --> AG["Agent"]
-  AG --> TC["② Tool call<br/>agent gửi dữ liệu cho tool"]
-  TC --> TOOL["Tool<br/>(AI Search, OpenAPI, MCP…)"]
-  TOOL --> TR["③ Tool response<br/>tool trả về"]
-  TR --> AG
-  AG --> OUT["④ Output"]
-  GR["Custom guardrail gán cho AGENT<br/>control theo rủi ro: Violence, Hate, Sexual,<br/>Self-harm, Jailbreak, Indirect attack, Protected material<br/>hành động: Annotate / Annotate and block"] -.-> TC
-  GR -.-> TR
-  AG -->|"việc rủi ro thấp"| AUTO["Autonomous execution"]
-  AG -->|"việc rủi ro cao (đơn > $10k)"| HITL["Human-in-the-loop execution<br/>dừng chờ người duyệt rồi mới chạy"]
-  AG -->|"chỉ gợi ý"| SUG["Suggestion-only<br/>không thực thi"]
-  AG -->|"quyền tới production"| TS["Task-scoped API access ✅<br/>chỉ mở đúng thao tác cần"]
-  TS -.->|"❌ quá rộng"| BAD["Direct DB · Contributor RG · Shared account key"]
-  </div>
-
-  <h3>11.3 · Content Safety: custom categories standard vs rapid (P6-44)</h3>
-  <p class="note"><b>Bẫy:</b> standard <b>chỉ text</b>. Chính sách <b>hình ảnh</b> riêng của công ty, định nghĩa từ ví dụ, không train/host model → <b>rapid</b>.</p>
-  <div class="mermaid">
-flowchart LR
-  NEED["Cần chặn gì?"] -->|"từ cụ thể"| BL["Blocklist"]
-  NEED -->|"tác hại chung trên ảnh/text<br/>(bạo lực, thù ghét…)"| MOD["Image / Text moderation<br/>category có sẵn"]
-  NEED -->|"loại nội dung riêng, CHỈ TEXT<br/>train lâu dài từ nhiều ví dụ"| STD["Custom categories (standard)"]
-  NEED -->|"chính sách riêng, TEXT + ẢNH<br/>từ vài ví dụ, dùng ngay<br/>vd logo đặt sai, khu vực cấm"| RAP["Custom categories (rapid) ✅"]
-  NEED -->|"tấn công prompt"| PS["Prompt Shields"]
-  </div>
-
-  <h3>11.4 · RAG: Strictness &amp; tìm bằng ảnh (P6-02 · P6-14 · P5-40 · P5-23)</h3>
-  <p class="note"><b>Bẫy:</b> "lọc tài liệu ít liên quan / ưu tiên tài liệu liên quan nhất" → <b>tăng Strictness</b>, không phải hybrid search, không tăng retrieved documents. Tìm bằng ảnh → <b>multimodal embeddings</b>, không phải image verbalization.</p>
-  <div class="mermaid">
-flowchart LR
-  OYD["Azure OpenAI On Your Data<br/>(cũ, đề vẫn hỏi)"] -->|"ngưỡng liên quan 1–5<br/>TĂNG = lọc mạnh hơn"| STR["Strictness ✅"]
-  OYD -->|"số tài liệu top N<br/>tăng = thêm nhiễu"| RD["Retrieved documents"]
-  OYD -->|"map field"| CD["Content data / File name"]
-  DOC["Sổ tay PDF/Word/PPT<br/>có ảnh, sơ đồ"] --> LAY["Document Layout skill<br/>tách ảnh + trang + bounding region"]
-  LAY --> MME["Multimodal embeddings (Azure Vision)<br/>ảnh + text chung 1 không gian vector"]
-  MME --> IDX["AI Search index<br/>query bằng TEXT hoặc ẢNH"]
-  USER["Kỹ thuật viên gửi ảnh + câu hỏi"] --> VCM["Vision-enabled chat model"]
-  VCM --> IDX
-  LAY -.->|"❌ mồi"| X1["Document Extraction + text embeddings<br/>image verbalization (ảnh → chữ)<br/>Text Split + image embeddings"]
-  </div>
-
-  <h3>11.5 · Vision &amp; Document Intelligence (P5-08 · P6-18 · P5-09 · P5-13 · P5-15 · P6-20 · P6-21)</h3>
-  <p class="note"><b>Bẫy:</b> người trong <b>video feed</b> → Spatial Analysis. Ảnh kệ hàng cần đếm/tồn kho → <b>Content Understanding</b>. <b>General Document đã deprecated</b> → Layout.</p>
-  <div class="mermaid">
-flowchart LR
-  V["Cần gì từ hình ảnh?"] -->|"người trong video camera"| SA["Spatial Analysis"]
-  V -->|"mô tả / tag ảnh tĩnh"| IA["Image Analysis"]
-  V -->|"khuôn mặt"| FD["Face detection"]
-  V -->|"chữ"| OCR["OCR (Read)"]
-  V -->|"ảnh → dữ liệu có cấu trúc<br/>kệ hàng: vị trí + tồn kho"| CU["Content Understanding ✅<br/>(không Custom Vision, không Vision prebuilt)"]
-  D["Document Intelligence"] -->|"hoá đơn"| INV["Tạo resource + prebuilt invoice"]
-  D -->|"form riêng không theo mẫu"| CUS["Custom model (dữ liệu có nhãn)"]
-  D -->|"cấu trúc, bảng, key-value"| LO["Layout<br/>General Document = deprecated"]
-  D -->|"prebuilt-read nhận"| RF["PDF · Word · Excel (+PPT, HTML, ảnh)<br/>❌ TXT · JSON · XML"]
-  D -->|"cách gọi (method)"| HOW["SDK · REST API · DI Studio<br/>'prebuilt model' không phải method"]
-  </div>
-
-  <h3>11.6 · Speech: MCP Server, batch, Video Indexer, BLEU (P5-22 · P6-42 · P6-40 · P6-43 · P5-19)</h3>
-  <p class="note"><b>Bẫy:</b> ô "Foundry resource" điền <b>tên Foundry resource</b> (không phải container). Xác thực tool = <b>Foundry resource key</b>, không phải storage connection string.</p>
-  <div class="mermaid">
-flowchart LR
-  MCP["Azure Speech MCP Server<br/>(gắn vào agent)"] -->|"xác thực tool"| KEY["Foundry resource key<br/>ô Foundry resource = Foundry1"]
-  MCP -->|"storage"| CSAS["Container SAS URL read/write<br/>đọc audio vào + ghi kết quả ra"]
-  MCP -->|"file người dùng gửi"| FSAS["File SAS chỉ read"]
-  MCP -.->|"❌"| NO["CLI token · connection string<br/>container chỉ read · file có write"]
-  BT["Batch transcription"] --> ST["Azure (Blob) Storage"]
-  VI["Video Indexer custom language model"] -->|"NÊN"| DO["1 câu / dòng · nhiều câu nói thật<br/>nhiều lựa chọn adaptation"]
-  VI -->|"TRÁNH"| DONT["Lặp 1 câu · ký tự ~ # @ % &amp;<br/>quá nhiều câu (loãng boosting)"]
-  CT["Custom Translator"] --> BLEU["BLEU 0–100<br/>40–60 = tốt"]
-  </div>
-
-  <h3>11.7 · Agent &amp; prompt: mẹo nhỏ (P6-05 · P6-07 · P6-08 · P6-28 · P6-31 · P6-25)</h3>
-  <div class="mermaid">
-flowchart LR
-  A["Đề hỏi"] -->|"sửa câu trả lời, giữ bản đầu"| CR["Critique prompt trong CÙNG conversation"]
-  A -->|"tóm tắt đúng yêu cầu tổ chức"| RP["Refine prompt, nêu rõ chi tiết"]
-  A -->|"tạo agent: bắt buộc"| MIN["name + model deployment + instructions<br/>tools = tuỳ chọn"]
-  A -->|"tạo agent ít công nhất"| PORT["Foundry portal"]
-  A -->|"báo cáo nhiều agent minh bạch"| REP["Nhóm theo vị trí code + attribution<br/>+ chỉ ra đồng ý / mâu thuẫn"]
-  A -->|"chỉ app trong subscription"| PE["Disabled + private endpoint<br/>Selected networks vẫn public"]
-  </div>
-
   <p class="sub" style="margin-top:34px">Tài liệu học — không phải nguồn chính thức. Đối chiếu Microsoft Learn khi cần.</p>
 </div>
 
@@ -578,6 +1071,34 @@ flowchart LR
   // Render mermaid trước, rồi gắn pan/zoom (nút +/−/reset + lăn chuột) cho từng sơ đồ.
   (async () => {
     await mermaid.run({querySelector:'.mermaid'});
+    // Mindmap: lá tô nhạt hơn nhánh cha 1 chút (màu đặc, không trong suốt);
+    // edge chương → lá làm mảnh và lấy màu của lá.
+    const lighten = (color, amount) => {
+      const [red, green, blue] = color.match(/\d+/g).map(Number);
+      return `rgb(${[red, green, blue].map(value => Math.round(value + (255 - value) * amount)).join(',')})`;
+    };
+    document.querySelectorAll('.mermaid svg').forEach(svg => {
+      const edges = [...svg.querySelectorAll('[class*="edge-depth-"]')];
+      if (!edges.length) return;
+      const leafColorBySection = {};
+      svg.querySelectorAll('.leaf').forEach(leaf => {
+        const section = (leaf.getAttribute('class').match(/section-(\d+)/) || [])[1];
+        leaf.querySelectorAll('rect, path, polygon, circle').forEach(shape => {
+          const fill = getComputedStyle(shape).fill;
+          if (!fill.startsWith('rgb')) return;
+          const lighter = lighten(fill, 0.35);
+          shape.style.fill = lighter;
+          if (section !== undefined) leafColorBySection[section] = lighter;
+        });
+      });
+      const depthOf = element => +element.getAttribute('class').match(/edge-depth-(\d+)/)[1];
+      const rootDepth = Math.min(...edges.map(depthOf));
+      edges.filter(element => depthOf(element) > rootDepth).forEach(element => {
+        element.style.strokeWidth = '3px';
+        const section = (element.getAttribute('class').match(/section-edge-(\d+)/) || [])[1];
+        if (leafColorBySection[section]) element.style.stroke = leafColorBySection[section];
+      });
+    });
     document.querySelectorAll('.mermaid svg').forEach(svg => {
       svg.style.maxWidth='none'; svg.style.width='100%'; svg.style.height='100%';
       const panZoom = svgPanZoom(svg, {

@@ -88,19 +88,6 @@ async def main() -> None:
         for output in result.get_outputs():
             print(output)
 
-        # ── Đối chiếu · bản GHÉP TAY bằng asyncio.gather (bản cũ) ──
-        # Lưu ý an toàn: dùng return_exceptions=True để 1 nhánh lỗi KHÔNG làm hỏng cả mẻ;
-        # và nhớ GẮN NHÃN khi ghép (bản cũ join trần -> mất nguồn, dễ lẫn góc nhìn).
-        #   agents = {"marketing": marketing, "technical": technical, "risk": risk}
-        #   results = await asyncio.gather(
-        #       *(a.run(f"{product}: cho 2 ý.") for a in agents.values()),
-        #       return_exceptions=True,
-        #   )
-        #   labeled = "\n".join(
-        #       f"== {name} ==\n{r.text}" for name, r in zip(agents, results)
-        #       if not isinstance(r, Exception)
-        #   )
-
 
 if __name__ == "__main__":
     try:

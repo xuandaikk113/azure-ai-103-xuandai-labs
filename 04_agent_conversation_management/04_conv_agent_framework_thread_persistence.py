@@ -81,13 +81,6 @@ async def main() -> None:
         second = await agent.run("Tên tôi là gì?", session=restored_session)
         print("Phiên 2:", second.text)
 
-        # ── Đối chiếu · bản GHÉP TAY (bản cũ — serialize JSON rồi NHỒI prompt) ──
-        # Nhược điểm: tự quản history, tốn token vì dồn cả lịch sử vào mỗi prompt, dễ sai định dạng.
-        #   history += [{"role": "user", "content": q1}, {"role": "assistant", "content": r1.text}]
-        #   json.dump(history, open(STATE_FILE, "w"))
-        #   context_str = "\n".join(f"{m['role']}: {m['content']}" for m in history)
-        #   r2 = await agent.run(f"Dựa trên hội thoại:\n{context_str}\nHỏi: Tên tôi là gì?")
-
 
 if __name__ == "__main__":
     try:

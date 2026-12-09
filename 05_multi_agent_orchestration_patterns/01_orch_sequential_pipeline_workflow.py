@@ -7,7 +7,7 @@ Biến .env    : FOUNDRY_PROJECT_ENDPOINT, FOUNDRY_MODEL
 SDK tiền nhiệm: AutoGen + Semantic Kernel -> Agent Framework.
 Chạy         : uv run 05_multi_agent_orchestration_patterns/01_orch_sequential_pipeline_workflow.py
 Trọng tâm    : DÙNG ĐÚNG SequentialBuilder (gói agent-framework-orchestrations) — builder tự nối
-               output bước trước thành input bước sau, KHÔNG ghép await thủ công.
+               output bước trước thành input bước sau.
                Credential + chat_client tạo MỘT LẦN, dùng chung cho mọi agent. API async, Python >= 3.11.
 ====================================================================
 """
@@ -77,12 +77,6 @@ async def main() -> None:
         print("== Kết quả workflow (sequential) ==")
         for output in result.get_outputs():
             print(output)
-
-        # ── Đối chiếu · bản GHÉP TAY (bản cũ — chỉ để hiểu luồng, không khuyến nghị) ──
-        #   research = await researcher.run(f"Nêu 3 ý về: {topic}")
-        #   draft = await writer.run(f"Viết đoạn từ các ý:\n{research.text}")
-        #   review = await reviewer.run(f"Góp ý cho đoạn:\n{draft.text}")
-        # Nhược điểm bản tay: tự truyền .text từng chặng, không có checkpoint/trace của workflow.
 
 
 if __name__ == "__main__":

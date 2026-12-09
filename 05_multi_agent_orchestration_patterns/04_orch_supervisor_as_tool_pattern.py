@@ -7,7 +7,7 @@ Biến .env    : FOUNDRY_PROJECT_ENDPOINT, FOUNDRY_MODEL
 SDK tiền nhiệm: AutoGen + Semantic Kernel -> Agent Framework.
 Chạy         : uv run 05_multi_agent_orchestration_patterns/04_orch_supervisor_as_tool_pattern.py
 Trọng tâm    : DÙNG ĐÚNG agent.as_tool() — supervisor có các agent con làm TOOL và TỰ QUYẾT gọi tool
-               nào (kiểm soát tập trung), KHÔNG gọi cứng tuần tự như bản cũ.
+               nào (kiểm soát tập trung).
 ====================================================================
 """
 
@@ -87,11 +87,6 @@ async def main() -> None:
         #   workflow = MagenticBuilder(participants=[translator, summarizer],
         #                              manager_agent=supervisor, max_round_count=5).build()
         #   result = await workflow.run(text)
-
-        # ── Đối chiếu · bản GHÉP TAY (gọi cứng tuần tự — bản cũ, KHÔNG phải as_tool) ──
-        #   translation = (await translator.run(text)).text
-        #   summary = (await summarizer.run(text)).text
-        #   result = await supervisor.run(f"Tổng hợp: dịch={translation}; tóm tắt={summary}")
 
 
 if __name__ == "__main__":

@@ -92,12 +92,6 @@ async def main() -> None:
     print("Gợi ý cá nhân hoá:", later.text)
     # Context compaction đã bật ở trên: hội thoại dài sẽ tự được nén, giữ ý chính, giảm token.
 
-    # ── Đối chiếu · bản GHÉP TAY (bản cũ — tự lưu JSON + tự gọi model tóm tắt) ──
-    #   facts = load_memory(); facts.append("..."); save_memory(facts)
-    #   client.chat.completions.create(messages=[{"role":"system","content":"Ghi nhớ:\n"+...}])
-    #   summary = (tóm tắt thủ công bằng 1 lời gọi model)
-    # Nhược điểm: tự quản vòng đời memory + tự chọn lúc nén; framework lo sẵn qua provider/strategy.
-
 
 if __name__ == "__main__":
     try:

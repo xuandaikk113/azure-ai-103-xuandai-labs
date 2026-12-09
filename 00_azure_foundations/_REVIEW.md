@@ -4,33 +4,7 @@
 
 `Plan & manage (25–30%)` `RBAC` `Managed Identity` `Keyless` `Networking` `CI/CD` `Cost`
 
-## 0. Từ viết tắt
-
-> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
-
-| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
-|---|---|---|
-| **AKS** | Azure Kubernetes Service | dịch vụ Kubernetes quản lý sẵn |
-| **APIM** | Azure API Management | cổng API đặt trước model: giới hạn token, đo metric, cân tải |
-| **BYO** | Bring Your Own | tự mang tài nguyên của mình (Key Vault, storage, search…) |
-| **CI/CD** | Continuous Integration / Continuous Delivery | pipeline tự động build, test, deploy |
-| **CMK** | Customer-Managed Key | khoá mã hoá do bạn tự giữ trong Key Vault (ngược với Microsoft-managed key) |
-| **DNS** | Domain Name System | phân giải tên miền ra IP; private endpoint cần private DNS zone |
-| **FQDN** | Fully Qualified Domain Name | tên miền đầy đủ, vd `x.openai.azure.com` |
-| **GA** | General Availability | bản chính thức, không còn preview |
-| **LLM** | Large Language Model | mô hình ngôn ngữ lớn |
-| **MI** | Managed Identity | danh tính do Azure cấp cho tài nguyên, không cần secret |
-| **ML** | Machine Learning | học máy |
-| **NAT** | Network Address Translation | đổi IP nội bộ ra một IP public khi đi ra ngoài |
-| **OIDC** | OpenID Connect | CI/CD đăng nhập Azure bằng federated credential, không cần secret |
-| **PTU** | Provisioned Throughput Unit | mua trước dung lượng xử lý cố định, latency ổn định |
-| **RAG** | Retrieval-Augmented Generation | tìm tài liệu trước rồi cho model trả lời dựa trên đó |
-| **RBAC** | Role-Based Access Control | cấp quyền bằng role |
-| **RG** | Resource Group | nhóm tài nguyên |
-| **SAML** | Security Assertion Markup Language | chuẩn đăng nhập một lần (SSO) kiểu cũ |
-| **SKU** | Stock Keeping Unit | gói/tier của dịch vụ, vd Basic, Standard |
-| **SOC** | Security Operations Center | đội trực bảo mật |
-| **XDR** | Extended Detection and Response | Defender XDR: gom cảnh báo bảo mật |
+> Từ viết tắt: xem bảng chung ở [GLOSSARY.md › Từ viết tắt](../GLOSSARY.md#từ-viết-tắt).
 
 ## 1. Tóm tắt
 
@@ -45,39 +19,54 @@
 
 ## 2. Cú pháp cần nhớ
 
-```python
-# Keyless — thứ tự thử của DefaultAzureCredential (Python):
-#   Environment -> WorkloadIdentity -> ManagedIdentity -> SharedTokenCache -> VisualStudioCode
-#   -> AzureCli -> AzurePowerShell -> AzureDeveloperCli -> (InteractiveBrowser: tắt mặc định)
-from azure.identity import DefaultAzureCredential, ManagedIdentityCredential
-credential = DefaultAzureCredential()                       # dev / thử nghiệm
-credential = ManagedIdentityCredential(client_id="<id>")    # production trên Azure: chỉ định rõ
-# Thu hẹp chuỗi bằng biến môi trường: AZURE_TOKEN_CREDENTIALS=prod | dev | ManagedIdentityCredential
+### 2.1 Keyless (Entra ID)
 
-# Gán RBAC bằng code (control plane):
+```python
+from azure.identity import DefaultAzureCredential, ManagedIdentityCredential
+credential = DefaultAzureCredential()
+credential = ManagedIdentityCredential(client_id="<id>")
+```
+
+- `DefaultAzureCredential()`: dùng cho dev / thử nghiệm.
+- `ManagedIdentityCredential(client_id=...)`: dùng cho production trên Azure, chỉ định rõ identity.
+- Thứ tự thử của `DefaultAzureCredential` (Python): Environment → WorkloadIdentity → ManagedIdentity → SharedTokenCache → VisualStudioCode → AzureCli → AzurePowerShell → AzureDeveloperCli → (InteractiveBrowser: tắt mặc định).
+- Thu hẹp chuỗi bằng biến môi trường: `AZURE_TOKEN_CREDENTIALS=prod | dev | ManagedIdentityCredential`.
+
+### 2.2 Gán RBAC bằng code (control plane)
+
+```python
 from azure.mgmt.authorization import AuthorizationManagementClient
 client.role_assignments.create(
     scope, role_assignment_name=<guid>,
     parameters={"role_definition_id": role_def_id,
                 "principal_id": principal_id,
-                "principal_type": "ServicePrincipal"})   # nên set để tránh PrincipalNotFound
+                "principal_type": "ServicePrincipal"})
+```
 
-# Service Principal (ngoài Azure):
+- Nên set `principal_type` để tránh lỗi `PrincipalNotFound`.
+
+### 2.3 Service Principal (chạy ngoài Azure)
+
+```python
 from azure.identity import ClientSecretCredential
 credential = ClientSecretCredential(tenant_id, client_id, client_secret)
 ```
 
+### 2.4 GitHub Actions không secret (OIDC / federated credential)
+
 ```yaml
-# GitHub Actions không secret (OIDC / federated credential)
 permissions:
-  id-token: write          # bắt buộc để xin token OIDC
+  id-token: write
 steps:
   - uses: azure/login@v2
     with: { client-id: ${{ secrets.AZURE_CLIENT_ID }}, tenant-id: ..., subscription-id: ... }
 ```
 
+- `id-token: write` là **bắt buộc** để xin token OIDC.
+
+### 2.5 Bicep: tắt API key + tắt public access khi tạo Foundry resource
+
 ```bicep
-// Tắt API key + tắt public access ngay khi tạo Foundry resource
 properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSubDomainName: 'my-foundry' }
 ```
 
@@ -124,21 +113,9 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 | Budget vs Foundry cost controls | **Budget** chỉ **cảnh báo**, không chặn. **Foundry cost controls** *(preview)* cảnh báo **hoặc chặn** request. Token limit của APIM cũng chặn được. |
 | Azure Policy vs RBAC | RBAC: **ai** được làm gì. Policy: tài nguyên **được phép** có cấu hình gì (vd chỉ model đã duyệt, bắt buộc tắt key, bắt buộc private link), áp cho mọi người kể cả Owner. |
 
-## 5. Đề thi hỏi gì ở chương này
+## 5. Từng chủ đề
 
-| Dòng trong study guide AI-103 | Cần biết gì | Xem mục |
-|---|---|---|
-| *Configure security, including managed identity, private networking, keyless credentials, and role policies* | MI, keyless, role Foundry, private endpoint, managed VNet, tắt key. | 3, 6.1–6.3 |
-| *Design Azure infrastructure for AI apps and agent-based solutions* | Hierarchy, resource vs project, mạng, CMK, Key Vault. | 1, 6.3, 6.4 |
-| *Integrate Foundry projects with CI/CD pipelines* | OIDC, Bicep/Terraform, `azd`, môi trường dev/test/prod, evaluation gate. | 6.6 |
-| *Manage quotas, scaling, rate limits, and cost footprints* | Tag, budget, cost controls, PTU reservation. | 6.7 |
-| *Configure safety filters, guardrails…* / governance | Azure Policy cho model, Defender for Cloud. | 6.5 |
-
-> Đề chủ yếu hỏi tính năng **GA**; preview chỉ ra nếu được dùng phổ biến.
-
-## 6. Từng chủ đề
-
-### 6.1 Identity & credential
+### 5.1 Identity & credential
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -149,7 +126,7 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 | Managed identity của Foundry resource & project | Danh tính của dịch vụ | Foundry cần đọc Storage, AI Search khi agent chạy. | Resource cần system-assigned identity; mỗi project có identity riêng. Cấp **Foundry User** cho người dùng và cho MI của project ở scope Foundry resource. Portal tự gán nếu người tạo có quyền gán role; SDK/CLI thì **không tự gán**. |
 | Role ở scope agent | RBAC theo agent | Cho một nhóm chỉ được gọi một agent cụ thể. | Gán được ở `/projects/<p>/agents/<name>`, nhưng chỉ kiểm tra khi gọi agent endpoint; **không** tách file của project. Ranh giới tin cậy thật sự là **project riêng**. |
 
-### 6.2 API key, Key Vault, connection
+### 5.2 API key, Key Vault, connection
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -158,7 +135,7 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 | Connection secret | Nơi Foundry giữ secret | Connection tới API bên thứ ba bằng API key. | Mặc định secret nằm ở Key Vault **do Microsoft quản lý**, ngoài subscription của bạn. |
 | Bring your own Key Vault | Key Vault của bạn | Tuân thủ yêu cầu mọi secret nằm trong Key Vault của công ty. | Chỉ **một** Key Vault connection mỗi Foundry resource, phải thêm **trước** mọi connection khác, **không** chuyển secret cũ sang. MI của Foundry cần **Key Vault Secrets Officer**. Xoá vault là hỏng resource. |
 
-### 6.3 Networking
+### 5.3 Networking
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -169,7 +146,7 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 | VNet injection (BYO VNet cho agent) | Agent chạy trong subnet của bạn | Agent phải gọi API nội bộ chỉ có trong mạng công ty. | Subnet giao cho `Microsoft.App/environments`, tối thiểu **/27**, cùng region, mỗi Foundry resource một subnet. Phải đặt **lúc tạo**, không sửa sau. Cần **standard setup** (chương 03). |
 | CI/CD vào Foundry riêng tư | Self-hosted runner | Pipeline `azd up` báo 403 sau khi tắt public. | Runner phải nằm **trong VNet** (self-hosted), vì runner của GitHub đi từ internet. |
 
-### 6.4 CMK & quyền riêng tư dữ liệu
+### 5.4 CMK & quyền riêng tư dữ liệu
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -178,7 +155,7 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 | Data privacy | Dữ liệu có bị dùng để train không | Khách hàng hỏi Microsoft có dùng prompt để train model không. | **Không.** Prompt, completion, embedding, dữ liệu train không dùng để train model, không chia sẻ cho OpenAI hay khách khác. Dữ liệu lưu ở geography của resource; Global/Data Zone chỉ đổi **nơi xử lý**. |
 | Abuse monitoring | Giám sát lạm dụng | Công ty y tế không muốn nhân viên Microsoft xem bất kỳ prompt nào. | Mặc định máy (LLM) xem; người chỉ xem phần bị gắn cờ. Khách đủ điều kiện **đăng ký** (Limited Access) để tắt bớt; kiểm tra `ContentLogging=false`. |
 
-### 6.5 Azure Policy & Defender for Cloud
+### 5.5 Azure Policy & Defender for Cloud
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -187,7 +164,7 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 | Policy cho agent *(preview)* | Giới hạn tool, loại agent, mức guardrail | Agent chỉ được dùng tool/MCP đã duyệt. | Có policy cho tool được phép, loại agent, mức content filter tối thiểu, image container của hosted agent. |
 | Defender for Cloud — AI threat protection | Phát hiện tấn công | SOC muốn nhận cảnh báo khi có người jailbreak hay cố lấy dữ liệu qua chatbot. | Dùng tín hiệu Prompt Shields + threat intelligence; cảnh báo jailbreak, rò rỉ dữ liệu, đánh cắp credential…; đẩy sang Defender XDR. Bật cần **Owner** ở subscription. |
 
-### 6.6 CI/CD cho Foundry
+### 5.6 CI/CD cho Foundry
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -195,7 +172,7 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 | `azd` (Foundry extension) | Deploy agent và hạ tầng | Một lệnh `azd up` dựng hạ tầng và deploy agent. | Mỗi môi trường (dev/test/prod) một **azd environment** riêng (subscription, region, resource riêng). `azd pipeline config` tạo pipeline; đăng nhập CI bằng federated credential. |
 | Evaluation gate | Chặn deploy khi chất lượng giảm | Không cho bản prompt mới lên prod nếu điểm thấp hơn. | GitHub Action `ai-agent-evals` *(preview)* hoặc `azd ai eval … --fail-on pass-rate=0.8` (chương 09). Identity của pipeline: **Foundry User ở project** + Contributor trên RG riêng, **không** cấp cả subscription. |
 
-### 6.7 Chi phí
+### 5.7 Chi phí
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -204,9 +181,9 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 | Foundry cost controls *(preview)* | Cảnh báo hoặc chặn | Chặn request khi project vượt hạn mức. | Khác budget ở chỗ **chặn được**. |
 | PTU reservation | Giảm giá PTU | Đã chạy PTU ổn định 24/7, muốn rẻ hơn giá theo giờ. | Kỳ hạn **1 tháng hoặc 1 năm**; Global / Data Zone / Regional mua riêng. Reservation **không bảo đảm capacity**: deploy trước rồi mới mua. Hết hạn thì deployment chạy tiếp theo giá giờ. |
 
-## 7. ⚠️ Bẫy đề thi
+## 6. ⚠️ Bẫy đề thi
 
-### 7.1 Chọn cách làm
+### 6.1 Chọn cách làm
 
 - Đề nói **"app chạy trên Azure, không muốn quản lý secret"** → **Managed Identity** (ưu tiên system-assigned nếu 1 tài nguyên, user-assigned nếu dùng chung).
 - Đề nói **"app on-prem / pipeline CI-CD ngoài Azure cần truy cập Azure"** → **Service Principal**; nếu là **GitHub Actions** và không muốn lưu secret → **OIDC federated credential**.
@@ -221,7 +198,7 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 - Chọn **scope thấp nhất đủ dùng** (resource > resource group > subscription) — least privilege.
 - `PrincipalNotFound` khi tạo role assignment trên principal mới → set `principal_type` (chờ nhân bản Entra).
 
-### 7.2 Chọn option
+### 6.2 Chọn option
 
 - **Owner hay Contributor vẫn 403 khi gọi model** → hai role này không có data-plane Foundry; cần **Foundry User** (hoặc Foundry Owner).
 - **Tạo project bằng SDK/CLI xong, project không đọc được Storage** → SDK/CLI không tự gán role cho MI của project; portal mới tự gán.
@@ -231,18 +208,16 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 - **Token Entra cần custom subdomain** trên resource; resource không có subdomain thì chỉ dùng key.
 - **PTU reservation không giữ chỗ capacity.**
 
-### 7.3 Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+### 6.3 Bẫy từ đề practice
 
 - **Câu hỏi về mạng thì đáp án phải là control mạng.** Đề yêu cầu Foundry chỉ truy cập được từ một VNet, tắt hết public. Đáp án dễ nhầm là "tắt public access + gán role Cognitive Services OpenAI User cho managed identity", vì nghe rất an toàn. Đáp án đúng là **tắt public access + tạo Private Endpoint trong VNet + Private DNS zone của Foundry**. Lý do: role chỉ quyết định ai được làm gì, không tạo đường mạng nào cho app trong VNet đi vào.
+- **P6-25 — Chỉ app trong Azure subscription được gọi Azure OpenAI.** Đúng là **Disabled + cho phép private endpoint connection**. Mồi: **Selected networks** (vẫn là endpoint public, chỉ lọc IP, vẫn có thể mở cho mạng ngoài Azure) · All networks (mở cho cả internet) · All networks + NSG (Network Security Group) (vẫn public).
+- **P3-28 — Hai cách xác thực tới Azure AI Services.** Đúng là **key** và **Microsoft Entra ID**. SAML (Security Assertion Markup Language) token và Kerberos là mồi: nghe giống "xác thực doanh nghiệp" nhưng API không nhận.
 - **Dev cần deploy model nhưng không được xem billing.** Đáp án dễ nhầm là Contributor, vì Contributor tạo được tài nguyên. Đáp án đúng là **Foundry Owner**. Lý do: Owner và Contributor chung chung có kèm quyền đọc Cost Management; Foundry Owner có quyền build và quản lý model mà không kèm quyền đó. Reader thì không deploy được gì.
 - **Chặn theo loại thiết bị gọi AI endpoint.** Đáp án đúng là **Microsoft Entra ID Conditional Access**, vì nó xét trạng thái thiết bị trước khi cấp token. APIM có thể kiểm tra token nhưng phải dựa vào Conditional Access mới biết thiết bị; Defender for Cloud Apps chỉ giám sát phiên SaaS.
 - **Finance muốn xem chi phí theo từng Foundry project, không làm export riêng.** Đáp án dễ nhầm là "mỗi project một resource group với billing account riêng". Sai, vì billing account ở cấp subscription, không gắn được vào resource group. Đáp án đúng là **gắn cost allocation tag ở cấp Foundry project** rồi xem theo tag trong Cost Management. Tách mỗi project một subscription thì chạy được nhưng quá nặng tay.
 
-**Đợt 02:**
-
-- **P3-28 — Hai cách xác thực tới Azure AI Services.** Đúng là **key** và **Microsoft Entra ID**. SAML token và Kerberos là mồi: nghe giống "xác thực doanh nghiệp" nhưng API không nhận.
-
-## 8. Tình huống → chọn gì
+## 7. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |
 |---|---|---|---|
@@ -252,6 +227,7 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 | Bảo mật | Bộ phận bảo mật yêu cầu mọi resource AI không được dùng API key. | `disableLocalAuth=true` + Azure Policy "key access disabled" (Deny). | Tắt hẳn đường xác thực bằng key; policy chặn resource mới tạo sai. |
 | Bảo mật | Connection tới API bên thứ ba cần lưu API key trong Key Vault của công ty. | **Bring your own Key Vault** cho Foundry resource, thêm trước mọi connection. | Mặc định secret nằm ở Key Vault do Microsoft quản lý. |
 | Mạng | Chỉ app trong VNet công ty được gọi Foundry. | Public access **Disabled** + **private endpoint** + 3 private DNS zone của Foundry. | Đường vào duy nhất là IP riêng trong VNet. |
+| Mạng | Azure OpenAI chỉ được gọi từ app chạy trong Azure subscription của công ty. | Public network access **Disabled** + **private endpoint**. | **Selected networks** vẫn là endpoint public (chỉ lọc IP), nên không đạt "chỉ nội bộ". |
 | Mạng | Agent không được gửi dữ liệu ra internet, chỉ tới vài API đã duyệt. | **Managed VNet**, chế độ **Allow only approved outbound** + FQDN rule. | Chặn chiều ra; mọi đích phải được duyệt (có tính tiền firewall). |
 | Mạng | Agent phải gọi API nội bộ chỉ có trong mạng công ty. | **VNet injection** (subnet giao cho `Microsoft.App/environments`, /27+) + standard setup, đặt **lúc tạo** resource. | Agent chạy trong subnet của bạn nên thấy được tài nguyên nội bộ. |
 | Dữ liệu | Ngân hàng muốn tự giữ khoá và thu hồi được khi cần. | **CMK** trong Key Vault cùng region (soft delete + purge protection), MI có Key Vault Crypto User. | Thu hồi khoá thì dữ liệu không đọc được nữa. |
@@ -260,7 +236,7 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 | Chi phí | Mỗi phòng ban một project, cần chia chi phí và chặn khi vượt hạn mức. | **Tag** + cost analysis để chia; **Foundry cost controls** hoặc APIM token limit để chặn. | Budget chỉ cảnh báo, không chặn. |
 | Chi phí | Deployment PTU chạy ổn định cả năm. | Mua **PTU reservation 1 năm** sau khi đã deploy. | Rẻ hơn giá giờ; reservation không giữ capacity nên deploy trước. |
 
-## 9. Case study: ghép mọi thứ lại
+## 8. Case study: ghép mọi thứ lại
 
 **Case 1 — Ngân hàng đưa chatbot nội bộ lên Foundry**
 
@@ -277,7 +253,7 @@ properties: { disableLocalAuth: true, publicNetworkAccess: 'Disabled', customSub
 - Foundry cost controls chặn khi khách vượt hạn mức; APIM token limit theo từng khách.
 - Môi trường dev/test/prod là 3 azd environment với resource riêng.
 
-## 10. Lab nào học gì
+## 9. Lab nào học gì
 
 | Lab | Học gì |
 |---|---|

@@ -17,8 +17,8 @@ Mục đích: biết mỗi kỹ năng thi được phủ bởi file nào, và **
 | Thiết kế hạ tầng, deployment options, cấu hình deployment | ✅ `01/02`, `01/03`, `01/04` |
 | Tích hợp CI/CD cho Foundry project | ✅ `.github/workflows/deploy-foundry.yml` + `foundations §6` |
 | Quota, scaling, rate limit, cost | 🟡 `01/02` + bẫy PTU-theo-deployment, cost tag, AI Search replica/partition trong `00`/`01`/`06` `_REVIEW.md` (chưa có lab) |
-| Monitor performance, drift, safety, grounding | 🟡 `09/02` (safety, dashboard), `09/06` (grounding offline); drift (scheduled eval), safety metric, alert chỉ có kiến thức trong `09/_REVIEW.md` §5.5–5.6 |
-| Monitor ingestion/search index health | 🟡 `06/03` + metric AI Search / trạng thái indexer trong `09/_REVIEW.md` §5.7 |
+| Monitor performance, drift, safety, grounding | 🟡 `09/02` (safety, dashboard), `09/06` (grounding offline); drift (scheduled eval), safety metric, alert chỉ có kiến thức trong `09/_REVIEW.md` §4.5–4.6 |
+| Monitor ingestion/search index health | 🟡 `06/03` + metric AI Search / trạng thái indexer trong `09/_REVIEW.md` §4.7 |
 | Security: managed identity, keyless, RBAC | ✅ `01/01`, `00/02` + `foundations §2-3` (Web UI + code) |
 | Security: private networking | 🟡 `azure_foundations.html §4` (kiến thức + diagram) + so sánh Private Endpoint / Service Endpoint / IP firewall / RBAC và Conditional Access trong `00/_REVIEW.md` (chưa có lab) |
 | Responsible AI: safety filter, guardrail, moderation | ✅ `01/05` |

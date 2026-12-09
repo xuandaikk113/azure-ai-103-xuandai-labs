@@ -4,35 +4,7 @@
 
 `Implement RAG` `Azure AI Search` `Hybrid & Semantic` `Foundry IQ`
 
-## 0. Từ viết tắt
-
-> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
-
-| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
-|---|---|---|
-| **AML** | Azure Machine Learning | nền tảng ML cũ hơn Foundry, vẫn dùng cho custom model/compute |
-| **ANN** | Approximate Nearest Neighbor | tìm vector gần nhất kiểu gần đúng, nhanh |
-| **APIM** | Azure API Management | cổng API đặt trước model: giới hạn token, đo metric, cân tải |
-| **BM25** | Best Matching 25 | thuật toán chấm điểm full-text theo từ khoá |
-| **CU** | Content Understanding | dịch vụ trích xuất đa phương thức: tài liệu, ảnh, audio, video |
-| **DI** | Document Intelligence | trích xuất tài liệu (tên cũ: Form Recognizer) |
-| **FAQ** | Frequently Asked Questions | câu hỏi thường gặp |
-| **GA** | General Availability | bản chính thức, không còn preview |
-| **HNSW** | Hierarchical Navigable Small World | thuật toán ANN mặc định của vector search |
-| **KB** | Knowledge Base | kho tri thức của Foundry IQ, gom nhiều knowledge source |
-| **KNN** | k-Nearest Neighbors | tìm vector gần nhất kiểu vét cạn, chính xác nhưng chậm |
-| **LLM** | Large Language Model | mô hình ngôn ngữ lớn |
-| **MCP** | Model Context Protocol | giao thức chuẩn để agent gọi tool bên ngoài |
-| **ML** | Machine Learning | học máy |
-| **OCR** | Optical Character Recognition | đọc chữ trong ảnh/scan |
-| **PII** | Personally Identifiable Information | thông tin nhận diện cá nhân: tên, SĐT, email… |
-| **QPS** | Queries Per Second | số truy vấn mỗi giây |
-| **RAG** | Retrieval-Augmented Generation | tìm tài liệu trước rồi cho model trả lời dựa trên đó |
-| **RBAC** | Role-Based Access Control | cấp quyền bằng role |
-| **REST** | Representational State Transfer | kiểu API gọi qua HTTP |
-| **RRF** | Reciprocal Rank Fusion | trộn thứ hạng full-text + vector trong hybrid search |
-| **SKU** | Stock Keeping Unit | gói/tier của dịch vụ, vd Basic, Standard |
-| **SLA** | Service Level Agreement | cam kết uptime của Microsoft; không SLA = không dùng production |
+> Từ viết tắt: xem bảng chung ở [GLOSSARY.md › Từ viết tắt](../GLOSSARY.md#từ-viết-tắt).
 
 ## 1. Tóm tắt
 
@@ -80,40 +52,69 @@ LLM là **tùy chọn**: `minimal` + `extractiveData` chạy được mà không
 
 ## 2. Cú pháp cần nhớ
 
+### 2.1 Hybrid search
+
 ```python
-# HYBRID = search_text (BM25) + vector_queries (ngữ nghĩa) cùng 1 call:
 from azure.search.documents import SearchClient
 from azure.search.documents.models import VectorizedQuery
 vector_query = VectorizedQuery(vector=embedding, k_nearest_neighbors=5, fields="contentVector")
 results = search_client.search(
-    search_text=query,                 # phần keyword (BM25)
-    vector_queries=[vector_query])     # phần vector (ngữ nghĩa)
+    search_text=query,
+    vector_queries=[vector_query])
+```
 
-# SEMANTIC RANKER (L2 rerank + captions/answers):
+- **HYBRID** = `search_text` (keyword, BM25) + `vector_queries` (ngữ nghĩa) trong **cùng 1 call**.
+
+### 2.2 Semantic ranker (L2 rerank + captions/answers)
+
+```python
 from azure.search.documents.models import QueryType
 results = search_client.search(
     search_text="Làm sao để đổi trả hàng?",
-    query_type=QueryType.SEMANTIC,                 # bật semantic ranking
+    query_type=QueryType.SEMANTIC,
     semantic_configuration_name="my-semantic-config")
 for doc in results:
-    print(doc["@search.reranker_score"])           # điểm L2 (0-4), khác @search.score (BM25)
+    print(doc["@search.reranker_score"])
+```
 
-# FOUNDRY IQ — agentic retrieval từ 1 knowledge base:
+- `query_type=QueryType.SEMANTIC`: bật semantic ranking.
+- `@search.reranker_score`: điểm L2 (**0-4**), khác `@search.score` (BM25).
+
+### 2.3 Foundry IQ: agentic retrieval từ 1 knowledge base
+
+```python
 client = KnowledgeBaseRetrievalClient(endpoint, knowledge_base_name="kb1",
                                       credential=DefaultAzureCredential())
-result = client.retrieve(retrieval_request=request)   # 'retrieval_reasoning_effort' cao -> kỹ hơn, tốn/chậm hơn
-
-# INDEXER + SKILLSET (control plane, azure.search.documents.indexes):
-#   SearchIndexerSkillset(skills=[OcrSkill, MergeSkill, SplitSkill, AzureOpenAIEmbeddingSkill],
-#                         index_projection=...)   # projection: 1 chunk -> 1 document con
-#   SearchIndexer(..., parameters=IndexingParameters(configuration=IndexingParametersConfiguration(
-#       image_action=BlobIndexerImageAction.GENERATE_NORMALIZED_IMAGES)))   # BẮT BUỘC để OCR có ảnh
-#   projection_mode=SKIP_INDEXING_PARENT_DOCUMENTS -> chỉ index chunk con, không index cả file
-#   1 SKILL thay cả OCR+Merge+Split (gọi thẳng engine, input là FILE GỐC):
-#   ContentUnderstandingSkill(inputs=[file_data], outputs=[text_sections], chunking_properties=...)  # lab 03b
-#   DocumentIntelligenceLayoutSkill(inputs=[file_data], output_format=MARKDOWN)                      # adv 14
-#   IndexingParametersConfiguration(allow_skillset_to_read_file_data=True)   # BẮT BUỘC để có /document/file_data
+result = client.retrieve(retrieval_request=request)
 ```
+
+- `retrieval_reasoning_effort` cao → tìm **kỹ hơn**, nhưng tốn và chậm hơn.
+
+### 2.4 Indexer + skillset (control plane, `azure.search.documents.indexes`)
+
+```python
+SearchIndexerSkillset(skills=[OcrSkill, MergeSkill, SplitSkill, AzureOpenAIEmbeddingSkill],
+                      index_projection=...)
+SearchIndexer(..., parameters=IndexingParameters(configuration=IndexingParametersConfiguration(
+    image_action=BlobIndexerImageAction.GENERATE_NORMALIZED_IMAGES)))
+projection_mode=SKIP_INDEXING_PARENT_DOCUMENTS
+```
+
+- `index_projection`: 1 chunk → 1 document con.
+- `GENERATE_NORMALIZED_IMAGES`: **BẮT BUỘC** để OCR có ảnh.
+- `SKIP_INDEXING_PARENT_DOCUMENTS`: chỉ index chunk con, không index cả file.
+
+### 2.5 Một skill thay cả OCR + Merge + Split
+
+```python
+ContentUnderstandingSkill(inputs=[file_data], outputs=[text_sections], chunking_properties=...)
+DocumentIntelligenceLayoutSkill(inputs=[file_data], output_format=MARKDOWN)
+IndexingParametersConfiguration(allow_skillset_to_read_file_data=True)
+```
+
+- Hai skill này gọi thẳng engine, input là **FILE GỐC**.
+- `ContentUnderstandingSkill`: xem lab 03b. `DocumentIntelligenceLayoutSkill`: xem adv 14.
+- `allow_skillset_to_read_file_data=True`: **BẮT BUỘC** để có `/document/file_data`.
 
 ## 3. Dễ nhầm với service khác
 
@@ -129,7 +130,7 @@ result = client.retrieve(retrieval_request=request)   # 'retrieval_reasoning_eff
 | ContentUnderstandingSkill vs DocumentIntelligenceLayoutSkill | Cả hai là skill AI Search **gọi thẳng engine**, nhận file gốc (`file_data`), tự OCR + hiểu layout + ra Markdown. **DI Layout** = engine Document Intelligence, chunk theo heading h1…h6, chunk không vượt trang. **CU** = engine Content Understanding (mới hơn): bảng kéo dài nhiều trang, chunk vượt trang, có **semantic chunking** + mô tả ảnh bằng LLM, nhận thêm TXT/MD/RTF/EML; **không** có 20 doc miễn phí, không dùng qua APIM. |
 | Semantic Ranker vs Semantic/vector search | Semantic Ranker (L2 rerank, tốn thêm tier) ≠ "semantic" nghĩa chung của vector search. Reranker_score thang 0-4; score BM25 không giới hạn. |
 
-## 4. Đề thi hỏi option gì (advanced labs)
+## 4. Tổng quan các option
 
 Đề thường cho một tình huống tìm kiếm hoặc RAG rồi hỏi nên **chọn option nào**: loại truy vấn
 (simple/full/semantic), chế độ khớp (any/all), lọc vector trước hay sau, có cần semantic ranker không,
@@ -209,6 +210,17 @@ Semantic ranker xếp hạng lại **top 50** kết quả L1, cho điểm `reran
 | `VectorizedQuery(exhaustive=True)` | `exhaustive=True` | Kỹ sư muốn đo xem HNSW có bỏ sót kết quả không, bằng cách so với kết quả quét toàn bộ (ground truth). | Ép quét brute-force toàn bộ vector, chính xác 100% nhưng chậm với dữ liệu lớn. Chỉ nên dùng để kiểm tra, không dùng cho production lớn. |
 | `VectorSearch(algorithms=[HnswAlgorithmConfiguration \| ExhaustiveKnnAlgorithmConfiguration])` | HNSW / Exhaustive KNN | HNSW cho index hàng triệu vector cần trả lời nhanh. Exhaustive KNN cho tập nhỏ cần chính xác tuyệt đối. | HNSW là ANN (gần đúng) nhanh; Exhaustive chính xác 100%. Embedding OpenAI dùng metric cosine. |
 | `VectorSearch(compressions=[ScalarQuantizationCompression \| BinaryQuantizationCompression])` + `VectorizedQuery(oversampling=)` | Scalar / Binary quantization | Index có hàng chục triệu vector 3072 chiều, chi phí bộ nhớ quá cao, cần nén lại. | Scalar nhỏ hơn khoảng 4 lần, binary khoảng 28–32 lần. Nén làm giảm độ chính xác, nên bật thêm rescoring và oversampling. `oversampling` chỉ hợp lệ trên field có compression, nếu không sẽ lỗi 400. |
+
+### 5.5b Multimodal embeddings: tìm bằng ảnh hoặc bằng chữ
+
+Ví dụ: sổ tay PDF/Word/PowerPoint có ảnh chụp, sơ đồ. Kỹ thuật viên gửi **ảnh + câu hỏi**. Cần giữ **số trang + vị trí (bounding region)** của ảnh, và tìm được **bằng chữ hoặc bằng ảnh**.
+
+| Phần | Chọn | Vì sao |
+|---|---|---|
+| Agent nhận ảnh + chữ | **Vision-enabled chat model** (model chat đọc được ảnh). | Embedding model chỉ tạo vector; speech synthesis chỉ tạo giọng nói; model chat chỉ-text không đọc được ảnh. |
+| Pipeline index | **Document Layout skill + multimodal embeddings**. | Layout skill tách ảnh kèm **trang + bounding region**. Multimodal embeddings (Azure Vision) đưa **ảnh và chữ vào cùng một không gian vector**, nên truy vấn bằng chữ hay bằng ảnh đều tìm được. |
+
+Mồi: **Document Extraction + text embeddings** (không giữ vị trí ảnh, không tìm bằng ảnh) · **image verbalization** (biến ảnh thành chữ mô tả, nên không tìm bằng ảnh được) · **Text Split + image embeddings** (không trích layout).
 
 ### 5.6 Scoring profile và analyzer
 
@@ -296,6 +308,19 @@ Azure AI Search tool và File Search, xem [mục 1c](#chon-retrieval).
 | Header `x-ms-query-source-authorization` | Lọc quyền lúc hỏi | Chatbot nội bộ, nhân viên và quản lý hỏi cùng một câu nhưng được xem tài liệu khác nhau. | Gửi token của **người dùng**, lấy với scope `https://search.azure.com/.default`. Đang preview. Thiếu token thì kết quả **không được lọc**. |
 | `MCPTool(allowed_tools=["knowledge_base_retrieve"], project_connection_id=)` | Nối KB với Foundry agent | Agent Foundry cần tra cứu một KB có nhiều nguồn. | Connection loại `RemoteTool` (preview), xác thực bằng managed identity của project. Identity này cần role **Search Index Data Reader**. |
 
+### 5.8b Azure OpenAI On Your Data: Strictness
+
+**On Your Data** là tính năng cũ của Azure OpenAI: gắn index AI Search vào chat để trả lời theo dữ liệu công ty. Tính năng này đã ngừng (14/10/2026) và được thay bằng Foundry IQ, nhưng **đề vẫn hỏi**.
+
+| Tham số | Làm gì | Khi nào chỉnh |
+|---|---|---|
+| **Strictness** (1–5, mặc định 3) | **Ngưỡng liên quan**: tài liệu có điểm thấp hơn ngưỡng bị loại. **Tăng** Strictness = lọc mạnh hơn. | Đề nói "câu trả lời chưa đủ chính xác", "lọc tài liệu ít liên quan", "ưu tiên tài liệu liên quan nhất" → **tăng Strictness**. |
+| Retrieved documents (top N, mặc định 5) | Số tài liệu điểm cao nhất được đưa vào model. | Tăng thì thêm ngữ cảnh nhưng cũng **thêm nhiễu**. Đây không phải cách lọc. |
+| Limit responses to your data | Chỉ trả lời từ dữ liệu của bạn. | Khi không cho model dùng kiến thức chung. |
+| Content data / File name / Title | Map field nào trong index chứa nội dung / tên file / tiêu đề. | Chỉ là cấu hình index, không ảnh hưởng độ liên quan. |
+
+Mồi hay gặp: **hybrid search** (chỉ là cách tìm, không lọc theo độ liên quan) · **giảm chunk size** (chỉ đổi độ mịn của dữ liệu) · **tăng retrieved documents** (thêm nhiễu).
+
 ### 5.9 Chunking
 
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
@@ -351,12 +376,13 @@ Azure AI Search tool và File Search, xem [mục 1c](#chon-retrieval).
 - **API bên ngoài giới hạn 100 request/giây, indexer đẩy 1.000 tài liệu/giây.** Đáp án đúng là **`batchSize` + `degreeOfParallelism` để giới hạn số call chạy cùng lúc, cộng thêm token bucket (bộ giới hạn tốc độ) trong code của skill**. Hai tham số kia chỉ giới hạn **số call đang chạy**, không ép được **số call mỗi giây**; token bucket mới giữ đúng mức 100 RPS. Tăng batch size không giảm số call ra API ngoài. Gặp 429 mà retry ngay chỉ làm bị chặn nặng hơn, phải backoff.
 - **Skill chậm làm mỗi lần re-index rất lâu.** Thấy chữ **"re-indexing"** thì nghĩ ngay tới **skillset execution cache** (incremental enrichment). Indexer lưu output của skill vào Azure Storage; tài liệu nào input không đổi thì lấy lại kết quả cũ, không gọi skill nữa. Chạy song song vẫn phải gọi skill cho từng tài liệu; tăng timeout chỉ cho chạy lâu hơn; đổi region chỉ giảm độ trễ mạng.
 
-### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+### 6.3 Bẫy từ đề practice
 
-**Đợt 02:**
-
+- **P5-23 — Tóm tắt khiếu nại của khách thật chính xác mà vẫn giảm chi phí.** Đúng là **RAG với Azure AI Search làm grounding data**. Mồi: prompt engineering không có dữ liệu ngoài (không giải quyết nhu cầu dữ liệu riêng) · dùng model không grounding (kém chính xác) · fine-tune (đắt hơn nhiều, không lấy được dữ liệu mới).
+- **P6-02 + P6-14 — On Your Data: lọc tài liệu ít liên quan / ưu tiên tài liệu liên quan nhất.** Đúng là **tăng Strictness**. Mồi: Retrieved documents (chỉ là số tài liệu lấy về, tăng thì thêm nhiễu) · Content data / File name (chỉ map field) · hybrid search · giảm chunk size.
 - **P3-2 — Trích nội dung từ file bên trong skillset.** Đúng là **`Microsoft.Skills.Util.DocumentExtractionSkill`**. KeyPhrase, Split, EntityRecognition đều chạy trên text có sẵn, không đọc file. Bình thường indexer tự tách nội dung file nên không cần skill này; dùng khi muốn tự điều khiển việc parse/đặt tên/chia chunk.
 - **P4-10 — Lưu enrichment ra bảng để phân tích.** Đúng là **knowledge store + table projection**. Synonym map, suggester, scoring profile là tính năng truy vấn.
+- **P5-40 — Agent nhận ảnh + câu hỏi, index phải giữ trang và bounding region của ảnh, tìm được bằng chữ hoặc ảnh.** Đúng là **vision-enabled chat model** + **Document Layout skill và multimodal embeddings**. Mồi: Document Extraction + text embeddings · image verbalization · Text Split + image embeddings · embedding model / speech synthesis / model chỉ-text cho phần agent.
 - **P4-44 — QPS tăng gấp đôi, dữ liệu không đổi.** Thêm **replica** (partition dành cho dữ liệu lớn hơn).
 
 ## 7. Tình huống → chọn gì
@@ -374,6 +400,9 @@ Azure AI Search tool và File Search, xem [mục 1c](#chon-retrieval).
 | AI Search · Analyzer | Người dùng Việt gõ không dấu (vd "chong nuoc") nhưng vẫn phải tìm ra "chống nước". | Gán analyzer có ASCII folding cho field, vd `standardasciifolding.lucene` (hoặc custom analyzer có token filter `asciifolding`). | ASCII folding bỏ dấu khi tách từ nên chữ có dấu và không dấu khớp nhau. Analyzer chỉ đặt được lúc tạo field. |
 | Indexer · Skillset | Công ty có kho hợp đồng giấy được scan thành PDF, cần đọc chữ trong ảnh để tìm kiếm được. | Dùng indexer với `image_action=generateNormalizedImages` và skillset có `OcrSkill` (thêm `MergeSkill` để ghép chữ OCR vào nội dung). | PDF scan chỉ là ảnh, không có chữ để index. Thiếu `image_action` thì OcrSkill không có ảnh để đọc. |
 | Indexer · Skillset | Kho PDF có bảng kéo dài nhiều trang, muốn ít skill nhất mà vẫn ra chunk Markdown giữ nguyên bảng và có số trang để trích dẫn. | Dùng 1 `ContentUnderstandingSkill` (input `file_data`, output `text_sections`, `extraction_options=["locationMetadata"]`) và bật `allow_skillset_to_read_file_data=True` trên indexer. | Skill gọi thẳng Content Understanding nên tự OCR, hiểu layout và chunk; thay được cả OCR + Merge + Split. DI Layout skill không nhận bảng kéo dài nhiều trang và chunk không vượt trang. |
+| RAG | Tóm tắt khiếu nại của khách phải chính xác theo dữ liệu công ty, đồng thời giảm chi phí. | **RAG với Azure AI Search** làm grounding data. | Đưa đúng dữ liệu riêng vào prompt; rẻ hơn fine-tune nhiều và luôn dùng dữ liệu mới. |
+| On Your Data | Chat dùng "On Your Data" trả lời chưa chính xác, cần lọc bớt tài liệu ít liên quan. | **Tăng Strictness**. | Strictness là ngưỡng liên quan; tăng retrieved documents chỉ thêm nhiễu. |
+| Multimodal | Kỹ thuật viên gửi ảnh + câu hỏi; index sổ tay phải giữ trang và vị trí ảnh, tìm được bằng chữ hoặc ảnh. | **Vision-enabled chat model** + **Document Layout skill + multimodal embeddings**. | Model đọc được ảnh; layout giữ vị trí; ảnh và chữ nằm chung một không gian vector. |
 | Foundry IQ | Ứng dụng đã tự lập sẵn truy vấn và muốn chạy agentic retrieval rẻ, nhanh nhất. | Đặt reasoning effort `minimal` và gửi truy vấn qua `intents` (không gửi `messages`). | `minimal` không dùng LLM lập kế hoạch nên rẻ nhất. Nó từ chối `messages`, nên gửi lịch sử chat sẽ bị lỗi. |
 | Foundry IQ | Chatbot đơn giản, ít code, muốn hỏi một câu là KB trả về ngay câu trả lời hoàn chỉnh kèm trích dẫn. | Đặt `output_mode=answerSynthesis`, và KB phải có model được cấu hình. Muốn KB nhận cả lịch sử chat (`messages`) thì đặt thêm reasoning effort `low` hoặc `medium`. | Với `answerSynthesis`, KB tự dùng LLM viết câu trả lời có trích dẫn. Còn `extractiveData` chỉ trả về đoạn trích nguyên văn, bạn phải tự viết câu trả lời. Output mode và reasoning effort là hai lựa chọn riêng. |
 | Chunking | Sổ tay hoặc tài liệu kỹ thuật có heading rõ ràng, muốn mỗi chunk là một mục. | Dùng **Document Layout skill** với output markdown, chia theo markdown header (h1…h6). | Skill này hiểu cấu trúc tài liệu nên chunk theo đúng từng mục. SplitSkill chỉ cắt theo kích thước, không biết heading. Mục nào quá dài thì thêm SplitSkill phía sau để cắt nhỏ tiếp. |

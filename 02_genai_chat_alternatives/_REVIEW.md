@@ -4,19 +4,7 @@
 
 `Build gen-AI` `Responses API` `Structured output` `Reasoning` `Multimodal` `Prompt eng.`
 
-## 0. Từ viết tắt
-
-> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
-
-| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
-|---|---|---|
-| **C2PA** | Coalition for Content Provenance and Authenticity | chuẩn Content Credentials đánh dấu ảnh do AI tạo |
-| **GA** | General Availability | bản chính thức, không còn preview |
-| **GPT** | Generative Pre-trained Transformer | họ model của OpenAI |
-| **MCP** | Model Context Protocol | giao thức chuẩn để agent gọi tool bên ngoài |
-| **PTU** | Provisioned Throughput Unit | mua trước dung lượng xử lý cố định, latency ổn định |
-| **RAG** | Retrieval-Augmented Generation | tìm tài liệu trước rồi cho model trả lời dựa trên đó |
-| **REST** | Representational State Transfer | kiểu API gọi qua HTTP |
+> Từ viết tắt: xem bảng chung ở [GLOSSARY.md › Từ viết tắt](../GLOSSARY.md#từ-viết-tắt).
 
 ## 1. Tóm tắt
 
@@ -40,47 +28,84 @@ stateless              lưu state 30 ngày, tool, agent
 
 ## 2. Cú pháp cần nhớ
 
+### 2.1 Client v1 (khuyến nghị)
+
 ```python
-# Client v1 (khuyến nghị) — một client cho cả chat lẫn responses:
 from openai import OpenAI
 from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 token_provider = get_bearer_token_provider(DefaultAzureCredential(), "https://ai.azure.com/.default")
 client = OpenAI(base_url="https://<res>.openai.azure.com/openai/v1/", api_key=token_provider)
+```
 
-# (1) Chat Completions — cổ điển, messages[]:
+- **Một client** dùng cho cả chat lẫn responses.
+
+### 2.2 Chat Completions (cổ điển, `messages[]`)
+
+```python
 r = client.chat.completions.create(model=deployment,
         messages=[{"role": "system", "content": "..."}, {"role": "user", "content": "..."}])
 print(r.choices[0].message.content)
+```
 
-# (2) Responses API — instructions + input, output_text, có id để nối lượt:
+### 2.3 Responses API
+
+```python
 resp = client.responses.create(model=deployment, instructions="~ system message", input="câu hỏi")
 follow = client.responses.create(model=deployment, input="hỏi tiếp", previous_response_id=resp.id)
-client.responses.delete(resp.id)          # xoá dữ liệu đã lưu (mặc định giữ 30 ngày)
-job = client.responses.create(model=deployment, input="...", background=True)   # chạy nền, poll sau
+client.responses.delete(resp.id)
+job = client.responses.create(model=deployment, input="...", background=True)
+```
 
-# (3) Streaming:
+- Dùng `instructions` + `input`, đọc kết quả ở `output_text`; có `id` để **nối lượt** (`previous_response_id`).
+- `instructions` ~ system message.
+- `responses.delete(id)`: xoá dữ liệu đã lưu (mặc định **giữ 30 ngày**).
+- `background=True`: chạy nền, poll sau.
+
+### 2.4 Streaming
+
+```python
 for chunk in client.chat.completions.create(model=deployment, messages=[...], stream=True,
                                             stream_options={"include_usage": True}):
-    if chunk.choices and chunk.choices[0].delta.content:      # chunk có thể không có choices
+    if chunk.choices and chunk.choices[0].delta.content:
         print(chunk.choices[0].delta.content, end="")
 for event in client.responses.create(model=deployment, input="...", stream=True):
     if event.type == "response.output_text.delta": print(event.delta, end="")
+```
 
-# (4) Structured output — strict schema:
-#   Chat:      response_format={"type": "json_schema", "json_schema": {"name": "x", "schema": schema, "strict": True}}
-#   Responses: text={"format": {"type": "json_schema", "name": "x", "schema": schema, "strict": True}}
-#   Gọn nhất:  client.responses.parse(model=..., input=..., text_format=PydanticModel).output_parsed
+- Chat: phải kiểm tra `chunk.choices` vì **chunk có thể không có choices** (vd chunk usage cuối).
 
-# (5) Model reasoning:
+### 2.5 Structured output (strict schema)
+
+```python
+response_format={"type": "json_schema", "json_schema": {"name": "x", "schema": schema, "strict": True}}
+text={"format": {"type": "json_schema", "name": "x", "schema": schema, "strict": True}}
+client.responses.parse(model=..., input=..., text_format=PydanticModel).output_parsed
+```
+
+- Dòng 1: **Chat** dùng `response_format`.
+- Dòng 2: **Responses** dùng `text.format`.
+- Dòng 3: cách **gọn nhất**: `responses.parse` + Pydantic, đọc `output_parsed`.
+
+### 2.6 Model reasoning
+
+```python
 client.chat.completions.create(model=reasoning_deployment, messages=[...],
-        max_completion_tokens=4000, reasoning_effort="low")   # KHÔNG max_tokens, KHÔNG temperature
+        max_completion_tokens=4000, reasoning_effort="low")
 client.responses.create(model=reasoning_deployment, input="...",
         reasoning={"effort": "medium", "summary": "auto"}, max_output_tokens=4000)
-
-# (6) Model không phải OpenAI — CÙNG /v1, chỉ đổi model; embeddings:
-client.chat.completions.create(model="<deployment Llama/Mistral/DeepSeek>", messages=[...])
-client.embeddings.create(model=embed_deployment, input="text", dimensions=256)   # rút ngắn vector
 ```
+
+- Chat với model reasoning: **KHÔNG** dùng `max_tokens`, **KHÔNG** dùng `temperature`.
+
+### 2.7 Model không phải OpenAI + embeddings
+
+```python
+client.chat.completions.create(model="<deployment Llama/Mistral/DeepSeek>", messages=[...])
+client.embeddings.create(model=embed_deployment, input="text", dimensions=256)
+```
+
+- Model không phải OpenAI: **CÙNG endpoint /v1**, chỉ đổi `model`.
+- `dimensions`: rút ngắn vector embedding.
 
 ## 3. Dễ nhầm
 
@@ -98,21 +123,9 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)  
 | Prompt engineering vs Fine-tune vs RAG | Prompt: đổi chỉ dẫn, rẻ nhất. Fine-tune: đổi trọng số (văn phong, định dạng). RAG: thêm tri thức lúc chạy. "Kiến thức đổi thường xuyên" → RAG; "đổi giọng văn/định dạng cố định" → prompt trước, fine-tune sau. |
 | Điểm tin cậy (confidence) vs điểm Content Safety | Điểm Content Safety đo **mức độc hại**, không đo **câu trả lời đúng hay sai**. Muốn có điểm tin cậy cho mọi câu trả lời → dùng **model/evaluator riêng chấm sau khi sinh**. |
 
-## 4. Đề thi hỏi gì ở chương này
+## 4. Từng chủ đề
 
-| Dòng trong study guide AI-103 | Cần biết gì | Xem mục |
-|---|---|---|
-| *Build generative AI apps using Foundry models / Responses API* | Chat vs Responses, /v1, keyless, state, background. | 5.1, 5.2 |
-| *Generate structured output and use function calling* | `json_schema` strict, giới hạn schema, `strict` cho tool, `parallel_tool_calls`. | 5.3 |
-| *Optimize prompts and model parameters* | System message, few-shot, grounding, temperature, reasoning effort, caching. | 5.4, 5.5 |
-| *Work with multimodal input and output* | Ảnh (URL, base64, `detail`), PDF, audio, image generation. | 5.6 |
-| *Implement responsible AI* (một phần) | Content filter khi streaming, điểm tin cậy bằng evaluator. | 5.2, 6.3 |
-
-> Đề chủ yếu hỏi tính năng **GA**; preview chỉ ra nếu được dùng phổ biến.
-
-## 5. Từng chủ đề
-
-### 5.1 Chọn API và client
+### 4.1 Chọn API và client
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -121,7 +134,7 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)  
 | `chat.completions` | Stateless | Chatbot đơn giản, model không phải OpenAI, predicted outputs. | Tự giữ và gửi lại lịch sử. |
 | `responses` | Có state + tool | Trợ lý nhiều lượt, cần web search, code interpreter, MCP. | Microsoft khuyên dùng. Là nền của Foundry Agent Service (chương 03). |
 
-### 5.2 Responses API chi tiết
+### 4.2 Responses API chi tiết
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -134,7 +147,7 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)  
 | Tool `image_generation` | Tạo ảnh trong hội thoại | Tạo ảnh minh hoạ trong chat. | Không hỗ trợ sửa ảnh nhiều lượt và streaming. |
 | Streaming + content filter | Lọc khi stream | Chat stream từng chữ mà vẫn an toàn. | Mặc định: gom từng đoạn, lọc xong mới gửi. **Asynchronous Filter** (GA): gửi ngay, lọc chạy nền, tín hiệu đến trong ~1.000 ký tự. Bị chặn → `finish_reason: "content_filter"`; token đã sinh trước đó vẫn tính tiền. Lỗi giữa stream Responses: vẫn HTTP 200 nhưng có event `error`. |
 
-### 5.3 Structured output & function calling
+### 4.3 Structured output & function calling
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -143,7 +156,7 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)  
 | `responses.parse(text_format=Model)` | Pydantic | Python muốn nhận object có kiểu luôn. | Kết quả ở `output_parsed`. Chat: `client.beta.chat.completions.parse(response_format=Model)`. Kiểm tra `refusal` (model từ chối). |
 | Function calling `strict: true` | Ép tham số tool đúng schema | Agent gọi API đặt hàng, tham số phải chuẩn. | Structured output **không chạy với parallel function calls** → đặt `parallel_tool_calls=False`. Model o-series không hỗ trợ gọi tool song song. |
 
-### 5.4 Model reasoning
+### 4.4 Model reasoning
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -152,7 +165,7 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)  
 | Reasoning summary | Xem tóm tắt suy luận | Cần giải thích vì sao model ra đáp án. | Chỉ có ở Responses: `reasoning={"summary": "auto"}`. Không lấy được chuỗi suy luận gốc. |
 | Prompt cho model reasoning | Viết ngắn | Chuyển prompt cũ sang o-series. | Kỹ thuật "chain of thought", few-shot dài **không khuyên dùng** cho model reasoning: nói rõ mục tiêu là đủ. |
 
-### 5.5 Prompt engineering & tối ưu chi phí
+### 4.5 Prompt engineering & tối ưu chi phí
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -163,7 +176,7 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)  
 | Prompt caching | Giảm giá phần lặp lại | System prompt dài 3.000 token dùng cho mọi request. | Tự bật. Cần ≥ **1.024 token đầu giống hệt nhau** → đặt phần cố định **ở đầu**, phần thay đổi ở cuối. Xem `usage.prompt_tokens_details.cached_tokens`. Cache hết sau 5–10 phút không dùng. Trên PTU, token cache không tốn capacity. |
 | Predicted outputs | Trả nhanh khi output gần giống input | Sửa vài dòng trong file code dài. | Chỉ Chat Completions, model gpt-4o/4.1; không dùng chung với tool. Token dự đoán bị bỏ vẫn tính tiền. |
 
-### 5.6 Multimodal & embeddings
+### 4.6 Multimodal & embeddings
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -173,9 +186,9 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)  
 | Tạo ảnh | gpt-image-1 *(limited access)*, DALL-E 3 | Tạo ảnh minh hoạ sản phẩm. | `client.images.generate(...)`. |
 | Embeddings | text-embedding-3-small / large | Vector cho RAG (chương 06). | Mặc định 1.536 / 3.072 chiều. `dimensions` để rút ngắn vector (tiết kiệm dung lượng index). Tối đa 8.192 token / input. |
 
-## 6. ⚠️ Bẫy đề thi
+## 5. ⚠️ Bẫy đề thi
 
-### 6.1 Chọn cách làm
+### 5.1 Chọn cách làm
 
 - Đề nói **"multi-turn, agentic, không gửi lại lịch sử"** → **Responses API** (`previous_response_id`).
 - Đề nói **"in dần từng chữ"** → **streaming** (`stream=True`); thêm "vẫn phải lọc nội dung, không chậm" → **Asynchronous Filter**.
@@ -187,7 +200,7 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)  
 - Đề nói **"giảm bịa"** → grounding + temperature thấp + cho phép trả "không tìm thấy". Không cần fine-tune.
 - Đề nói **"mọi câu trả lời phải có điểm tin cậy"** → **evaluator/model riêng chấm sau khi sinh**.
 
-### 6.2 Chọn option
+### 5.2 Chọn option
 
 - `model` là tên **deployment**; sai tên hoặc thiếu `/openai/v1/` trong URL → **404**.
 - **401** = token sai hoặc sai scope; **403** = thiếu role; **400** = tham số không hỗ trợ hoặc quá dài; **429** = vượt TPM/RPM (đọc `retry-after-ms`).
@@ -197,16 +210,14 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)  
 - `strict: true` bắt mọi field nằm trong `required`; `maxLength`, `pattern` **không** được hỗ trợ.
 - Assistants API **đã retire** (2026-08-26) → đáp án có Assistants/threads/runs là cách cũ; chọn Responses hoặc Foundry Agent Service.
 
-### 6.3 Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+### 5.3 Bẫy từ đề practice
 
+- **P6-07 — Bản tóm tắt phải đúng yêu cầu của tổ chức.** Đúng là **refine prompt, nêu rõ các chi tiết cần có**. Mồi: bật diagnostic logging (chỉ xem hiệu năng) · tăng token limit (chỉ cho trả lời dài hơn) · đổi sang model đắt hơn (prompt chưa tốt thì model nào cũng vậy).
 - **Q36 — Mọi câu trả lời phải kèm điểm tin cậy (confidence score), model không tự có.** Đáp án dễ nhầm: dặn model tự nói "tôi chắc chắn / không chắc" (chỉ là chữ, không phải con số, lúc có lúc không), hoặc lấy điểm của Content Safety (đo độc hại, không đo đúng sai). Hỏi người dùng chấm điểm thì có sau khi đã trả lời. Đáp án đúng là **dùng một model nhỏ riêng chấm câu trả lời sau khi sinh** và gắn điểm số vào mọi câu trả lời.
 - **Q3 — Streaming mà vẫn cần Content Safety** (chi tiết ở chương 01): chọn **Asynchronous Filter**.
-
-**Đợt 02:**
-
 - **P3-42 — gpt-image-1: ảnh base64 nằm ở `data[].b64_json`.** Không có mảng `images` hay `imageURL`.
 
-## 7. Tình huống → chọn gì
+## 6. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |
 |---|---|---|---|
@@ -219,11 +230,12 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)  
 | Reasoning | Câu hỏi dễ mà model reasoning trả chậm, đắt. | Giảm `reasoning_effort` (low/minimal), hoặc dùng model router (chương 01). | Ít token suy luận hơn. |
 | Chi phí | System prompt 4.000 token gửi kèm mọi request. | Giữ phần cố định ở đầu để hưởng **prompt caching**. | Giảm giá phần token được cache, trả nhanh hơn. |
 | Chi phí | Câu trả lời dài, sửa nhẹ từ văn bản có sẵn. | **Predicted outputs** (Chat Completions). | Trả nhanh hơn khi output gần giống. |
+| Chất lượng | Bản tóm tắt tài liệu thiếu các ý mà tổ chức bắt buộc phải có. | **Refine prompt**, ghi rõ các chi tiết cần có trong bản tóm tắt. | Sửa prompt trước; logging, tăng token hay đổi model đắt hơn không làm output đúng yêu cầu. |
 | Chất lượng | Bot hay bịa khi không có thông tin. | Grounding + "trả lời 'không tìm thấy' nếu không có" + temperature thấp. | Rẻ hơn fine-tune, sửa tận gốc. |
 | Multimodal | Hỏi đáp trên vài file PDF nhỏ, không muốn dựng RAG. | Responses + `input_file`. | Model đọc trực tiếp PDF; nhiều tài liệu lớn thì mới cần RAG. |
 | Embeddings | Index vector quá lớn, tốn tiền. | `text-embedding-3-*` với `dimensions` nhỏ hơn. | Vector ngắn hơn, chất lượng giảm ít. |
 
-## 8. Case study: ghép mọi thứ lại
+## 7. Case study: ghép mọi thứ lại
 
 **Case 1 — Trợ lý xử lý hồ sơ bảo hiểm**
 
@@ -239,7 +251,7 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)  
 - Streaming với **Asynchronous Filter**, app xử lý `finish_reason: "content_filter"` để báo lịch sự.
 - Xử lý 429 bằng retry theo `retry-after-ms`.
 
-## 9. Lab nào học gì
+## 8. Lab nào học gì
 
 | Lab | Học gì |
 |---|---|

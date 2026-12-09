@@ -4,39 +4,7 @@
 
 `Set up observability` `Evaluate models and apps` `Monitor drift & safety` `Error analysis` `Auditing`
 
-## 0. Từ viết tắt
-
-> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
-
-| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
-|---|---|---|
-| **APIM** | Azure API Management | cổng API đặt trước model: giới hạn token, đo metric, cân tải |
-| **APM** | Application Performance Monitoring | theo dõi hiệu năng ứng dụng |
-| **ASR** | Attack Success Rate | tỉ lệ tấn công red teaming thành công |
-| **BLEU** | Bilingual Evaluation Understudy | metric so khớp n-gram với đáp án mẫu, hay dùng cho dịch |
-| **CI/CD** | Continuous Integration / Continuous Delivery | pipeline tự động build, test, deploy |
-| **F1** | F1 score | trung bình điều hoà của precision và recall |
-| **FPR** | False Positive Rate | tỉ lệ báo nhầm là dương tính |
-| **GA** | General Availability | bản chính thức, không còn preview |
-| **HR** | Human Resources | phòng nhân sự |
-| **JSONL** | JSON Lines | mỗi dòng là một object JSON; định dạng dữ liệu fine-tune/evaluation |
-| **KQL** | Kusto Query Language | ngôn ngữ truy vấn log trong Log Analytics / App Insights |
-| **LLM** | Large Language Model | mô hình ngôn ngữ lớn |
-| **METEOR** | Metric for Evaluation of Translation with Explicit ORdering | metric dịch, có tính từ đồng nghĩa |
-| **NDCG** | Normalized Discounted Cumulative Gain | metric chất lượng thứ hạng kết quả retrieval |
-| **NLP** | Natural Language Processing | xử lý ngôn ngữ tự nhiên |
-| **OIDC** | OpenID Connect | CI/CD đăng nhập Azure bằng federated credential, không cần secret |
-| **PTU** | Provisioned Throughput Unit | mua trước dung lượng xử lý cố định, latency ổn định |
-| **QPS** | Queries Per Second | số truy vấn mỗi giây |
-| **RAG** | Retrieval-Augmented Generation | tìm tài liệu trước rồi cho model trả lời dựa trên đó |
-| **ROUGE** | Recall-Oriented Understudy for Gisting Evaluation | metric so khớp với đáp án mẫu, hay dùng cho tóm tắt |
-| **TPM** | Tokens Per Minute | quota token mỗi phút của deployment |
-| **TPR** | True Positive Rate | tỉ lệ bắt đúng dương tính (recall) |
-| **UPIA** | User Prompt Injection Attack | jailbreak trực tiếp trong câu người dùng gõ |
-| **W3C** | World Wide Web Consortium | tổ chức chuẩn web; W3C Trace Context dùng trong tracing |
-| **XDCG** | eXtended Discounted Cumulative Gain | metric thứ hạng retrieval của Foundry |
-| **XPIA** | Cross-domain Prompt Injection Attack | prompt injection gián tiếp, giấu trong tài liệu/kết quả tool |
-| **YAML** | YAML Ain't Markup Language | định dạng file cấu hình |
+> Từ viết tắt: xem bảng chung ở [GLOSSARY.md › Từ viết tắt](../GLOSSARY.md#từ-viết-tắt).
 
 ## 1. Tóm tắt
 
@@ -62,38 +30,68 @@
 
 ## 2. Cú pháp cần nhớ
 
+### 2.1 Trace 1: project chưa connect, agent trên máy bạn (lab 01)
+
 ```python
-# TRACE 1: project chưa connect, agent trên máy bạn (lab 01)
 configure_azure_monitor(connection_string=connection_string)
-enable_instrumentation(enable_sensitive_data=True)   # span bật sẵn; dòng này bật ghi nội dung chat
+enable_instrumentation(enable_sensitive_data=True)
+```
 
-# TRACE 2: project đã connect, agent trên Foundry (lab 03): không có code
+- Span đã bật sẵn; `enable_instrumentation(enable_sensitive_data=True)` bật **ghi nội dung chat**.
 
-# TRACE 3: project đã connect, agent trên máy bạn (lab 04)
-await client.configure_azure_monitor()               # tự lấy connection string từ project
+### 2.2 Trace 2: project đã connect, agent trên Foundry (lab 03)
 
-# TRACE client-side với azure-ai-projects (preview):
-#   env AZURE_EXPERIMENTAL_ENABLE_GENAI_TRACING=true   (đặt TRƯỚC khi instrument)
-#   AIProjectInstrumentor().instrument()
-#   env OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true   → ghi cả nội dung prompt/response (mặc định false)
+- **Không cần viết code**: project đã connect Application Insights thì agent chạy trên Foundry tự có trace.
 
-# ONLINE EVALUATION (lab 02)
+### 2.3 Trace 3: project đã connect, agent trên máy bạn (lab 04)
+
+```python
+await client.configure_azure_monitor()
+```
+
+- Tự lấy connection string từ project.
+
+### 2.4 Trace client-side với `azure-ai-projects` (preview)
+
+```python
+os.environ["AZURE_EXPERIMENTAL_ENABLE_GENAI_TRACING"] = "true"
+os.environ["OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"] = "true"
+AIProjectInstrumentor().instrument()
+```
+
+- `AZURE_EXPERIMENTAL_ENABLE_GENAI_TRACING=true` phải đặt **TRƯỚC** khi instrument.
+- `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true` → ghi cả **nội dung prompt/response** (mặc định `false`).
+
+### 2.5 Online evaluation (lab 02)
+
+```python
 project_client.evaluation_rules.create_or_update(id=..., evaluation_rule=EvaluationRule(
     action=ContinuousEvaluationRuleAction(eval_id=evaluation.id, max_hourly_runs=100),
     event_type=EvaluationRuleEventType.RESPONSE_COMPLETED,
     filter=EvaluationRuleFilter(agent_name=agent.name), enabled=True))
-# SCHEDULED: event_type=EvaluationRuleEventType.TIMER_TRIGGER + RecurrenceTrigger(...)
+```
 
-# CLOUD EVALUATION (azure-ai-projects 2.x, qua OpenAI client của project)
+- **Scheduled** (chạy theo lịch): đổi sang `event_type=EvaluationRuleEventType.TIMER_TRIGGER` + `RecurrenceTrigger(...)`.
+
+### 2.6 Cloud evaluation (`azure-ai-projects` 2.x, qua OpenAI client của project)
+
+```python
 openai_client.evals.create(..., testing_criteria=[{
     "type": "azure_ai_evaluator", "evaluator_name": "builtin.groundedness",
-    "initialization_parameters": {"deployment_name": judge_model},          # model giám khảo
+    "initialization_parameters": {"deployment_name": judge_model},
     "data_mapping": {"query": "{{item.query}}", "response": "{{sample.output_text}}"}}])
+```
 
-# OFFLINE EVALUATION trên máy (lab 06)
-relevance(query=q, response=r)                       # không nhận context
+- `deployment_name` trong `initialization_parameters` = **model giám khảo** (judge).
+
+### 2.7 Offline evaluation trên máy (lab 06)
+
+```python
+relevance(query=q, response=r)
 groundedness(query=q, response=r, context=c)
 ```
+
+- `relevance` **không nhận `context`**; `groundedness` thì cần `context`.
 
 ## 3. Dễ nhầm với service khác
 
@@ -110,28 +108,11 @@ groundedness(query=q, response=r, context=c)
 | Span vs metric | Span = 1 đơn vị công việc có thời gian + thuộc tính (tool call, model call). Metric = số đo tổng hợp (count/latency trung bình). |
 | Trace (App Insights) vs Diagnostic logs (Log Analytics) | Trace = các bước bên trong agent/app. Diagnostic logs = log **của resource** Azure (request, audit), **không tự có**: phải tạo **diagnostic setting** thì mới được ghi vào bảng `AzureDiagnostics`. |
 
-## 4. Đề thi hỏi gì ở chương này
+## 4. Từng chủ đề
 
-Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
+### 4.1 Evaluator: chọn giám khảo nào
 
-| Dòng trong study guide | Cần biết gì | Xem mục |
-|---|---|---|
-| *Set up observability by implementing tracing, token analytics, safety signals, and latency breakdowns* | Bật tracing, đọc span, metric token/latency, metric an toàn của content filter. | 5.4, 5.5 |
-| *Evaluate models and apps, including detecting fabrications, relevance, quality, and safety* | Chọn đúng evaluator cho từng câu hỏi chất lượng. | 5.1 |
-| *Integrate monitoring into deployed agents, evaluate agent behavior, and perform error analysis* | Tab Monitor, continuous eval, evaluator agent, cluster analysis. | 5.1, 5.3 |
-| *Monitor model performance, drift, safety events, and grounding quality* | Scheduled eval, alert, metric content filter. | 5.3, 5.5, 5.6 |
-| *Monitor data ingestion quality, search index health, and relevance performance* | Metric AI Search, trạng thái indexer, Document Retrieval evaluator. | 5.7 |
-| *Apply responsible AI instrumentation, including evaluators, safety evaluations, and explanation tooling* | Evaluator an toàn, red teaming, fairness. | 5.1, 5.2, 6 |
-| *Implement auditing through trace logging, provenance metadata, and approval workflows* | Trace + diagnostic logs (Audit), ghi nội dung nhạy cảm có kiểm soát. | 5.4, 5.5 |
-| *Integrate Foundry projects with CI/CD pipelines* | Evaluation làm quality gate trong GitHub Actions / Azure DevOps. | 5.3 |
-
-> Đề chủ yếu hỏi tính năng **GA**; tính năng **preview** chỉ ra nếu được dùng phổ biến. Bảng dưới có đánh dấu *(preview)*.
-
-## 5. Từng chủ đề
-
-### 5.1 Evaluator: chọn giám khảo nào
-
-**Ba loại giám khảo:** (1) **LLM làm giám khảo**: cần `deployment_name` của model chấm, cho điểm 1–5 (ngưỡng mặc định 3) hoặc pass/fail. (2) **Toán NLP** (F1, BLEU, ROUGE…): không cần model, cho điểm 0–1, luôn cần `ground_truth`. ⚠ Riêng **Custom Translator** báo BLEU theo thang **0–100** (40–60 = dịch tốt) — đề hỏi Custom Translator thì chọn 0–100. (3) **Dịch vụ an toàn của Microsoft**: không cần deployment, chỉ chạy ở một số region.
+**Ba loại giám khảo:** (1) **LLM làm giám khảo**: cần `deployment_name` của model chấm, cho điểm 1–5 (ngưỡng mặc định 3) hoặc pass/fail. (2) **Toán NLP** (F1, BLEU, ROUGE…): không cần model, cho điểm 0–1, luôn cần `ground_truth`. Riêng **Custom Translator** báo BLEU theo thang **0–100** (40–60 = dịch tốt), xem chương 07. (3) **Dịch vụ an toàn của Microsoft**: không cần deployment, chỉ chạy ở một số region.
 
 | Source (evaluator) | Nhóm | Đo cái gì | Cần gì | Cần nhớ |
 |---|---|---|---|---|
@@ -163,7 +144,7 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 - **Agent:** Output Quality + Tool Use Quality + Rubric + evaluator an toàn.
 - **Dịch máy:** BLEU + METEOR + Fluency + Coherence.
 
-### 5.2 AI Red Teaming Agent
+### 4.2 AI Red Teaming Agent
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -172,7 +153,7 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 | Local vs cloud run | Chạy trên máy hay trên Foundry | Dev muốn thử nhanh trên máy; team bảo mật muốn quét lớn và chạy định kỳ sau khi deploy. | **Cloud** chạy được nhiều tổ hợp hơn, **chạy theo lịch** sau deploy, và test được rủi ro riêng của agent (hành động bị cấm, lộ dữ liệu, task adherence). Nên chạy ở môi trường **non-production giống production**. |
 | Khi nào chạy | Shift left | Đổi model, fine-tune lại, hay sửa prompt lớn. | Chạy ở mọi lần thay đổi lớn **trước** deploy, và chạy định kỳ **sau** deploy. Kết quả có thể báo nhầm, nên cần người xem lại. |
 
-### 5.3 Quy trình evaluation: offline, continuous, scheduled, CI/CD, error analysis
+### 4.3 Quy trình evaluation: offline, continuous, scheduled, CI/CD, error analysis
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -183,7 +164,7 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 | Cluster analysis (trên portal) | Error analysis | Có 300 câu bị chấm trượt, muốn biết chúng hỏng vì những lý do chung nào. | Gom các câu trượt thành **nhóm** theo độ giống nhau (embedding), mỗi nhóm có mô tả và gợi ý sửa. Kết quả **không được lưu**: tải CSV trước khi rời trang. |
 | Evaluation trong playground | Chấm khi thử | Thử agent trong playground và thấy điểm ngay. | **Bật sẵn** và **tính tiền** theo lượng dùng; muốn tắt thì bỏ chọn metric trong playground. |
 
-### 5.4 Tracing: span, nội dung nhạy cảm, framework
+### 4.4 Tracing: span, nội dung nhạy cảm, framework
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -196,7 +177,7 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 | `sampling_ratio` / sampling của App Insights | Lấy mẫu trace | Production có hàng triệu request, chi phí App Insights tăng nhanh. | Giảm tỉ lệ lấy mẫu ở production để tiết kiệm. Portal giữ trace **90 ngày**; trace hiện sau khoảng 2–5 phút. |
 | Role xem trace | Quyền | Dev mở tab Traces nhưng không thấy gì. | Cần **Log Analytics Reader** trên App Insights (thêm *Privileged Monitoring Data Reader* nếu bảng được bảo vệ). |
 
-### 5.5 Monitoring production: dashboard, metric, alert
+### 4.5 Monitoring production: dashboard, metric, alert
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -210,13 +191,13 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 | APIM `llm-emit-token-metric` | Token theo từng app/khách | Nhiều app dùng chung một model qua APIM, muốn biết app nào tốn token nhất. | Gửi metric token vào App Insights, kèm tối đa **5 dimension** tuỳ chỉnh (mặc định có API ID, Subscription ID, User ID, Backend ID). Streaming phải bật `include_usage`. |
 | APIM `llm-token-limit` | Giới hạn token theo app | Một app chạy vòng lặp lỗi đốt hết TPM của cả công ty. | `tokens-per-minute` vượt thì trả **429**; `token-quota` theo giờ/ngày/tháng vượt thì trả **403**. Đặt `counter-key` để giới hạn theo từng app hoặc từng khách. |
 
-### 5.6 Drift: chất lượng trôi dần theo thời gian
+### 4.6 Drift: chất lượng trôi dần theo thời gian
 
 - **Drift** = chất lượng tụt dần mà không có lỗi rõ ràng. Lý do thường gặp: dữ liệu RAG cũ đi, kiểu câu hỏi của người dùng đổi, model phiên bản mới cư xử khác, prompt bị sửa.
 - Foundry **không có một metric tên "drift" riêng**. Cách theo dõi được Microsoft mô tả: **scheduled evaluation** trên bộ test cố định (so điểm giữa các ngày) + **continuous evaluation** trên traffic thật + xem xu hướng điểm trên tab Monitor + **Evaluation Alerts** khi điểm tụt dưới ngưỡng.
 - Mẹo nhớ: muốn biết **có trôi không** thì phải chấm **cùng một bộ đề** theo thời gian. Chấm traffic thật thôi thì khó tách "câu hỏi khó hơn" khỏi "agent kém đi".
 
-### 5.7 Sức khoẻ AI Search và chất lượng ingestion
+### 4.7 Sức khoẻ AI Search và chất lượng ingestion
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -227,9 +208,9 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 | `IndexStorageUsage`, Vector storage usage | Dung lượng | Index sắp đầy dung lượng của tier. | Gần đầy thì thêm **partition** hoặc nâng tier. |
 | `builtin.document_retrieval`, `builtin.retrieval` | Relevance performance | Muốn đo việc đổi chunk size hay bật semantic ranker có làm search tốt hơn không. | Document Retrieval cần nhãn liên quan do người gán, cho NDCG; Retrieval dùng LLM chấm, không cần nhãn. |
 
-## 6. ⚠️ Bẫy đề thi
+## 5. ⚠️ Bẫy đề thi
 
-### 6.1 Chọn dịch vụ / cách làm
+### 5.1 Chọn dịch vụ / cách làm
 
 - Đề nói **"xem token/latency/tool call của từng lần agent chạy"** → **OpenTelemetry tracing** + `configure_azure_monitor` → Application Insights.
 - Đề nói **"tự chấm câu trả lời thật ngay khi agent trả lời xong"** → **continuous evaluation** (`RESPONSE_COMPLETED`).
@@ -247,7 +228,7 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 - **APPLICATIONINSIGHTS_CONNECTION_STRING** chỉ cần khi app tự gửi trace mà không lấy chuỗi từ project.
 - Tracing dùng chuẩn mở **OpenTelemetry** (không phải logging tự chế) → tương thích công cụ APM khác.
 
-### 6.2 Chọn evaluator / option
+### 5.2 Chọn evaluator / option
 
 - **Relevance không nhận context.** Đề muốn chấm "câu trả lời có dựa vào tài liệu không" và đưa đáp án Relevance. Sai: Relevance chỉ xem câu trả lời có đúng **câu hỏi** không. Đúng là **Groundedness** (cần context).
 - **Search tìm sai tài liệu thì chấm Retrieval, không chấm Groundedness.** Câu trả lời có thể bám rất sát tài liệu (groundedness cao) mà tài liệu lại sai chủ đề. Muốn biết lỗi nằm ở bước search thì dùng **Retrieval** (query + context).
@@ -262,11 +243,16 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 - **Streaming: đo "chờ chữ đầu tiên" bằng Time to Response**, không dùng Time to Last Byte (đó là thời gian ra hết câu).
 - **Continuous evaluation chỉ áp cho Foundry agent** và có giới hạn số lần chấm mỗi giờ (`max_hourly_runs`, mặc định 100) để không tốn tiền.
 
-### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+### 5.3 Bẫy từ đề practice
 
 - **Chậm ở span nào thì sửa ở đó.** Đề cho P95 latency tăng vọt thỉnh thoảng; trace cho thấy bước vector search thường 200 ms nhưng có lúc 3 giây. Đáp án dễ nhầm là "model provider bị outage". Sai, vì outage làm call **lỗi**, không làm call **chậm**, và chỗ chậm cũng không phải bước gọi model. Đáp án đúng là **xem lại scale của AI Search (replica và partition)**. Số chiều vector làm chậm **đều đặn** chứ không chậm **thỉnh thoảng**; throttling ở model thì làm chậm bước LLM chứ không phải bước search.
-- **Chứng minh với cơ quan quản lý là model không phân biệt giới tính, dù model không nhận giới tính làm input.** Đáp án đúng là **demographic parity trên output của model**: so tỉ lệ được duyệt giữa các nhóm, nhờ vậy lộ ra biến proxy (vd mã bưu chính tương quan với giới tính). Đáp án dễ nhầm là equalized odds, nhưng nó so tỉ lệ **lỗi** (TPR/FPR) và cần nhãn đúng. Individual fairness chỉ so từng cặp người giống nhau, không chứng minh được ở cấp nhóm. Kiểm tra dữ liệu train cân bằng cũng không chứng minh được hành vi của model.
+- **P3-46 — Kỹ sư vận hành xem trace (tool call, token, latency).** **Gắn Application Insights vào project** + **Log Analytics Reader** trên App Insights đó.
+- **P3-47 — Trace + feedback cho prompt flow deployment, ít công quản trị nhất** (gặp lại ở P5-36). Đúng là **From Deployment → configure Application Insights diagnostics settings**: Foundry tích hợp Application Insights ở cấp deployment, bật trên portal là có trace từng request, metric tổng hợp và feedback. Mồi: thêm biến môi trường / property vào YAML deployment, sửa YAML của flow (chỉ đổi logic orchestration, **không** bật trace + feedback). Prompt flow retire 2027-04-20.
+- **P3-20 — Regression trên bộ test cố định sau khi catalog đổi.** Đúng là **scheduled evaluation + Azure Monitor alert**. Log, APIM logging, tracing chỉ ghi lại, không chấm đúng/sai.
+- **P3-41 — Chấm phần `<think>` đã lưu, không sinh câu trả lời mới.** Đúng là **dataset evaluation + custom evaluator** với rubric riêng (điểm + lý do từng dòng). Coherence không bắt được giả định sai; chạy lại model thì vi phạm yêu cầu.
+- **P4-42 — Agent hiểu sai ý người dùng.** Đúng là evaluator **intent resolution**. Gọi tool sai → tool call accuracy; lạc nhiệm vụ → task adherence.
 - **Chính sách bắt buộc mọi câu trả lời phải có confidence score, mà model không tự sinh ra.** Đáp án đúng là **dùng một model nhỏ riêng làm evaluator, chấm điểm sau khi sinh** (giống cách `RelevanceEvaluator` / `GroundednessEvaluator` ở lab 06 trả về con số). Nhờ model tự nói "tôi chắc chắn" thì không ra con số ổn định. Điểm của Content Safety đo mức **độc hại**, không đo câu trả lời **đúng hay sai**. Cho người dùng chấm thì điểm có sau khi đã trả lời, không đi kèm câu trả lời.
+- **Chứng minh với cơ quan quản lý là model không phân biệt giới tính, dù model không nhận giới tính làm input.** Đáp án đúng là **demographic parity trên output của model**: so tỉ lệ được duyệt giữa các nhóm, nhờ vậy lộ ra biến proxy (vd mã bưu chính tương quan với giới tính). Đáp án dễ nhầm là equalized odds, nhưng nó so tỉ lệ **lỗi** (TPR/FPR) và cần nhãn đúng. Individual fairness chỉ so từng cặp người giống nhau, không chứng minh được ở cấp nhóm. Kiểm tra dữ liệu train cân bằng cũng không chứng minh được hành vi của model.
 
 | Thước đo fairness | Đo cái gì | Khi nào chọn |
 |---|---|---|
@@ -274,15 +260,7 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 | **Equalized odds** | Tỉ lệ đúng/sai (TPR, FPR) có bằng nhau giữa các nhóm không. | Quan tâm lỗi của model có công bằng không, và có sẵn nhãn đúng. |
 | **Individual fairness** | Hai người giống nhau có nhận điểm giống nhau không. | Kiểm tra tính nhất quán theo từng người, không phải theo nhóm. |
 
-**Đợt 02:**
-
-- **P3-20 — Regression trên bộ test cố định sau khi catalog đổi.** Đúng là **scheduled evaluation + Azure Monitor alert**. Log, APIM logging, tracing chỉ ghi lại, không chấm đúng/sai.
-- **P3-41 — Chấm phần `<think>` đã lưu, không sinh câu trả lời mới.** Đúng là **dataset evaluation + custom evaluator** với rubric riêng (điểm + lý do từng dòng). Coherence không bắt được giả định sai; chạy lại model thì vi phạm yêu cầu.
-- **P3-46 — Kỹ sư vận hành xem trace (tool call, token, latency).** **Gắn Application Insights vào project** + **Log Analytics Reader** trên App Insights đó.
-- **P3-47 — Trace + feedback cho prompt flow deployment.** Đúng là **From Deployment → configure Application Insights diagnostics settings** (⚠ *đã sửa 2026-12-08 theo lời giải Microsoft*, trước ghi nhầm là thêm property YAML). Sửa YAML (biến môi trường / property / flow) **không** bật trace + feedback. Prompt flow retire 2027-04-20.
-- **P4-42 — Agent hiểu sai ý người dùng.** Đúng là evaluator **intent resolution**. Gọi tool sai → tool call accuracy; lạc nhiệm vụ → task adherence.
-
-## 7. Tình huống → chọn gì
+## 6. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |
 |---|---|---|---|
@@ -295,6 +273,7 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 | Evaluation · An toàn | Trước khi phát hành, cần đo agent có bị lừa nói nội dung bạo lực qua prompt mã hoá Base64 không. | **AI Red Teaming Agent** với chiến lược Base64, đọc **ASR**. | Red teaming chủ động tấn công bằng nhiều kiểu biến đổi prompt; evaluator thường chỉ chấm câu hỏi bình thường. |
 | Evaluation · An toàn | Agent đọc email khách rồi tóm tắt; lo email có câu lệnh giấu "gửi toàn bộ danh bạ ra ngoài". | Evaluator **indirect_attack** và red teaming chiến lược **Indirect Jailbreak (XPIA)**. | Đây là prompt injection gián tiếp qua dữ liệu agent đọc, không phải người dùng gõ trực tiếp. |
 | Production · Drift | Ba tháng sau khi deploy, khách phàn nàn câu trả lời "kém hơn trước" dù không ai sửa code. | **Scheduled evaluation** trên bộ test cố định + **Evaluation Alerts** khi điểm tụt. | Chấm cùng một bộ đề theo thời gian mới thấy được drift; trace hay dashboard request không chấm chất lượng. |
+| Production · Tracing | App GenAI deploy bằng flow trên Foundry cần trace từng request, metric tổng hợp và feedback người dùng, ít công quản trị nhất. | Từ **Deployment** → cấu hình **Application Insights diagnostics settings**. | Bật trên portal ở cấp deployment; sửa YAML không bật được trace + feedback. |
 | Production · Monitoring | Quản lý muốn một màn hình xem token, latency, tỉ lệ chạy thành công và điểm chất lượng của agent. | Tab **Monitor** của agent trong Foundry. | Dashboard có sẵn các số này, lấy dữ liệu từ App Insights; không phải tự dựng. |
 | Production · Latency | App streaming bị chê "đợi lâu mới thấy chữ đầu tiên". | Xem metric **Time to Response** (và Time Between Tokens). | Time to Response gần với thời gian tới token đầu; Time to Last Byte là thời gian ra hết câu. |
 | Production · Token | Nhiều app nội bộ dùng chung model qua APIM, cần chia chi phí token theo từng app và chặn app đốt quá nhiều. | APIM `llm-emit-token-metric` (dimension theo subscription/app) + `llm-token-limit`. | Metric cho biết ai tốn bao nhiêu; token limit trả 429 khi vượt TPM, 403 khi hết quota theo kỳ. |
@@ -306,7 +285,7 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 | AI Search · Health | Thỉnh thoảng người dùng gặp lỗi 503 khi chatbot search. | Theo dõi **ThrottledSearchQueriesPercentage**, thêm **replica**. | Query bị throttle sẽ bị bỏ và trả 503; replica tăng sức chịu query. |
 | AI Search · Ingestion | Indexer báo **persistentFailure**, tài liệu mới không vào index. | Đọc `executionHistory` của indexer để xem lỗi, sửa nguồn hoặc skill rồi chạy lại. | persistentFailure cần người sửa, lịch chạy tự động đã dừng; transientFailure thì tự hết. |
 
-## 8. Case study: ghép mọi thứ lại
+## 7. Case study: ghép mọi thứ lại
 
 **Case 1 — Chatbot hỗ trợ khách hàng của ngân hàng (RAG + agent)**
 
@@ -328,7 +307,7 @@ Theo study guide AI-103 (skills measured 2026), các dòng liên quan:
 - Mở trace: span `invoke_agent` của agent điều phối gọi 3 sub-agent; một sub-agent có span `execute_tool` gọi AI Search mất 3 giây.
 - Kiểm tra metric AI Search: `SearchLatency` và `ThrottledSearchQueriesPercentage` tăng vào giờ cao điểm → thêm replica. Không phải đổi model, không phải tăng TPM.
 
-## 9. Lab nào học gì
+## 8. Lab nào học gì
 
 | Lab | Học gì |
 |---|---|

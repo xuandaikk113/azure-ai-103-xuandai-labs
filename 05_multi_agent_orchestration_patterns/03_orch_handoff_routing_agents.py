@@ -7,7 +7,7 @@ Biến .env    : FOUNDRY_PROJECT_ENDPOINT, FOUNDRY_MODEL
 SDK tiền nhiệm: AutoGen + Semantic Kernel -> Agent Framework.
 Chạy         : uv run 05_multi_agent_orchestration_patterns/03_orch_handoff_routing_agents.py
 Trọng tâm    : HandoffBuilder tạo cơ chế HANDOFF THẬT (agent bắt đầu tự "chuyển giao" cho agent đích
-               qua tool do framework sinh), KHÔNG phải tự so khớp chuỗi label bằng tay.
+               qua tool do framework sinh).
 ====================================================================
 """
 
@@ -81,12 +81,6 @@ async def main() -> None:
         print("== Kết quả (sau handoff) ==")
         for output in result.get_outputs():
             print(output)
-
-        # ── Đối chiếu · bản GHÉP TAY (router trả label + so khớp chuỗi — bản cũ) ──
-        # Nhược điểm: 'if "billing" in label' dễ khớp nhầm, không phải handoff thật.
-        #   label = (await triage.run(request)).text.strip().lower()
-        #   target = billing if "billing" in label else technical
-        #   reply = await target.run(request)
 
 
 if __name__ == "__main__":

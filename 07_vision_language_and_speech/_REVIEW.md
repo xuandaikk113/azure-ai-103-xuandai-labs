@@ -4,41 +4,7 @@
 
 `Vision` `Language` `Translator` `Speech`
 
-## 0. Từ viết tắt
-
-> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
-
-| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
-|---|---|---|
-| **C2PA** | Coalition for Content Provenance and Authenticity | chuẩn Content Credentials đánh dấu ảnh do AI tạo |
-| **CLU** | Conversational Language Understanding | nhận intent + entity từ câu nói (thay LUIS) |
-| **CMS** | Content Management System | hệ thống quản lý nội dung web |
-| **CNV** | Custom Neural Voice | giọng đọc tuỳ chỉnh huấn luyện từ giọng thật |
-| **CSKH** | Chăm sóc khách hàng | customer service |
-| **EULA** | End User License Agreement | điều khoản sử dụng; container AI phải có `Eula=accept` |
-| **FAQ** | Frequently Asked Questions | câu hỏi thường gặp |
-| **HIPAA** | Health Insurance Portability and Accountability Act | luật Mỹ về dữ liệu y tế |
-| **ITN** | Inverse Text Normalization | đổi chữ thành số/ngày, vd 'hai mươi' → 20 |
-| **IVR** | Interactive Voice Response | tổng đài trả lời tự động bằng giọng nói |
-| **LLM** | Large Language Model | mô hình ngôn ngữ lớn |
-| **LRO** | Long-Running Operation | tác vụ chạy lâu, gọi `begin_*` rồi poll kết quả |
-| **LUIS** | Language Understanding Intelligent Service | dịch vụ cũ đã retire, thay bằng CLU |
-| **MCR** | Microsoft Container Registry | kho image Docker chính thức của Microsoft (`mcr.microsoft.com`) |
-| **ML** | Machine Learning | học máy |
-| **NER** | Named Entity Recognition | nhận diện tên người, nơi chốn, tổ chức… trong câu |
-| **NMT** | Neural Machine Translation | dịch máy bằng mạng nơ-ron |
-| **OCR** | Optical Character Recognition | đọc chữ trong ảnh/scan |
-| **ONNX** | Open Neural Network Exchange | định dạng model mở, chạy được trên nhiều nền tảng (vd Windows ML) |
-| **PHI** | Protected Health Information | thông tin sức khoẻ cần bảo vệ |
-| **PII** | Personally Identifiable Information | thông tin nhận diện cá nhân: tên, SĐT, email… |
-| **PSTN** | Public Switched Telephone Network | mạng điện thoại thường |
-| **REST** | Representational State Transfer | kiểu API gọi qua HTTP |
-| **SAS** | Shared Access Signature | URL kèm token tạm để đọc/ghi blob |
-| **SSML** | Speech Synthesis Markup Language | XML chỉnh giọng, tốc độ, cách đọc khi TTS |
-| **STT** | Speech-to-Text | giọng nói → chữ |
-| **TTS** | Text-to-Speech | chữ → giọng nói |
-| **VAD** | Voice Activity Detection | phát hiện lúc nào có người nói |
-| **WER** | Word Error Rate | tỉ lệ sai từ của nhận dạng giọng nói |
+> Từ viết tắt: xem bảng chung ở [GLOSSARY.md › Từ viết tắt](../GLOSSARY.md#từ-viết-tắt).
 
 ## 1. Tóm tắt
 
@@ -51,45 +17,80 @@
 
 ## 2. Cú pháp cần nhớ
 
+### 2.1 Image Analysis 4.0 — 1 call nhiều feature
+
 ```python
-# IMAGE ANALYSIS 4.0 — 1 call nhiều feature:
 from azure.ai.vision.imageanalysis import ImageAnalysisClient
 from azure.ai.vision.imageanalysis.models import VisualFeatures
 result = client.analyze(image_data=data, visual_features=[
     VisualFeatures.CAPTION, VisualFeatures.TAGS,
-    VisualFeatures.READ,                 # READ = OCR (thay OCR cũ)
+    VisualFeatures.READ,
     VisualFeatures.OBJECTS, VisualFeatures.PEOPLE, VisualFeatures.SMART_CROPS])
+```
 
-# LANGUAGE — NER / PII redaction / sentiment + opinion:
+- `VisualFeatures.READ` = **OCR** (thay OCR cũ).
+
+### 2.2 Language — NER / PII redaction / sentiment + opinion
+
+```python
 client.recognize_entities(docs)
 for doc in client.recognize_pii_entities(docs):
-    print(doc.redacted_text)             # text đã che PII
+    print(doc.redacted_text)
 client.analyze_sentiment(docs, show_opinion_mining=True)
-
-# CLU (intent/entity) + summarization 2 kiểu:
-clu.analyze_conversation(task={...})     # top intent + entities (cần project+deployment)
-ta.begin_extract_summary(docs)           # extractive: chọn câu gốc
-ta.begin_abstract_summary(docs)          # abstractive: viết lại
-
-# TRANSLATOR — text (sync) vs document (batch async / single sync):
-from azure.ai.translation.text import TextTranslationClient
-# client.translate(...)   = DỊCH nghĩa sang ngôn ngữ khác
-# client.transliterate(body=["東京"], language="ja", from_script="Jpan", to_script="Latn")
-#                         = CHỈ đổi hệ chữ, KHÔNG dịch ("東京" -> "tōkyō", vẫn là tiếng Nhật)
-# TranslationTarget(language="ja", script="Latn") = dịch + đổi hệ chữ trong 1 bước
-# DocumentTranslationClient       = batch, async, qua blob nguồn/đích (vd SAS)
-# SingleDocumentTranslationClient = 1 file, đồng bộ, không cần blob
-
-# SPEECH — TTS + STT; Voice Live realtime ASYNC-ONLY:
-synthesizer = speechsdk.SpeechSynthesizer(speech_config=speech_config)  # TTS (SSML được)
-recognizer  = speechsdk.SpeechRecognizer(speech_config=speech_config, audio_config=audio_config)
-result = recognizer.recognize_once()     # STT
-# Voice Live: async with ... (asyncio + websocket), stream audio in/out
-
-# IMAGE GENERATION (khác phân tích ảnh):
-client.images.generate(model=deployment, prompt="...")   # text-to-image
-client.images.edit(model=deployment, image=..., mask=...) # inpainting
 ```
+
+- `doc.redacted_text`: text đã **che PII**.
+
+### 2.3 CLU (intent/entity) + summarization 2 kiểu
+
+```python
+clu.analyze_conversation(task={...})
+ta.begin_extract_summary(docs)
+ta.begin_abstract_summary(docs)
+```
+
+- `analyze_conversation`: trả **top intent + entities** (cần project + deployment).
+- `begin_extract_summary`: **extractive**, chọn câu gốc.
+- `begin_abstract_summary`: **abstractive**, viết lại.
+
+### 2.4 Translator — text (sync) vs document (batch async / single sync)
+
+```python
+from azure.ai.translation.text import TextTranslationClient
+client.translate(...)
+client.transliterate(body=["東京"], language="ja", from_script="Jpan", to_script="Latn")
+TranslationTarget(language="ja", script="Latn")
+DocumentTranslationClient
+SingleDocumentTranslationClient
+```
+
+- `translate(...)`: **DỊCH** nghĩa sang ngôn ngữ khác.
+- `transliterate(...)`: **CHỈ đổi hệ chữ, KHÔNG dịch** (`"東京"` → `"tōkyō"`, vẫn là tiếng Nhật).
+- `TranslationTarget(language=..., script=...)`: **dịch + đổi hệ chữ** trong 1 bước.
+- `DocumentTranslationClient`: **batch, async**, qua blob nguồn/đích (vd SAS).
+- `SingleDocumentTranslationClient`: **1 file, đồng bộ**, không cần blob.
+
+### 2.5 Speech — TTS + STT; Voice Live realtime ASYNC-ONLY
+
+```python
+synthesizer = speechsdk.SpeechSynthesizer(speech_config=speech_config)
+recognizer  = speechsdk.SpeechRecognizer(speech_config=speech_config, audio_config=audio_config)
+result = recognizer.recognize_once()
+```
+
+- `SpeechSynthesizer`: **TTS** (nhận được SSML).
+- `recognize_once()`: **STT**.
+- **Voice Live**: chỉ có **async** — `async with ...` (asyncio + websocket), stream audio in/out.
+
+### 2.6 Image generation (khác phân tích ảnh)
+
+```python
+client.images.generate(model=deployment, prompt="...")
+client.images.edit(model=deployment, image=..., mask=...)
+```
+
+- `images.generate`: **text-to-image**.
+- `images.edit` (có `mask`): **inpainting**.
 
 ## 2b. Image Analysis 4.0 — field kết quả & tọa độ
 
@@ -140,7 +141,7 @@ result.metadata           = {width:1024, height:768}; result.model_version = "20
 | Content Safety vs Image/Text Analysis | Content Safety = kiểm duyệt an toàn (Hate/SelfHarm/Sexual/Violence, severity). Image/Text Analysis = trích thông tin (caption/entity). Đề "lọc nội dung độc hại" → Content Safety (lab 01). |
 | Voice Live vs STT+TTS rời | Voice Live = 1 SDK realtime gộp STT+LLM+TTS (speech-to-speech), **async-only**. STT+TTS rời = tự ghép từng bước. Đề "hội thoại giọng nói realtime low-latency" → Voice Live. |
 
-## 4. Đề thi hỏi option gì (advanced labs)
+## 4. Tổng quan các option
 
 Đề AI-103 ít hỏi "gọi hàm nào", mà hỏi **"tình huống này chọn dịch vụ / tính năng / phương án nào"**:
 feature nào của Image Analysis, khi nào extractive hay abstractive, khi nào phrase list hay Custom Speech,
@@ -174,7 +175,7 @@ Caption/Dense captions **chỉ có ở một số region** và **chỉ tiếng A
 | `ImageAnalysisClient.analyze(visual_features=[VisualFeatures.TAGS], language=)` | `TAGS` | Một công ty có thư viện hàng nghìn ảnh sản phẩm và muốn gắn nhãn tự động ("bicycle", "street", "food") để nhân viên gõ từ khoá là tìm ra ảnh. | Tags hỗ trợ nhiều ngôn ngữ qua tham số `language` (vd `es`). Tags không có toạ độ, nên không dùng được khi cần biết vật nằm ở đâu trong ảnh. |
 | `ImageAnalysisClient.analyze(visual_features=[VisualFeatures.CAPTION], gender_neutral_caption=)` | `CAPTION` | Trang web bán hàng cần alt-text 1 câu cho mỗi ảnh để trình đọc màn hình đọc cho người khiếm thị nghe. | Caption chỉ là 1 câu cho cả ảnh, không có toạ độ, và chỉ hỗ trợ `en` (gửi `language="es"` sẽ bị lỗi 400). Đặt `gender_neutral_caption=True` để caption ghi "person" thay vì "man/woman" khi chính sách Responsible AI không cho đoán giới tính. |
 | `ImageAnalysisClient.analyze(visual_features=[VisualFeatures.DENSE_CAPTIONS])` | `DENSE_CAPTIONS` | App hỗ trợ người khiếm thị cần mô tả chi tiết từng vùng trong ảnh ("người đang đạp xe ở bên trái", "quầy đồ ăn phía sau"). | Mỗi vùng có câu mô tả riêng kèm bounding box (tối đa khoảng 10 vùng). Giống Caption, chỉ tiếng Anh và chỉ ở một số region. |
-| `ImageAnalysisClient.analyze(visual_features=[VisualFeatures.OBJECTS])` | `OBJECTS` | Siêu thị chụp ảnh kệ hàng và muốn đếm có bao nhiêu chai nước, nằm ở vị trí nào trên kệ. | Mỗi vật có bounding box nên đếm và định vị được. Nhưng Objects **không** nhận ra logo hay thương hiệu; cần brand thì phải dùng 3.2 Brands hoặc Custom Vision. ⚠ **Đề thi** hỏi "phân tích ảnh kệ hàng: vị trí sản phẩm + mức tồn kho" → đáp án Microsoft là **Content Understanding** (trích dữ liệu có cấu trúc, đếm sản phẩm), không phải Custom Vision hay Vision prebuilt (P6-18). |
+| `ImageAnalysisClient.analyze(visual_features=[VisualFeatures.OBJECTS])` | `OBJECTS` | Siêu thị chụp ảnh kệ hàng và muốn đếm có bao nhiêu chai nước, nằm ở vị trí nào trên kệ. | Mỗi vật có bounding box nên đếm và định vị được. Nhưng Objects **không** nhận ra logo hay thương hiệu; cần brand thì phải dùng 3.2 Brands hoặc Custom Vision. Cần **vị trí sản phẩm + mức tồn kho** trên ảnh kệ hàng (dữ liệu có cấu trúc, đếm sản phẩm) thì chọn **Content Understanding**, không phải Custom Vision hay Vision prebuilt (xem chương 08). |
 | `ImageAnalysisClient.analyze(visual_features=[VisualFeatures.READ])` | `READ` | App chụp ảnh biển hiệu, nhãn chai thuốc hay biển số xe rồi đọc chữ trên đó ngay trong 1 call. | Read trả cả chữ lẫn toạ độ (polygon theo dòng và theo từ), tự nhận ngôn ngữ chữ trong ảnh nên không cần `language`. Tài liệu nhiều trang (PDF, hoá đơn) thì dùng Document Intelligence, không dùng Read của Image Analysis. |
 | `ImageAnalysisClient.analyze(visual_features=[VisualFeatures.SMART_CROPS], smart_crops_aspect_ratios=)` | `SMART_CROPS` | Trang tin tức có 1 ảnh gốc nhưng cần nhiều khung thumbnail (vuông, 4:3, 16:9) mà vẫn giữ người hoặc vật chính ở giữa. | Service chỉ trả toạ độ vùng cắt, app phải tự cắt ảnh (vd bằng Pillow). Tỉ lệ = width/height, mỗi giá trị phải trong [0.75, 1.8]; không truyền thì service tự chọn 1 tỉ lệ. Truyền tỉ lệ mà quên `SMART_CROPS` trong `visual_features` thì tham số bị bỏ qua, không có crop nào. |
 | `ImageAnalysisClient.analyze(visual_features=[VisualFeatures.PEOPLE])` | `PEOPLE` | Cửa hàng muốn đếm số người đi vào qua camera ở cửa ra vào. | Chỉ trả vị trí người kèm độ tin cậy (nên lọc confidence > 0.5). **Không** cho biết tuổi, giới tính hay danh tính, nên câu hỏi "nhận diện ai" thì không chọn feature này. |
@@ -182,6 +183,18 @@ Caption/Dense captions **chỉ có ở một số region** và **chỉ tiếng A
 4.0 **không có** Brands, Faces, Celebrities/Landmarks, Adult content… (phải dùng 3.2: `ComputerVisionClient` của gói cũ).
 Custom models / Product Recognition / Background removal **đã retire** → dùng Custom Vision.
 Ảnh local dùng `analyze(image_data=bytes)`; ảnh có URL public/SAS dùng `analyze_from_url(image_url=)` (cùng bộ tham số).
+
+### 5.1b Spatial Analysis — người trong video từ camera
+
+**Spatial Analysis** là tính năng của Azure Vision phân tích **video trực tiếp từ camera**: có người không, đếm người, người đi qua vùng hay đường kẻ, giữ khoảng cách. Chạy dạng container ở edge.
+
+| Đề nói | Chọn |
+|---|---|
+| Phát hiện **người** trong **video feed** (camera) | **Spatial Analysis**. |
+| Mô tả, tag, vật thể trong **ảnh tĩnh** | Image Analysis. |
+| Khuôn mặt trong ảnh | Face detection. |
+| Đọc chữ | OCR (Read). |
+| Phân tích video **đã upload** (transcript, cảnh, khuôn mặt, ngôn ngữ) | Video Indexer. |
 
 ### 5.2 Language — Text Analytics
 
@@ -218,6 +231,17 @@ Python SDK `azure-ai-language-conversations` không có model class: task là di
 | `analyze_conversation(task={"parameters": {"verbose": True}})` | `verbose=True` | Bot lấy entity "ngày mai" và "2" để gọi API đặt vé thật, nên cần giá trị đã chuẩn hoá (ngày cụ thể, số 2) chứ không phải chữ. | `verbose=True` trả thêm `resolutions`/extraInformation. Mặc định chỉ có category, text, offset, confidence — đủ để route intent nhưng không đủ để gọi API. |
 | `analyze_conversation(task={"parameters": {"isLoggingEnabled": True}})` | `isLoggingEnabled=True` | Giai đoạn pilot, đội bot muốn gom câu nói thật của người dùng để gán nhãn thêm và train lại cho chính xác hơn. | Câu nói được lưu ở service để xem lại trong Language Studio (mặc định False). Cân nhắc PII: không bật nếu câu chứa thông tin cá nhân chưa che. |
 
+**Đo chất lượng model CLU** (đề hay hỏi tên metric):
+
+| Metric | Công thức bằng lời | Nhớ nhanh |
+|---|---|---|
+| **Precision** | Số đoán đúng / **tất cả cái model đoán là positive**. | "Identified / predicted positives" → precision. |
+| **Recall** | Số đoán đúng / **tất cả cái thật sự là positive**. | "Actual positives" → recall. |
+| **F1 score** | Kết hợp precision và recall (trung bình điều hoà). | Cần cân bằng cả hai. |
+| BLEU | Không phải metric của CLU. | Dùng cho **dịch máy** (Translator). |
+
+Evaluator precision/recall/F1/BLEU cho app GenAI xem `09_observability_and_tracing/_REVIEW.md`, mục 4.1.
+
 ### 5.4 Translator — text vs document, profanity, custom
 
 | Source (class · method · param) | Variant | Use case thực tế | Cần nhớ |
@@ -227,7 +251,7 @@ Python SDK `azure-ai-language-conversations` không có model class: task là di
 | `DocumentTranslationClient.begin_translation([DocumentTranslationInput(source_url=, targets=[TranslationTarget(target_url=, glossaries=)])])` | **Document translation – batch** | Công ty cần dịch cả thư mục hợp đồng Word/PDF sang tiếng Việt mà vẫn giữ nguyên bố cục, bảng biểu. | Chạy bất đồng bộ (LRO) trên Blob: SAS nguồn cần quyền Read + List, SAS đích cần Write + List. Hỗ trợ glossary (TSV/CSV/XLIFF), lọc `prefix`/`suffix`. Endpoint phải là **custom domain** `https://<tên>.cognitiveservices.azure.com/`, không phải endpoint global của text translation. |
 | `SingleDocumentTranslationClient.translate(body=DocumentTranslateContent(document=), target_language=)` | **Document translation – single** | Người dùng upload 1 file nhỏ trong app và muốn nhận bản dịch ngay trong cùng request. | Đồng bộ, gửi file trong body và nhận file dịch trong response, không cần Blob Storage. Hợp với 1 file nhỏ; nhiều file hoặc file lớn thì dùng batch. |
 | `TranslationTarget(profanity_action=ProfanityAction.MARKED, profanity_marker=ProfanityMarker.TAG)` | Profanity `NoAction` / `Marked` / `Deleted` | NoAction cho tài liệu pháp lý cần nguyên văn; Marked cho chat game công khai; Deleted cho nội dung trẻ em hay biển quảng cáo. | Mặc định là NoAction (giữ nguyên từ tục). Marker `Asterisk` (`***`) hoặc `Tag` (bọc `<profanity>`) **chỉ có tác dụng khi** action là `Marked`. |
-| `TranslationTarget(deployment_name="<category id>", allow_fallback=False)` | **Custom Translator** (category / `deployment_name`) | Công ty dược dịch tài liệu có rất nhiều thuật ngữ chuyên ngành mà model chung dịch sai. | Model tự train theo ngành, gọi qua category id. Đặt `allow_fallback=False` để báo lỗi khi không có model custom, thay vì lặng lẽ dùng model general và dịch sai thuật ngữ. |
+| `TranslationTarget(deployment_name="<category id>", allow_fallback=False)` | **Custom Translator** (category / `deployment_name`) | Công ty dược dịch tài liệu có rất nhiều thuật ngữ chuyên ngành mà model chung dịch sai. | Model tự train theo ngành, gọi qua category id. Đặt `allow_fallback=False` để báo lỗi khi không có model custom, thay vì lặng lẽ dùng model general và dịch sai thuật ngữ. Chất lượng model đo bằng **BLEU thang 0–100** (0 = không khớp bản tham chiếu, 100 = giống hệt; **40–60 = dịch tốt**, không cần đạt 100). |
 | `REST v3 /translate` + `<mstrans:dictionary translation="…">` | Dynamic dictionary | Cần ép 1 tên sản phẩm (vd "Contoso Cloud Shield") luôn được dịch theo đúng 1 cách. | Bắt buộc khai báo ngôn ngữ nguồn (`from`), không auto-detect được, và phân biệt hoa thường. Chỉ hợp cho vài cụm từ; nhiều thuật ngữ thì dùng Custom Translator. |
 | `TranslationTarget(deployment_name="<LLM deployment>", tone=TranslationTone.FORMAL, gender=TranslationGender.FEMALE)` | LLM deployment + `tone`/`gender` | Công ty gửi thư cho khách Nhật cần văn phong trang trọng; app chat bạn bè cần giọng thân mật. | `tone` và `gender` **chỉ** áp dụng khi dịch bằng LLM deployment (vd gpt-4o-mini gắn vào Translator). Dịch bằng NMT `general` thì các tham số này không có tác dụng. |
 | `REST v3 /translate?includeAlignment=true` | REST v3 `includeAlignment` | App phụ đề song ngữ muốn khi rê chuột vào 1 từ thì tô sáng từ tương ứng ở bản dịch. | Chỉ có ở REST v3.0 (SDK 2.0 đã bỏ). Chỉ dùng với plain text, không dùng với `textType=html`, và chỉ hỗ trợ một số cặp ngôn ngữ (chủ yếu có tiếng Anh). |
@@ -246,7 +270,7 @@ REST v3 còn có: `/detect` (chỉ nhận diện ngôn ngữ), `/breaksentence` 
 | `SpeechConfig.output_format = OutputFormat.Detailed` | `OutputFormat.Detailed` | App cần biết độ tin cậy của từng kết quả, hoặc cần cả dạng chữ thô (Lexical) lẫn dạng đã chuẩn hoá số/ngày (ITN). | Mặc định là Simple, chỉ có text hiển thị. Detailed trả JSON có NBest gồm Lexical, ITN, MaskedITN, Display và Confidence. |
 | `SpeechConfig.set_profanity(ProfanityOption.Masked)` | Profanity `Masked` / `Removed` / `Raw` | Masked cho phụ đề TV công khai; Removed cho transcript đưa vào chatbot/NLP; Raw cho lưu trữ pháp lý hay kiểm duyệt nội dung. | Mặc định là Masked (`****`), nên người đọc vẫn biết có từ tục ở đó. Cần nguyên văn để làm bằng chứng thì phải chọn Raw. |
 | `SpeechConfig.request_word_level_timestamps()` | Word-level timestamps | App karaoke tô sáng từng từ đang hát, hoặc app học tiếng cho phép bấm vào 1 từ để nhảy tới đúng đoạn audio. | Offset và Duration của từng từ tính bằng tick 100 nanosecond (chia 10.000.000 để ra giây). Thường dùng chung với `OutputFormat.Detailed` để đọc được mảng Words. |
-| `REST` (Batch transcription / Fast transcription API) | Batch / Fast transcription | Batch: công ty có hàng nghìn file ghi âm cuộc gọi cần chép lời qua đêm. Fast: app cần chép lời 1 file ghi âm và nhận kết quả đồng bộ, nhanh. | Batch là REST bất đồng bộ, không realtime, hợp xử lý offline số lượng lớn. Fast transcription là API đồng bộ cho file, không cần stream realtime. |
+| `REST` (Batch transcription / Fast transcription API) | Batch / Fast transcription | Batch: công ty có hàng nghìn file ghi âm cuộc gọi cần chép lời qua đêm. Fast: app cần chép lời 1 file ghi âm và nhận kết quả đồng bộ, nhanh. | Batch là REST bất đồng bộ, không realtime, hợp xử lý offline số lượng lớn. File audio của batch nằm ở **Azure Storage (Blob)**, đây là nơi lưu dùng được mặc định (không phải Cosmos DB, SQL hay Data Lake). Fast transcription là API đồng bộ cho file, không cần stream realtime. |
 
 **Base vs Phrase list vs Custom Speech** (rất hay ra đề):
 
@@ -300,7 +324,30 @@ Cấu hình qua `connection.session.update(session=RequestSession(...))` của g
 | `RequestSession(input_audio_format=InputAudioFormat.PCM16, input_audio_sampling_rate=)` / `g711_ulaw` / `g711_alaw` | Audio format `pcm16` vs `g711_*` | `pcm16` 24kHz cho app web/mobile; `g711_ulaw`/`g711_alaw` 8kHz cho tổng đài SIP/PSTN. | Chốt ở lần `session.update` đầu tiên; định dạng, sampling rate và nguồn echo reference **không đổi được giữa phiên**. |
 | `RequestSession(input_audio_transcription=AudioInputTranscriptionOptions(model="azure-speech", phrase_list=))` | Transcription + phrase list / custom speech | Voice bot cần nghe đúng tên sản phẩm (phrase list) hoặc chạy ở môi trường ồn đặc thù (custom speech). | Giống STT: phrase list cho ít từ, custom speech cho ồn/âm học. Chỉ model `azure-speech` hỗ trợ phrase list và custom speech (tên tham số custom speech chưa có trong lab). |
 | `RequestSession(voice=OpenAIVoice(name=) / AzureStandardVoice(name=) / AzureCustomVoice(name=, endpoint_id=) / AzurePersonalVoice(name=))` | Voices: OpenAI / Azure standard / custom / personal | Bot dùng giọng mặc định cho nhanh, hoặc ngân hàng muốn bot nói bằng giọng thương hiệu riêng. | `OpenAIVoice` chỉ hợp lệ với model gpt-realtime. Giọng thương hiệu → `AzureCustomVoice` (Custom Neural Voice). `AzureStandardVoice` chỉnh được `rate` 0.5–1.5. |
+| `RequestSession(modalities=[Modality.TEXT, Modality.AUDIO])` | Modalities `text` + `audio` | Client stream micro, phát giọng bot ra loa, **và** xử lý conversation event (transcript, text). | `modalities` = bot **trả lời bằng gì**. `["text"]`: chỉ chữ, bot **không nói**. **`["text", "audio"]`**: nói chuyện bằng giọng, có audio để phát **và** text cho conversation event; là đáp án mặc định khi đề có giọng nói. **Audio only** là bẫy: mất event dạng text mà client cần xử lý. |
 | `RequestSession(modalities=[Modality.AVATAR])` / `Modality.ANIMATION` | Avatar / animation | Trợ lý ảo có khuôn mặt trên màn hình kiosk hay website, nói và cử động khẩu hình theo giọng. | Modality gồm text, audio, animation, avatar. Avatar/animation chỉ là phần hình, vẫn cần audio để nói. |
+
+**Audio handling: mỗi triệu chứng một setting**
+
+| Triệu chứng | Setting |
+|---|---|
+| Nhiều ngôn ngữ, cần biết khi nào người nói xong | **Multilingual semantic VAD** (`azure_semantic_vad_multilingual`). |
+| Loa phát ra bị micro thu lại (speaker feedback) | **Echo cancellation**. |
+| Tiếng ồn xung quanh | Noise reduction. |
+
+Đề vừa "đa ngôn ngữ" vừa "loa bị micro thu lại" thì cần **cả** multilingual VAD **và** echo cancellation. Thiếu một cái là sai.
+
+### 5.8b Azure Speech MCP Server
+
+Gắn Speech vào agent qua MCP (Model Context Protocol) để chép lời hoặc dịch file audio nằm trong Blob.
+
+| Ô cấu hình | Chọn | Mồi |
+|---|---|---|
+| Tool authentication / Foundry resource | **Key của Foundry resource**; ô "Foundry resource" điền **tên Foundry resource** (vd `Foundry1`). | Azure CLI token, storage connection string, tên container, tên agent/deployment, endpoint URL. |
+| Container URL | **Container SAS URL quyền read/write** (Speech đọc file vào + ghi kết quả ra). | Container chỉ read · connection string của cả storage account. |
+| File audio người dùng gửi | **File SAS chỉ read**. | File SAS có write. |
+
+SAS (Shared Access Signature) = link có quyền hạn chế và có hạn dùng. Least privilege = **container: read/write, file: read**.
 
 ### 5.9 Sinh ảnh & video (Azure OpenAI)
 
@@ -353,6 +400,16 @@ Dùng `OpenAI(base_url="https://<res>.openai.azure.com/openai/v1/")` (SDK OpenAI
 | `visualFeatures=Adult` | Nội dung người lớn | Kiểm duyệt ảnh người dùng upload (hệ thống cũ). | Trả `isAdultContent`, `isRacyContent`, `isGoryContent` + điểm. Hệ thống mới nên dùng **Content Safety**. |
 | `language=` (3.2) · `analyze(visual_features=[TAGS], language=)` (4.0) | Tag đa ngôn ngữ | Web bán hàng ở Nhật muốn gắn tag ảnh bằng tiếng Nhật. | 3.2: mặc định `en`, có `es`, `ja`, `pt`, `zh`… 4.0: `TAGS` nhận tham số `language`, nhưng `CAPTION` / `DENSE_CAPTIONS` **chỉ tiếng Anh**. Cần caption tiếng khác thì lấy caption tiếng Anh rồi dịch bằng **Translator**. |
 
+### 5.11 Video Indexer — custom language model
+
+Custom language model của Video Indexer học **xác suất các tổ hợp từ** để chép lời đúng hơn.
+
+| Nên làm | Tránh |
+|---|---|
+| **Mỗi dòng một câu**. | **Lặp một câu nhiều lần** (làm model bị lệch). |
+| **Nhiều ví dụ câu nói thật** (spoken sentences). | Ký tự lạ `~ # @ % &`: ký tự bị bỏ, **cả câu chứa nó cũng bị bỏ**. |
+| **Nhiều lựa chọn adaptation**. | Dữ liệu quá lớn (hàng trăm nghìn câu): làm loãng hiệu quả boosting. |
+
 ## 6. ⚠️ Bẫy đề thi
 
 ### 6.1 Chọn dịch vụ
@@ -394,23 +451,29 @@ Dùng `OpenAI(base_url="https://<res>.openai.azure.com/openai/v1/")` (SDK OpenAI
 - **Container vẫn cần internet.** Đề nói "dữ liệu không được rời mạng nội bộ" → connected container là đủ, vì chỉ gửi số liệu billing. Đề nói "**hoàn toàn không có internet**" → **disconnected container**, phải xin duyệt + mua commitment tier. Thiếu `Eula=accept`, `Billing` hoặc `ApiKey` thì container không chạy.
 - **Caption không phải tiếng Anh.** 4.0 `CAPTION` chỉ tiếng Anh, nên muốn caption tiếng Việt thì caption tiếng Anh rồi dịch bằng Translator. `TAGS` thì nhận `language` trực tiếp.
 
-### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+### 6.3 Bẫy từ đề practice
 
-**Đợt 02:**
-
-- **P3-10 — Video Indexer, video có nhiều ngôn ngữ.** `sourceLanguage` = **multi-language detection** (giá trị API `multi`). Một ngôn ngữ chưa biết → language detection (`auto`). "multi-lingual detection" là tên bịa (mình đã chọn nhầm).
+- **P5-08 — Phát hiện người trong video feed.** Đúng là **Spatial Analysis**. Mồi: **Image Analysis** (cho ảnh tĩnh) · face detection · OCR.
 - **P3-14 — Đọc chữ viết tay.** Đáp án là **OCR** (trong SDK Image Analysis 4.0 là `VisualFeatures.READ`). Mình chọn "Image Analysis" (sai: đó là tên nhóm tính năng chung, đề hỏi đúng tính năng đọc chữ).
 - **P3-12 — Accessibility cho biểu đồ.** Ảnh có thông tin → **không** decorative; **alt text ngắn** + **mô tả dài có đủ số liệu**.
-- **P3-32 — Translator có:** detect language, **dictionary lookup**, **transliterate**. Entity extraction thuộc Language; intent thuộc CLU.
+- **P3-10 — Video Indexer, video có nhiều ngôn ngữ.** `sourceLanguage` = **multi-language detection** (giá trị API `multi`). Một ngôn ngữ chưa biết → language detection (`auto`). "multi-lingual detection" là tên bịa (mình đã chọn nhầm).
+- **P6-43 — Video Indexer: dữ liệu train custom language model (chọn 3).** Đúng là **mỗi dòng một câu** + **nhiều ví dụ câu nói thật** + **nhiều lựa chọn adaptation**. Mồi: **ít nhất 500.000 câu** (quá nhiều, làm loãng boosting) · lặp một câu nhiều lần · ký tự đặc biệt `~ # @ % &`.
 - **P3-33 — CLU train bằng standard hoặc advanced.** Không có chế độ "deterministic".
 - **P3-34 — CLU đa ngôn ngữ, ít công sức.** **1 project**; ngôn ngữ nào kém thì **thêm utterance** của ngôn ngữ đó. Tách project theo ngôn ngữ là tốn công.
 - **P3-35 — Khi nào dùng pattern matching thay CLU.** Khi chỉ cần **khớp đúng nguyên văn** câu người dùng nói. Prebuilt entity, machine-learned entity, quản lý trên web → CLU (mình đã chọn nhầm "prebuilt entity").
+- **P5-17 — Metric CLU = true positive / tất cả cái được xác định là positive.** Đúng là **precision**. Recall = khả năng bắt được các positive thật; F1 kết hợp hai cái; BLEU thuộc Translator.
+- **P3-32 — Translator có:** detect language, **dictionary lookup**, **transliterate**. Entity extraction thuộc Language; intent thuộc CLU.
+- **P5-19 — Thang BLEU của Custom Translator.** Đúng là **0–100** (40–60 là dịch tốt). Mồi: 0–1 (đó là thang của evaluator BLEU trong Foundry SDK) · low/medium/high.
+- **P6-40 — Lưu audio cho batch transcription, ít công phát triển nhất.** Đúng là **Azure Storage**. Mồi: Cosmos DB · Data Lake Storage · SQL Database.
+- **P5-20 — Voice Live: session đa ngôn ngữ, giảm tiếng loa lọt vào micro.** Đúng là modalities **text + audio** + **multilingual VAD và echo cancellation**. Mồi: **audio only** (mất conversation event dạng text) · text only · thiếu một trong hai xử lý audio.
+- **P5-22 + P6-42 — Azure Speech MCP Server.** Đúng là **key của Foundry resource** (ô "Foundry resource" điền tên Foundry resource, vd `Foundry1`) + **container SAS read/write** + **file SAS read**. Mồi: **storage connection string** · điền **tên container** vào ô Foundry resource · Azure CLI token · container chỉ read · file SAS có write.
 - **P4-26 — Chứng minh ảnh do AI tạo.** Đúng là **Content Credentials (C2PA)** gắn sẵn vào ảnh sinh ra; đổi định dạng, kích thước, Top P không chứng minh được gì.
 
 ## 7. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |
 |---|---|---|---|
+| Vision · Spatial Analysis | Camera ở cửa hàng cần phát hiện có người trong video trực tiếp. | **Spatial Analysis** (Azure Vision). | Spatial Analysis phân tích người trong video feed; Image Analysis chỉ cho ảnh tĩnh. |
 | Vision · Image Analysis | Website cần alt-text một câu mô tả cả bức ảnh để trình đọc màn hình đọc cho người khiếm thị nghe. | `VisualFeatures.CAPTION`; thêm `gender_neutral_caption=True` nếu chính sách không cho đoán giới tính (caption ghi "person" thay vì "man/woman"). | CAPTION trả đúng 1 câu cho cả ảnh. Không chọn DENSE_CAPTIONS vì nó trả nhiều câu theo từng vùng, quá chi tiết cho alt-text. |
 | Vision · Image Analysis | Trang tin tức có 1 ảnh gốc nhưng cần nhiều thumbnail (vuông, 4:3, 16:9) mà vẫn giữ người hoặc vật chính trong khung. | `VisualFeatures.SMART_CROPS` trong `visual_features`, kèm `smart_crops_aspect_ratios=[...]` (mỗi tỉ lệ trong [0.75, 1.8]). | Service tìm vùng quan trọng và trả toạ độ cắt cho từng tỉ lệ; app tự cắt ảnh. Quên `SMART_CROPS` thì tham số tỉ lệ bị bỏ qua, không có crop nào. |
 | Vision · Image Analysis | App chụp ảnh biển hiệu hoặc nhãn chai thuốc, cần đọc chữ và biết chữ nằm ở đâu trong ảnh. | `VisualFeatures.READ` của Image Analysis. Nếu là PDF hay hoá đơn nhiều trang thì chuyển sang Document Intelligence. | READ trả chữ kèm polygon theo dòng và theo từ, trong 1 call đồng bộ. Nó dành cho ảnh chụp; tài liệu nhiều trang là việc của Document Intelligence. |
@@ -425,7 +488,9 @@ Dùng `OpenAI(base_url="https://<res>.openai.azure.com/openai/v1/")` (SDK OpenAI
 | Translator · Text | Shop online cần dịch trang HTML mô tả sản phẩm, giữ nguyên tag HTML và **không** dịch tên sản phẩm. | Text translation với `text_type=TextType.HTML`, bọc tên sản phẩm trong `class="notranslate"`. | Đặt HTML thì tag được giữ nguyên. Đoạn có `class="notranslate"` được để nguyên văn. |
 | Translator · Text | Hãng bay cần in tên khách Nhật/Trung/Nga (chữ Kanji, Hán, Cyrillic) lên vé bằng chữ Latinh, giữ nguyên cách đọc. | `TextTranslationClient.transliterate(language=, from_script=, to_script="Latn")`. | Transliterate chỉ đổi hệ chữ, không dịch nghĩa. `translate` sẽ đổi sang ngôn ngữ khác, sai với yêu cầu. Phải truyền đủ `language`, `from_script`, `to_script`. |
 | Translator · Text | Dịch phụ đề cho chương trình gia đình/trẻ em, từ tục phải bị xoá hẳn khỏi bản dịch. | `TranslationTarget(profanity_action=ProfanityAction.DELETED)`. | `Deleted` bỏ hẳn từ tục. `Marked` vẫn để lại dấu `***` hoặc tag; mặc định `NoAction` giữ nguyên từ tục. |
+| Language · CLU | Cần đo model CLU bằng tỉ lệ đoán đúng trên tất cả cái model đoán là positive. | **Precision**. | Chia cho cái **đoán** là positive là precision; chia cho cái **thật** là positive là recall. |
 | Translator · Text | Công ty dược dịch tài liệu có **cả bộ** thuật ngữ chuyên ngành mà model chung hay dịch sai. | Custom Translator: `TranslationTarget(deployment_name="<category id>", allow_fallback=False)`. | Model train riêng theo ngành dịch đúng thuật ngữ. `allow_fallback=False` báo lỗi thay vì lặng lẽ dùng model general. Dynamic dictionary chỉ hợp vài cụm từ. |
+| Translator · Custom | Đánh giá model Custom Translator bằng BLEU, hỏi thang điểm. | **0–100**, 40–60 là dịch tốt. | Custom Translator báo BLEU 0–100; evaluator BLEU trong Foundry SDK mới là 0–1. |
 | Translator · Document | Công ty cần dịch cả thư mục hợp đồng Word/PDF trên Blob mà vẫn giữ nguyên bố cục, kèm bảng thuật ngữ riêng. | Document Translation batch: `DocumentTranslationClient.begin_translation(...)` với `glossaries=` trong `TranslationTarget`. | Batch chạy bất đồng bộ trên Blob và giữ layout file. Text translation chỉ nhận chuỗi nên mất định dạng file. |
 | Translator · Document | Người dùng upload 1 file nhỏ trong app và muốn nhận bản dịch ngay trong cùng request. | Single document translation: `SingleDocumentTranslationClient.translate(...)`. | Đồng bộ, gửi file trong body và nhận file dịch luôn, không cần Blob Storage. Nhiều file hoặc file lớn thì mới dùng batch. |
 | Speech · STT | **Nhà máy hoặc xe cứu thương rất ồn, base model nhận dạng giọng nói kém.** | **Custom Speech train bằng audio + transcript gán nhãn tay, thu tại chính môi trường ồn đó**; deploy rồi dùng `SpeechConfig.endpoint_id`. | Vấn đề là âm học (tiếng ồn), nên phải dạy model bằng audio thật. Phrase list và Custom Speech chỉ với text đều không giúp được với tiếng ồn; chúng chỉ dạy từ vựng. |
@@ -433,11 +498,15 @@ Dùng `OpenAI(base_url="https://<res>.openai.azure.com/openai/v1/")` (SDK OpenAI
 | Speech · STT | Văn phòng yên tĩnh, người nói dùng từ ngữ phổ thông. | Base model: chỉ cần `SpeechConfig` + `speech_recognition_language` (không đặt `endpoint_id`). | Không cần train hay deploy gì. Nhớ đặt `speech_recognition_language`, quên thì service mặc định nhận dạng `en-US`. |
 | Speech · STT | Người nói chuyển qua lại giữa tiếng Việt và tiếng Anh ngay trong cùng một cuộc gọi. | `AutoDetectSourceLanguageConfig(languages=[...])` + `LanguageIdMode` = `"Continuous"`. | `Continuous` đoán lại ngôn ngữ liên tục. Mặc định `AtStart` chỉ đoán trong khoảng 5 giây đầu rồi giữ cố định. Khi dùng auto-detect thì không đặt `speech_recognition_language`. |
 | Speech · STT | Nhà thông minh nhận lệnh giọng nói ngắn như "bật đèn phòng khách". | `SpeechRecognizer.recognize_once()`. | Single-shot: dừng sau câu đầu tiên, vừa đủ cho lệnh ngắn. Audio dài thì phải dùng continuous recognition, vì `recognize_once` bỏ phần sau câu đầu. |
+| Speech · Batch | Chép lời số lượng lớn file audio bằng batch transcription, ít công phát triển nhất. | Lưu audio ở **Azure Storage (Blob)**. | Batch transcription đọc file từ Azure Storage mặc định. |
+| Speech · MCP | Agent dùng Azure Speech MCP Server để chép lời hoặc dịch audio trong Blob, cấp quyền tối thiểu. | **Key của Foundry resource** + **container SAS read/write** + **file SAS read**. | Speech cần đọc file vào và ghi kết quả ra container; file người dùng gửi chỉ cần đọc. |
+| Video Indexer | Chuẩn bị dữ liệu train custom language model cho Video Indexer. | Mỗi dòng một câu, nhiều câu nói thật, nhiều lựa chọn adaptation. | Lặp câu gây lệch; ký tự lạ làm bỏ cả câu; quá nhiều câu làm loãng boosting. |
 | Speech · Diarization | Ghi biên bản cuộc họp: cần transcript và biết câu nào do người nào nói. | `ConversationTranscriber` (transcript kèm `speaker_id`). | Nó tách người nói nhưng chỉ cho nhãn ẩn danh `Guest-1`, `Guest-2`. Muốn có tên thật thì app tự map, vì Speaker Recognition đã retire. |
 | Speech · TTS | Tổng đài điện thoại 8kHz (PSTN/SIP) cần phát giọng đọc cho khách nghe. | TTS: `set_speech_synthesis_output_format(...)` dạng 8kHz MULaw hoặc ALaw (vd `Riff8Khz8BitMonoMULaw`). Nếu là voice bot Voice Live thì đặt audio format `g711_ulaw` / `g711_alaw`. | Tổng đài chỉ hiểu G.711 8kHz (μ-law ở Bắc Mỹ/Nhật, A-law ở châu Âu/VN). Gửi WAV 24kHz "chất lượng cao" vào sẽ không phát đúng. |
 | Speech · TTS | Tổng đài cần đọc số điện thoại, ngày giao hàng, mã đơn cho khách nghe đúng. | SSML `<say-as interpret-as="telephone">` (hoặc `date`, `characters`...). | Không có `say-as` thì số điện thoại có thể bị đọc thành một số rất lớn, ngày bị đọc sai thứ tự. |
 | Speech · TTS | Ngân hàng muốn giọng thương hiệu riêng cho tổng đài và quảng cáo, không trùng với ai. | Custom Neural Voice (Pro): train trong Speech Studio, rồi dùng `endpoint_id` + tên voice. | Cần đăng ký Limited Access, consent của voice talent và thu âm chất lượng studio. Personal voice là giọng cá nhân của người dùng, không phải giọng thương hiệu. |
 | Voice Live | Voice bot tổng đài tiếng Việt: khách hay ngập ngừng "ờ… à…" và bị bot cắt lời giữa câu. | Voice Live `turn_detection=AzureSemanticVadMultilingual(remove_filler_words=True, end_of_utterance_detection=AzureSemanticDetection())`. | Semantic VAD dựa vào ngữ nghĩa để biết khách đã nói xong ý chưa, thay vì chỉ dựa vào im lặng như `server_vad`. Tiếng Việt cần bản multilingual. |
+| Voice Live | Client stream micro, phát giọng bot ra loa và xử lý conversation event; khách nói nhiều ngôn ngữ, loa lọt vào micro. | Modalities **text + audio** + **multilingual semantic VAD** + **echo cancellation**. | Audio only mất event dạng text; mỗi triệu chứng audio cần đúng một setting. |
 | Voice Live | Kiosk dùng loa ngoài: giọng bot phát ra loa lọt lại vào micro, bot tự nghe chính mình rồi tự trả lời. | `RequestSession(input_audio_echo_cancellation=AudioEchoCancellation())`. | Khử vọng để micro bỏ giọng của bot. Noise reduction không xử lý được vì đây là tiếng vọng, không phải tiếng ồn. |
 | OpenAI · Image/Video | Designer cần logo hoặc sticker có nền trong suốt để dán lên nhiều nền khác nhau. | gpt-image: `images.generate(background="transparent", output_format="png")` (hoặc `webp`). | Chỉ png và webp có kênh alpha. Chọn `jpeg` thì mất nền trong suốt. |
 | OpenAI · Image/Video | Đội social media cần video dọc ngắn cho Reels/TikTok từ 1 câu prompt. | Sora: `videos.create(model=..., size="720x1280", seconds="4")`. | `720x1280` là khung dọc. `seconds` là chuỗi ("4"/"8"/"12"), và đây là job bất đồng bộ nên phải poll rồi mới tải video. |

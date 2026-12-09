@@ -4,30 +4,7 @@
 
 `Agent Service` `Tools` `MCP / A2A` `Agent identity` `Guardrails` `Agent Framework` `Grounding`
 
-## 0. Từ viết tắt
-
-> Các từ viết tắt gặp trong chương này và trong quiz. Thi hay viết tắt, nên phải đọc ra được nghĩa.
-
-| Viết tắt | Viết đầy đủ | Nghĩa ngắn |
-|---|---|---|
-| **A2A** | Agent-to-Agent protocol | giao thức để agent gọi agent của hệ thống/đội khác |
-| **ACR** | Azure Container Registry | kho chứa image container |
-| **APIM** | Azure API Management | cổng API đặt trước model: giới hạn token, đo metric, cân tải |
-| **BYO** | Bring Your Own | tự mang tài nguyên của mình (Key Vault, storage, search…) |
-| **DNS** | Domain Name System | phân giải tên miền ra IP; private endpoint cần private DNS zone |
-| **ERP** | Enterprise Resource Planning | hệ thống quản trị doanh nghiệp (kế toán, kho…) |
-| **GA** | General Availability | bản chính thức, không còn preview |
-| **ITSM** | IT Service Management | hệ thống ticket IT, vd ServiceNow |
-| **M365** | Microsoft 365 | Office, Teams, SharePoint… |
-| **MCP** | Model Context Protocol | giao thức chuẩn để agent gọi tool bên ngoài |
-| **PAT** | Personal Access Token | token cá nhân thay mật khẩu |
-| **PII** | Personally Identifiable Information | thông tin nhận diện cá nhân: tên, SĐT, email… |
-| **POC** | Proof of Concept | bản thử để chứng minh ý tưởng |
-| **PTU** | Provisioned Throughput Unit | mua trước dung lượng xử lý cố định, latency ổn định |
-| **RAG** | Retrieval-Augmented Generation | tìm tài liệu trước rồi cho model trả lời dựa trên đó |
-| **REST** | Representational State Transfer | kiểu API gọi qua HTTP |
-| **VM** | Virtual Machine | máy ảo |
-| **XPIA** | Cross-domain Prompt Injection Attack | prompt injection gián tiếp, giấu trong tài liệu/kết quả tool |
+> Từ viết tắt: xem bảng chung ở [GLOSSARY.md › Từ viết tắt](../GLOSSARY.md#từ-viết-tắt).
 
 ## 1. Tóm tắt
 
@@ -54,8 +31,9 @@ Trước đây dùng workflow trên portal                                  → 
 
 ## 2. Cú pháp cần nhớ
 
+### 2.1 Tạo & gọi agent (Foundry Agent Service)
+
 ```python
-# Tạo & gọi agent (Foundry Agent Service):
 from azure.ai.projects import AIProjectClient
 from azure.ai.projects.models import PromptAgentDefinition, FunctionTool
 with DefaultAzureCredential() as cred, \
@@ -64,12 +42,18 @@ with DefaultAzureCredential() as cred, \
         agent_name="my-agent",
         definition=PromptAgentDefinition(model=MODEL, instructions="...", tools=[tool]))
     with project.get_openai_client(agent_name=agent.name) as oai:
-        resp = oai.responses.create(input="...")      # gọi qua Responses
+        resp = oai.responses.create(input="...")
         print(resp.output_text)
     project.agents.delete_version(agent_name=agent.name,
-                                  agent_version=agent.version, force=True)  # dọn
+                                  agent_version=agent.version, force=True)
+```
 
-# Custom function tool — vòng lặp tool-call:
+- Gọi agent **qua Responses** (`oai.responses.create`).
+- `delete_version(..., force=True)`: dọn agent sau khi test.
+
+### 2.2 Custom function tool (vòng lặp tool-call)
+
+```python
 tool = FunctionTool(name="get_x", description="...", parameters={...}, strict=True)
 for item in resp.output:
     if item.type == "function_call":
@@ -77,36 +61,60 @@ for item in resp.output:
         tool_outputs.append(FunctionCallOutput(type="function_call_output",
                              call_id=item.call_id, output=json.dumps(out)))
 resp = oai.responses.create(input=tool_outputs, previous_response_id=resp.id)
+```
 
-# Built-in tools: Code Interpreter + File Search (cần vector store):
+### 2.3 Built-in tools: Code Interpreter + File Search
+
+```python
 vs = oai.vector_stores.create(name="store")
 oai.vector_stores.file_batches.upload_and_poll(vector_store_id=vs.id, files=[...])
 tools=[CodeInterpreterTool(), FileSearchTool(vector_store_ids=[vs.id])]
+```
 
-# Tools ngoài:
-MCPTool(server_label="x", server_url=URL, require_approval="always")   # "always" là MẶC ĐỊNH
-#   duyệt: output có item mcp_approval_request → gửi lại mcp_approval_response(approve=True, approval_request_id=...)
+- File Search **cần vector store**.
+
+### 2.4 Tools ngoài
+
+```python
+MCPTool(server_label="x", server_url=URL, require_approval="always")
 OpenApiTool(openapi=OpenApiFunctionDefinition(name=..., spec=spec,
             auth=OpenApiAnonymousAuthDetails()))
 AzureFunctionTool(azure_function=AzureFunctionDefinition(input_binding=..., output_binding=...))
 BingGroundingTool(bing_grounding=BingGroundingSearchToolParameters(
     search_configurations=[BingGroundingSearchConfiguration(project_connection_id=...)]))
-# web_search built-in (KHÔNG cần agent/connection): tools=[{"type":"web_search"}]
+tools=[{"type":"web_search"}]
+```
 
-# Responses: structured output + chạy nền
-oai.responses.create(input="...", text={"format": {"type": "json_schema", ...}})   # Responses: text.format
-oai.responses.create(input="...", background=True, store=True)                   # rồi responses.retrieve(id)
+- MCP: `require_approval="always"` là **MẶC ĐỊNH**.
+- Duyệt MCP: output có item `mcp_approval_request` → gửi lại `mcp_approval_response(approve=True, approval_request_id=...)`.
+- `web_search` built-in: **KHÔNG cần** agent/connection.
 
-# Microsoft Agent Framework (code-first, async):
+### 2.5 Responses: structured output + chạy nền
+
+```python
+oai.responses.create(input="...", text={"format": {"type": "json_schema", ...}})
+oai.responses.create(input="...", background=True, store=True)
+```
+
+- Structured output trên Responses dùng `text.format`.
+- Chạy nền: `background=True, store=True`, rồi lấy kết quả bằng `responses.retrieve(id)`.
+
+### 2.6 Microsoft Agent Framework (code-first, async)
+
+```python
 from agent_framework import Agent, tool
 from agent_framework.foundry import FoundryChatClient
-@tool(approval_mode="always_require")                # human-in-the-loop (tên cũ: @ai_function)
+@tool(approval_mode="always_require")
 def refund(order_id: str) -> str: ...
 agent = Agent(client=FoundryChatClient(project_endpoint=ep, model=MODEL,
               credential=DefaultAzureCredential()), instructions="...", tools=[refund])
-result = await agent.run("...")          # result.text; cần duyệt thì xem result.user_input_requests
-result = await agent.run(q, options={"response_format": MyPydanticModel})   # result.value
+result = await agent.run("...")
+result = await agent.run(q, options={"response_format": MyPydanticModel})
 ```
+
+- `@tool(approval_mode="always_require")`: **human-in-the-loop** (tên cũ: `@ai_function`).
+- `agent.run(...)` → đọc `result.text`; cần duyệt thì xem `result.user_input_requests`.
+- Có `response_format` (Pydantic) → đọc `result.value`.
 
 ## 3. Dễ nhầm với service khác
 
@@ -129,36 +137,22 @@ result = await agent.run(q, options={"response_format": MyPydanticModel})   # re
 | Basic vs Standard setup | Basic: dữ liệu agent nằm trong storage do Microsoft quản lý. Standard: **dữ liệu nằm trong resource của bạn** (Cosmos DB, Storage, AI Search), phục vụ tuân thủ và cô lập theo project. |
 | Agent Framework vs Semantic Kernel/AutoGen | Semantic Kernel + AutoGen đã **hợp nhất** thành Microsoft Agent Framework (`agent-framework-core` + `-foundry`). Đề nhắc SK/AutoGen/`ChatAgent`/`@ai_function` = ngữ cảnh cũ (nay là `Agent` / `@tool`). |
 
-## 4. Đề thi hỏi gì ở chương này
+## 4. Từng chủ đề
 
-| Dòng trong study guide AI-103 | Cần biết gì | Xem mục |
-|---|---|---|
-| *Define agent roles, goals, conversation-tracking approach, and tool schemas* | Instructions, schema của function tool (`strict`), conversation vs `previous_response_id` (chương 04). | 2, 5.2 |
-| *Build agents that integrate retrieval, function-calling, and conversation memory* | File Search / Foundry IQ, function tool, memory. | 5.2 |
-| *Integrate agent tools, including APIs, knowledge stores, search, content understanding, and custom functions* | Chọn đúng tool trong danh mục. | 5.2 |
-| *Choose appropriate memory, tool, and knowledge integration services for agent solutions* | Tool nào cho dữ liệu nào. | 5.2, 7 |
-| *Configure model and agent deployments* | Prompt vs hosted agent, version, endpoint. | 5.1, 5.7 |
-| *Configure security, including managed identity, private networking, keyless credentials, and role policies* | Agent identity, auth của tool, standard + VNet setup. | 5.3, 5.4 |
-| *Configure safety filters, guardrails, risk detection, and content moderation* | Guardrail 4 điểm chặn, XPIA, task adherence. | 5.5 |
-| *Govern agent behavior with oversight modes, constraints, and tool-access controls* | Tool approval, `allowed_tools`, `tool_choice`. | 5.5 |
-| *Build autonomous or semiautonomous workflows with safeguards and approval flow controls* | `require_approval`, `@tool(approval_mode=...)`. | 5.5, 5.8 |
-
-> Đề chủ yếu hỏi tính năng **GA**; preview chỉ ra nếu được dùng phổ biến. Bảng dưới có đánh dấu *(preview)*.
-
-## 5. Từng chủ đề
-
-### 5.1 Loại agent và hosted agent
+### 4.1 Loại agent và hosted agent
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
 | `PromptAgentDefinition` + `agents.create_version` | Prompt agent | Phòng nhân sự cần trợ lý trả lời chính sách, dùng model + File Search, không có dev chuyên trách. | Chỉ có cấu hình, không có code chạy. Tạo được trên portal, SDK, REST hoặc `azd`. Foundry tự scale. Có thêm biến thể **voice** chạy realtime qua Voice Live (phiên tối đa 60 phút). |
+| Cấu hình tối thiểu của agent | `name` + `model` (deployment) + `instructions` | Tạo agent Foundry Agent Service trả lời có grounding từ tài liệu. | **Bắt buộc 3 thứ**: **name**, **model deployment**, **instructions**. **Tools là tuỳ chọn** (chỉ cần khi gọi khả năng bên ngoài). YAML chỉ là một định dạng khai báo, không phải thành phần bắt buộc. |
+| Foundry portal | Tạo agent ít công nhất | Tạo agent gửi email báo cáo chi phí, giải pháp có nhiều loại agent, muốn **ít công quản trị nhất**. | Portal là giao diện **no-code** để tạo, cấu hình, test agent. SDK (kể cả Azure AI Agent Service SDK cũ) và REST API dành cho dev cần kiểm soát bằng code, tốn công hơn. |
 | Hosted agent (container image trên ACR, hoặc .zip mã nguồn) | Hosted agent | Team đã viết agent bằng LangGraph, muốn chạy trên Foundry để có endpoint, identity, trace chung. | Deploy bằng `azd` (`azd ai agent init`, `azd up`) hoặc `create_version`. Build image `linux/amd64`. Role để deploy: **Foundry Project Manager**. Định nghĩa hosted agent **không có tham số `tools`**: tool lấy qua **Toolbox** lúc chạy. |
 | Protocol của hosted agent | Responses / Invocations / Activity / A2A | Agent phải nhận webhook dạng JSON tuỳ ý từ hệ thống khác, đồng thời vẫn trả lời được trong Teams. | **Responses** (mặc định, Foundry giữ lịch sử), **Invocations** (JSON tuỳ ý, webhook), Invocations WebSocket (giọng nói), **Activity** (M365/Teams), **A2A**. Một agent bật được nhiều protocol. |
 | Sandbox theo phiên | Scale của hosted agent | Lượng người dùng tăng gấp đôi vào cuối tháng. | **Không có replica để chỉnh**: mỗi phiên một sandbox riêng (cô lập bằng VM). Chọn kích cỡ từ 0.25 vCPU/0.5 GiB tới 16 vCPU/32 GiB. Phiên rảnh bị dừng sau thời gian chờ (mặc định 15 phút), xoá sau 30 ngày không dùng. Tính tiền theo phiên. |
 | Responses API gọi thẳng | Agent "tạm" trong code | App nhỏ cần gọi model với vài tool, không cần quản lý agent trên Foundry. | Định nghĩa agent nằm trong code app. Không có version, endpoint, identity riêng của agent. |
 | Workflow trên portal | Đã ngừng (01/12/2026) | Trước đây dựng quy trình nhiều agent bằng kéo thả. | Chuyển sang: **Agent Framework workflow** deploy thành hosted agent (khuyên dùng), **Azure Logic Apps** (low-code), hoặc **A2A** cho chuyển việc đơn giản. |
 
-### 5.2 Danh mục tool: dùng tool nào cho việc gì
+### 4.2 Danh mục tool: dùng tool nào cho việc gì
 
 | Source (tool) | Trạng thái | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -185,7 +179,7 @@ result = await agent.run(q, options={"response_format": MyPydanticModel})   # re
 
 **Một tool chạy được hay không còn tuỳ region và model.** Ví dụ File Search không có ở một số region; Computer Use chỉ ở vài region; tool không được model hỗ trợ thì agent sẽ không gọi.
 
-### 5.3 Xác thực tool và agent identity
+### 4.3 Xác thực tool và agent identity
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -195,7 +189,7 @@ result = await agent.run(q, options={"response_format": MyPydanticModel})   # re
 | MCP connection: OAuth identity passthrough | Thay mặt người dùng | Agent tạo issue GitHub **dưới tên của từng người dùng**, không dùng một tài khoản chung. | Lần đầu, response trả item `oauth_consent_request` có `consent_link`; người dùng đồng ý xong thì gọi tiếp bằng `previous_response_id`. Thêm scope `offline_access` để token tự làm mới. Người dùng cần role **Foundry Agent Consumer**. |
 | OpenAPI auth | Anonymous / API key / bearer / **project managed identity** | Gọi API nội bộ đặt sau Entra (vd Storage, Function có Entra auth). | Mọi kiểu đều qua **connection** của project. Managed identity cần khai `audience`. OpenAPI **không** hỗ trợ OAuth passthrough. |
 
-### 5.4 Setup: basic, standard, mạng riêng
+### 4.4 Setup: basic, standard, mạng riêng
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -203,7 +197,7 @@ result = await agent.run(q, options={"response_format": MyPydanticModel})   # re
 | Standard setup (BYO resource) | Dữ liệu trong resource của bạn | Ngân hàng yêu cầu mọi hội thoại và file của agent phải nằm trong subscription của ngân hàng. | **Cosmos DB** giữ hội thoại và định nghĩa agent (tối thiểu 3000 RU/s); **Storage** giữ file; **AI Search** giữ vector store. Managed identity của project cần role data-plane trên cả ba. **Không đổi được** cấu hình này trên project có sẵn: phải tạo project mới. |
 | Network-secured setup (Standard + BYO VNet) | Mạng riêng | Agent chỉ được gọi tài nguyên nội bộ, không đi ra internet công cộng. | Subnet giao cho `Microsoft.App/environments`, tối thiểu **/27** (khuyên /24), **cùng region** với Foundry resource. Tắt public access, dùng private endpoint + private DNS. Với mạng riêng: MCP riêng tư cần Standard + VNet; một số tool (Bing, File Search từ blob, upload file cho Code Interpreter) bị giới hạn. |
 
-### 5.5 Guardrail, tool approval, kiểm soát tool
+### 4.5 Guardrail, tool approval, kiểm soát tool
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -213,7 +207,30 @@ result = await agent.run(q, options={"response_format": MyPydanticModel})   # re
 | Agent Framework `@tool(approval_mode="always_require")` | Human-in-the-loop trong code | Agent code-first cần người duyệt trước khi hoàn tiền. | Kết quả có `user_input_requests`; trả lời bằng approval response trong **cùng session**. |
 | `tool_choice` | Ép / cấm dùng tool | Agent hay trả lời theo trí nhớ thay vì tra tài liệu. | `required` để buộc gọi tool; `none` để cấm. |
 
-### 5.6 Chạy agent qua Responses API
+**Guardrail: 4 điểm can thiệp**
+
+Thứ tự: **User input** → **Tool call** (agent gửi dữ liệu cho tool) → **Tool response** (tool trả kết quả về) → **Output** (câu trả lời cuối).
+
+| Ý | Cần nhớ |
+|---|---|
+| Control theo rủi ro | Mỗi điểm chọn control theo loại rủi ro: Violence, Hate, Sexual, Self-harm, Jailbreak, Indirect attack, Protected material… |
+| Hành động | **Annotate** (chỉ gắn nhãn) hoặc **Annotate and block** (gắn nhãn và chặn). |
+| Tool call / Tool response | Chỉ có ý nghĩa với **agent** (model deployment không gọi tool). |
+| Nội dung xấu lọt ở bước gọi tool | Thêm control đúng loại rủi ro cho **Tool call + Tool response**, gán custom guardrail cho **agent**, không đổi guardrail của model deployment. |
+| Mồi hay gặp | **Protected material** là nội dung có bản quyền, không phải bạo lực. Chọn lại **User input + Output** là trùng chỗ đã chặn. |
+
+**Task-scoped API access + HITL (Human-in-the-loop)**
+
+Ví dụ: agent mua hàng dùng OpenAPI tool. Đơn trên $10,000 phải có quản lý duyệt. Ghi vào hệ thống production phải **least privilege** qua purchasing API.
+
+| Yêu cầu | Chọn | Mồi |
+|---|---|---|
+| Việc rủi ro cao (đơn > $10,000) cần người duyệt | **Human-in-the-loop execution**: agent dừng, chờ người duyệt rồi mới chạy. | **Autonomous** (chỉ hợp việc rủi ro thấp) · **Suggestion-only** (chỉ gợi ý, không tạo đơn, phá quy trình) · **Block** (chặn luôn cả đơn hợp lệ). |
+| Truy cập hệ thống production | **Task-scoped API access**: agent chỉ gọi được **đúng các thao tác cần** (tra vendor, tạo đơn) qua API đã duyệt. | **Direct database access** · **Contributor** trên resource group · **Shared account key**: quyền quá rộng. |
+
+**Task-scoped** = quyền "theo việc": chỉ mở đúng thao tác của nhiệm vụ, không mở cả database.
+
+### 4.6 Chạy agent qua Responses API
 
 - **Không còn `requires_action`** như Assistants/agent cũ. Vòng lặp tool hiện ra thành **item trong output**: `function_call`, `mcp_approval_request`, `oauth_consent_request`. App đọc item, xử lý, rồi gửi tiếp.
 - **Background mode:** `background=True` (cần `store=True`) cho tác vụ chạy lâu; hỏi lại bằng `responses.retrieve`, huỷ bằng `responses.cancel`.
@@ -221,7 +238,7 @@ result = await agent.run(q, options={"response_format": MyPydanticModel})   # re
 - **Structured output:** ở Responses API đặt schema trong **`text.format`** (Chat Completions mới dùng `response_format`).
 - Response lưu mặc định **30 ngày**.
 
-### 5.7 Version, endpoint, publish, giới hạn
+### 4.7 Version, endpoint, publish, giới hạn
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -230,7 +247,7 @@ result = await agent.run(q, options={"response_format": MyPydanticModel})   # re
 | Publish lên Teams / M365 | Shared / Tenant | Đưa agent cho cả công ty dùng trong Teams. | Chỉ làm trên **portal**. Tenant scope cần admin M365 duyệt. Agent Application là cách publish **cũ**. |
 | Giới hạn cố định | Quota | Thiết kế agent có rất nhiều tool và file. | **128 tool**/agent; file 512 MB; vector store 2 triệu token/file; 120 connection/project. Đây là giới hạn cố định, không xin tăng được. |
 
-### 5.8 Microsoft Agent Framework
+### 4.8 Microsoft Agent Framework
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
@@ -241,9 +258,9 @@ result = await agent.run(q, options={"response_format": MyPydanticModel})   # re
 | Middleware (`agent_middleware`, `function_middleware`…) | Chen logic | Ghi log mọi tool call, chặn tham số nguy hiểm. | Chạy trước/sau mỗi lần gọi agent hoặc tool. |
 | DevUI, `ResponsesHostServer` | Chạy thử & host | Thử agent trên giao diện local; đóng gói thành hosted agent. | Agent Framework **không tự đọc `.env`**: nhớ `load_dotenv()`. Trace bằng OpenTelemetry (chương 09). |
 
-## 6. ⚠️ Bẫy đề thi
+## 5. ⚠️ Bẫy đề thi
 
-### 6.1 Chọn dịch vụ / cách làm
+### 5.1 Chọn dịch vụ / cách làm
 
 - Đề nói **"tính toán/chạy code, vẽ biểu đồ"** → **Code Interpreter** (built-in), không phải custom function.
 - Đề nói **"tra cứu trong tài liệu của tôi"** → **File Search** + **vector store** (cho vài file); nhiều/phức tạp → RAG AI Search (chương 06). So sánh 4 lựa chọn: [mục 1c chương 06](../06_rag_and_foundry_iq_grounding/_REVIEW.md#chon-retrieval).
@@ -261,7 +278,7 @@ result = await agent.run(q, options={"response_format": MyPydanticModel})   # re
 - `AIProjectClient` KHÔNG nhận API key — chỉ `DefaultAzureCredential`; thiếu role data-plane → 401/403.
 - Luôn **delete_version** agent test để dọn tài nguyên; với File Search nhớ xoá luôn **vector store** (`oai.vector_stores.delete(vs.id)`) kẻo tích tụ.
 
-### 6.2 Chọn option
+### 5.2 Chọn option
 
 - **`require_approval` mặc định là `always`.** Đề hỏi vì sao agent dừng lại không gọi MCP tool: chưa xử lý `mcp_approval_request`. Muốn tự chạy thì đặt `never` (hoặc `{"never": [...]}` cho tool an toàn).
 - **`allowed_tools=[]` cho phép tất cả tool**, không phải chặn tất cả.
@@ -273,18 +290,22 @@ result = await agent.run(q, options={"response_format": MyPydanticModel})   # re
 - **Một endpoint, một version, 100% traffic.** Muốn canary theo % thì phải đặt APIM phía trước (chương 01), không có traffic split trên agent endpoint.
 - **`tool_choice="required"`** khi đề muốn agent **luôn** gọi tool trước khi trả lời.
 
-### Bẫy từ đề practice (xem `review_questions/REVIEW_QUESTIONS.md`)
+### 5.3 Bẫy từ đề practice
 
-**Đợt 02:**
-
+- **P6-08 — Cấu hình tối thiểu khi tạo agent (chọn 3).** Đúng là **name + model deployment + instructions**. Mồi: **tools** (tuỳ chọn, chỉ cần khi gọi khả năng ngoài) · YAML file (chỉ là định dạng).
+- **P6-28 — Tạo agent ít công quản trị nhất, giải pháp có nhiều loại agent.** Đúng là **Microsoft Foundry portal** (no-code). Mồi: Azure AI Agent Service SDK · Foundry SDK · Foundry REST API (đều cần viết code hoặc script).
 - **P3-36 — Bảo đảm agent luôn có mã khách hàng và trả đúng JSON.** Đúng là **structured input bắt buộc gắn vào tham số OpenAPI tool** + **structured output** theo schema. Đáp án mồi là "dặn trong instructions": chỉ là lời nhờ, không bảo đảm. Tool choice ép gọi tool nhưng không ép có tham số.
 - **P3-19 — Memory + knowledge + action.** Nhớ sở thích theo user qua nhiều phiên → **memory của Agent Service**; tài liệu có quản trị → **Foundry IQ knowledge base**; gọi API ITSM → **tool** của Agent Service.
+- **P6-27 — Bạo lực bị chặn ở user input và output, nhưng lọt khi agent gửi dữ liệu cho tool và nhận kết quả từ tool.** Đúng là custom guardrail gán cho **agent**: **Violence controls cho Tool call + Tool response, Annotate and block**. Mồi: Protected material controls (là nội dung có bản quyền, không phải bạo lực) · Violence cho User input + Output (trùng chỗ đã chặn).
+- **P5-49 — Agent mua hàng: đơn > $10,000 cần quản lý duyệt, ghi production phải least privilege.** Đúng là **Human-in-the-loop execution** cho đơn lớn + **Task-scoped API access** cho hệ thống production. Mồi: autonomous / suggestion-only / chặn tạo đơn · direct database access / Contributor / shared account key (quyền quá rộng).
 
-## 7. Tình huống → chọn gì
+## 6. Tình huống → chọn gì
 
 | Chủ đề | Tình huống | Chọn gì | Vì sao |
 |---|---|---|---|
 | Loại agent | Phòng ban không có dev, cần trợ lý trả lời chính sách từ vài file PDF. | **Prompt agent** + File Search. | Chỉ cần cấu hình, Foundry tự chạy và scale, không có code để bảo trì. |
+| Loại agent | Cần tạo nhanh nhiều loại agent, ít công quản trị nhất, không yêu cầu viết code. | **Microsoft Foundry portal**. | No-code; SDK/REST tốn công viết và bảo trì code. |
+| Loại agent | Hỏi cấu hình bắt buộc khi tạo agent. | **Name + model deployment + instructions**. | Tools là tuỳ chọn; YAML chỉ là định dạng. |
 | Loại agent | Team đã có agent viết bằng LangGraph, cần endpoint, identity và trace của Foundry. | **Hosted agent** (đóng container, deploy bằng `azd`). | Hosted agent chạy được code và framework bất kỳ; không phải viết lại. |
 | Loại agent | Agent phải nhận webhook JSON tuỳ ý từ hệ thống ERP. | Hosted agent bật protocol **Invocations**. | Responses chỉ nhận định dạng của Responses API; Invocations nhận JSON bất kỳ. |
 | Tool | Agent phải tính toán trên file Excel người dùng tải lên và vẽ biểu đồ. | **Code Interpreter**. | Chạy Python trong sandbox có sẵn, không cần viết tool. |
@@ -296,11 +317,13 @@ result = await agent.run(q, options={"response_format": MyPydanticModel})   # re
 | Bảo mật | Agent tạo issue GitHub phải mang tên của người dùng đang chat. | MCP với **OAuth identity passthrough**. | Mỗi người đồng ý một lần, agent dùng token của chính họ. |
 | Tuân thủ | Ngân hàng yêu cầu hội thoại, file và vector store của agent nằm trong subscription ngân hàng, đi qua mạng riêng. | **Standard setup + BYO VNet**, tạo project mới. | Standard đưa dữ liệu vào Cosmos DB/Storage/AI Search của bạn; VNet chặn đường public. |
 | An toàn | Agent đọc email khách hàng để tóm tắt và có quyền gửi email. | Guardrail chặn **indirect attack** ở điểm **tool response** + `require_approval` cho tool gửi email. | Lệnh độc có thể nằm trong email; chặn khi đọc vào và bắt người duyệt trước khi hành động. |
+| An toàn | Bạo lực đã bị chặn ở user input và output, nhưng vẫn lọt khi agent gửi dữ liệu cho tool hoặc nhận kết quả từ tool. | Custom guardrail cho **agent**: **Violence** ở **Tool call + Tool response**, **Annotate and block**. | Chỉ thiếu 2 điểm của tool; không đổi guardrail của model deployment. |
+| An toàn | Agent mua hàng: đơn trên $10,000 cần quản lý duyệt; ghi vào production phải least privilege. | **Human-in-the-loop execution** + **task-scoped API access**. | Người duyệt đúng việc rủi ro cao; agent chỉ gọi đúng thao tác cần qua API, không có quyền database rộng. |
 | An toàn | MCP server có 40 tool, agent chỉ được dùng 3 tool đọc. | `allowed_tools` liệt kê đúng 3 tool. | Giới hạn bề mặt tấn công; nhớ `[]` nghĩa là cho phép tất cả. |
 | Vận hành | Version mới của agent trả lời tệ, Teams đang trỏ vào agent. | Trỏ endpoint về version cũ (`update_details` / version selector). | Endpoint không đổi nên Teams không phải cấu hình lại (lab 03/17). |
 | Vận hành | Tác vụ nghiên cứu của agent chạy vài phút, kết nối HTTP hay bị ngắt. | `background=True` + `store=True`, rồi `responses.retrieve`. | Background mode cho tác vụ dài không phụ thuộc kết nối đang mở. |
 
-## 8. Case study: ghép mọi thứ lại
+## 7. Case study: ghép mọi thứ lại
 
 **Case 1 — Trợ lý hoàn tiền cho thương mại điện tử**
 
@@ -324,7 +347,7 @@ result = await agent.run(q, options={"response_format": MyPydanticModel})   # re
 - Tool lấy qua **Toolbox MCP endpoint** (hosted agent không khai `tools`).
 - Tải tăng → chọn sandbox lớn hơn (CPU/RAM), không chỉnh replica.
 
-## 9. Lab nào học gì
+## 8. Lab nào học gì
 
 | Lab | Học gì |
 |---|---|
