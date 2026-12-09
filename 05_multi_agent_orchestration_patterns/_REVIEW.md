@@ -1,6 +1,6 @@
-# Review 05 · Multi-Agent Orchestration Patterns
+# 05 · Multi-Agent Orchestration Patterns — Ôn tập
 
-> Microsoft Agent Framework: sequential, concurrent (fan-out/fan-in), handoff, group chat / reflection, magentic, supervisor agent-as-tool, WorkflowBuilder (graph); human-in-the-loop, checkpoint, declarative YAML, hosting trên Foundry, A2A; khi nào KHÔNG nên dùng nhiều agent. Ôn nhanh + bẫy thi + case study.
+> Microsoft Agent Framework: sequential, concurrent (fan-out/fan-in), handoff, group chat / reflection, magentic, supervisor agent-as-tool, WorkflowBuilder (graph); human-in-the-loop (HITL), checkpoint, declarative YAML, hosting trên Foundry, A2A (Agent-to-Agent); khi nào KHÔNG nên dùng nhiều agent. Ôn nhanh + bẫy thi + case study.
 
 `Agent Framework` `Sequential` `Concurrent` `Handoff` `Group chat` `Magentic` `HITL` `Checkpoint` `A2A`
 
@@ -68,6 +68,7 @@ workflow = ConcurrentBuilder(participants=[marketing, technical, risk]).with_agg
 
 - `responses` là `list[AgentExecutorResponse]`.
 - Fan-in nên **GẮN NHÃN** nguồn (`executor_id`) cho từng kết quả.
+
 ### 2.4 Handoff
 
 ```python
@@ -164,8 +165,8 @@ SequentialBuilder(...).with_request_info(agents=["editor"])
 | Orchestration dựng sẵn vs WorkflowBuilder | Dựng sẵn: 5 mẫu phổ biến, ít code. WorkflowBuilder: graph tự vẽ với điều kiện, switch-case, vòng lặp, kiểu dữ liệu rõ ràng. Không vừa mẫu nào → WorkflowBuilder. |
 | Checkpoint vs session/history (chương 04) | **Session/history**: nhớ **hội thoại** của 1 agent. **Checkpoint**: lưu **trạng thái cả workflow** (đang ở bước nào, request nào đang chờ) sau mỗi superstep để chạy tiếp khi lỗi hoặc khi chờ người duyệt. |
 | Human-in-the-loop vs tool approval | **Tool approval** (`approval_mode="always_require"`): duyệt **trước khi gọi một tool**. **Request info**: workflow **dừng giữa chừng** hỏi người (duyệt bản nháp, chọn phương án), rồi chạy tiếp. |
-| Agent Framework (code) vs Foundry Agent Service (dịch vụ) | Agent Framework: điều phối **trong code** của bạn, chạy ở đâu cũng được. Foundry: chạy agent phía dịch vụ; gọi agent khác qua **A2A tool** (Connected Agents không còn ở Foundry mới). Workflow trên **portal Foundry đã retire 2026-12-01**. |
-| A2A vs MCP | **A2A**: agent gọi **agent khác** (giao việc). **MCP**: agent gọi **tool/dữ liệu** (lấy thông tin, thực hiện hành động). |
+| Agent Framework (code) vs Foundry Agent Service (dịch vụ) | Agent Framework: điều phối **trong code** của bạn, chạy ở đâu cũng được. Foundry: chạy agent phía dịch vụ; gọi agent khác qua **A2A tool** (Connected Agents không còn ở Foundry mới). Workflow trên **portal Foundry đã retire** (xem §4.5). |
+| A2A vs MCP (Model Context Protocol) | **A2A**: agent gọi **agent khác** (giao việc). **MCP**: agent gọi **tool/dữ liệu** (lấy thông tin, thực hiện hành động). |
 | Reflection (generator ↔ critic) vs 1 lần gọi | Reflection tốn token hơn nhưng chất lượng cao hơn; **bắt buộc** có điều kiện dừng (marker chặt + max vòng). |
 
 ## 4. Từng chủ đề
@@ -179,7 +180,6 @@ SequentialBuilder(...).with_request_info(agents=["editor"])
 | `HandoffBuilder` | Chuyển quyền | Tổng đài: triage chuyển sang kỹ thuật hoặc thanh toán. | Không có trung tâm. Agent không chuyển tiếp → workflow **hỏi người dùng** (`HandoffAgentUserRequest`). `with_autonomous_mode` *(experimental)* để agent tự chạy tiếp không hỏi. Agent phải chạy tool cục bộ được. |
 | `GroupChatBuilder` | Trung tâm chọn lượt | Người viết ↔ người chấm; thảo luận nhiều vai. | Chọn lượt bằng `selection_func` (hàm) hoặc `orchestrator_agent` (agent). Luôn đặt `max_rounds` + `termination_condition`. |
 | `MagenticBuilder` | Manager lập kế hoạch | Nghiên cứu mở: "tìm, so sánh và viết báo cáo về 5 đối thủ". | `max_round_count`, `max_stall_count` (bế tắc bao nhiêu lần thì lập lại kế hoạch), `max_reset_count`. `enable_plan_review=True` cho người duyệt kế hoạch. Tốn token nhất; Microsoft ghi hiệu năng ngoài thiết kế gốc là "chưa kiểm chứng". |
-| Báo cáo gộp từ nhiều agent | Aggregator minh bạch | Agent security và agent code quality cùng review code, mỗi agent trả vị trí code, độ tin cậy, bằng chứng, khuyến nghị. | Để người duyệt kiểm tra được: **nhóm theo vị trí code**, **giữ attribution** (agent nào kết luận gì), **chỉ ra chỗ đồng ý / mâu thuẫn**. Không gộp thành 1 bản tóm tắt (mất nguồn gốc). |
 | `agent.as_tool()` | Supervisor | Trợ lý chính gọi agent dịch và agent tóm tắt như công cụ. | Agent chính giữ quyền; có thể đặt `approval_mode` cho từng agent-tool. |
 
 ### 4.2 WorkflowBuilder (graph)
@@ -271,7 +271,7 @@ Kết hợp hay gặp: bên trong đội dùng workflow hoặc agent-as-tool; **
 - Đề nói **"các agent cùng một app, cùng team"** mà đáp án có A2A → thường là **bẫy**; chọn agent-as-tool hoặc workflow (A2A tốn thêm mạng, auth, độ trễ).
 - Đề nói **"remote agent trả về cần thêm thông tin"** → task ở trạng thái **`input-required`**; bên gọi phải hỏi lại rồi gửi tiếp.
 
-### 5.2 Chọn option
+### 5.2 Cấu hình / con số
 
 - Cách bật checkpoint **chung cho mọi builder** là truyền **`checkpoint_storage=`**. `with_checkpointing(...)` chỉ có ở Handoff / Group chat / Magentic; Sequential, Concurrent, WorkflowBuilder không có.
 - Không có `run_stream`: dùng `workflow.run(..., stream=True)`.
@@ -281,10 +281,10 @@ Kết hợp hay gặp: bên trong đội dùng workflow hoặc agent-as-tool; **
 - Agent Framework là **async**: nhớ `await` / `asyncio.run`; dùng chung 1 credential + 1 chat client cho mọi agent.
 - Đề nhắc Semantic Kernel / AutoGen riêng lẻ là ngữ cảnh cũ → Agent Framework.
 
-### 5.3 Bẫy từ đề practice
+### 5.3 Khác
 
-- **Q36 — Điểm tin cậy cho mọi câu trả lời** (chi tiết ở chương 02). Cùng ý với mẫu generator ↔ critic: dùng **một model/agent riêng chấm** sau khi sinh, không để model tự đánh giá bằng lời.
-- **P6-31 — Gộp findings của nhiều agent (security + code quality) thành báo cáo minh bạch cho Responsible AI review.** Đúng là **nhóm theo vị trí code + giữ attribution (agent nào nói gì) + chỉ ra chỗ đồng ý / mâu thuẫn**. Mồi: xếp theo timestamp (không thấy đồng ý hay mâu thuẫn) · nhóm theo severity (không gom finding cùng đoạn code) · thay bằng 1 bản tóm tắt confidence cao nhất (mất nguồn gốc).
+- **Gộp findings của nhiều agent (security + code quality) thành báo cáo minh bạch cho người duyệt Responsible AI.** Đúng là **nhóm theo vị trí code + giữ attribution (agent nào nói gì) + chỉ ra chỗ đồng ý / mâu thuẫn**. Mồi: xếp theo timestamp (không thấy đồng ý hay mâu thuẫn) · nhóm theo severity (không gom finding cùng đoạn code) · thay bằng 1 bản tóm tắt confidence cao nhất (mất nguồn gốc).
+- **Điểm tin cậy cho mọi câu trả lời** → một model/agent **riêng chấm sau khi sinh** (cùng ý generator ↔ critic). Chi tiết ở [chương 02](../02_genai_chat_alternatives/_REVIEW.md).
 
 ## 6. Tình huống → chọn gì
 
@@ -293,7 +293,7 @@ Kết hợp hay gặp: bên trong đội dùng workflow hoặc agent-as-tool; **
 | Thiết kế | Bot trả lời FAQ nội bộ, có 3 tool tra cứu. | **1 agent + 3 tool**. | Một lĩnh vực; chia nhiều agent chỉ thêm chậm và đắt. |
 | Pipeline | Tạo bài blog: nghiên cứu → viết → biên tập, biên tập viên người thật duyệt cuối. | **Sequential** + `with_request_info(agents=["editor"])`. | Bước sau cần kết quả bước trước; dừng cho người duyệt. |
 | Song song | Đánh giá 1 hợp đồng dưới góc pháp lý, tài chính, kỹ thuật trong thời gian ngắn. | **Concurrent** + aggregator gắn nhãn. | 3 góc nhìn độc lập, chạy cùng lúc. |
-| Song song | Gộp findings của agent security và agent code quality thành báo cáo để người duyệt Responsible AI kiểm tra. | Nhóm theo **vị trí code** + giữ **attribution** + chỉ ra **đồng ý / mâu thuẫn**. | Người duyệt biết ai nói gì và so sánh được; gộp thành 1 bản tóm tắt thì mất nguồn gốc. |
+| Song song | Gộp findings của agent security và agent code quality thành báo cáo để người duyệt Responsible AI kiểm tra. | Nhóm theo **vị trí code** + giữ **attribution** + chỉ ra **đồng ý / mâu thuẫn**. | Người duyệt biết ai nói gì (xem §5.3). |
 | Định tuyến | Tổng đài: kỹ thuật, thanh toán, đổi trả; khách nói chuyện thẳng với chuyên gia. | **Handoff** từ triage. | Chuyển hẳn quyền; mặc định hỏi lại khách khi cần. |
 | Định tuyến | Trợ lý chính cần dịch rồi tóm tắt, rồi tự trả lời khách. | **Supervisor `.as_tool()`**. | Agent chính giữ quyền và tổng hợp. |
 | Chất lượng | Viết slogan tới khi người chấm cho `PASS`, tối đa 6 vòng. | **Group chat** generator ↔ critic, termination bằng marker `PASS`, `max_rounds=6`. | Có vòng cải thiện và điểm dừng rõ. |
@@ -305,7 +305,7 @@ Kết hợp hay gặp: bên trong đội dùng workflow hoặc agent-as-tool; **
 | Migrate | Công ty có workflow làm trên portal Foundry. | Viết lại bằng **Agent Framework** (deploy thành hosted agent), hoặc Logic Apps nếu cần kéo-thả. | Workflow portal đã retire 2026-12-01. |
 | Debug | Workflow 5 agent chậm, không biết agent nào. | Bật OpenTelemetry (`enable_instrumentation`) → xem span `executor.process` trong App Insights. | Mỗi executor/agent có span riêng. |
 
-## 7. Case study: ghép mọi thứ lại
+## 7. Case study
 
 **Case 1 — Ngân hàng xử lý hồ sơ vay**
 
@@ -322,18 +322,6 @@ Kết hợp hay gặp: bên trong đội dùng workflow hoặc agent-as-tool; **
 - **Sequential** viết → biên tập; **Group chat** viết ↔ chấm cho slogan, tối đa 6 vòng.
 - Gọi agent pháp chế của đội khác qua **A2A** để kiểm tra nội dung.
 
-## 8. Lab nào học gì
-
-| Lab | Học gì |
-|---|---|
-| `05/01` | `SequentialBuilder`: pipeline researcher → writer → reviewer. |
-| `05/02` | `ConcurrentBuilder` + aggregator gắn nhãn nguồn. |
-| `05/03` | `HandoffBuilder`: triage chuyển cho chuyên gia. |
-| `05/04` | Supervisor `agent.as_tool()`. |
-| `05/04b` | `MagenticBuilder`: manager lập kế hoạch nhiều vòng. |
-| `05/05` | `GroupChatBuilder`: generator ↔ critic, dừng bằng marker chặt. |
-| `05/06` | `WorkflowBuilder`: Executor + edge, vòng lặp có giới hạn. |
-
 Chương: [◀ 04](../04_agent_conversation_management/_REVIEW.md) [06 ▶](../06_rag_and_foundry_iq_grounding/_REVIEW.md)
 
-> Tài liệu ôn tập — không phải nguồn chính thức; luôn đối chiếu Microsoft Learn 2026 (API orchestration đổi thường xuyên). Nguồn chính: learn.microsoft.com/agent-framework (workflows/orchestrations, human-in-the-loop, checkpoints, edges, declarative, observability, hosting/foundry-hosted-agent, a2a, migration-guide/from-autogen), azure/foundry/agents (concepts/workflow, tools/agent-to-agent), azure/architecture ai-agent-design-patterns. Tên API đã đối chiếu với gói `agent-framework-core` 1.26 / `agent-framework-orchestrations` đang cài.
+Nguồn: [Agent Framework – Workflows](https://learn.microsoft.com/agent-framework/workflows/) · [Foundry – A2A tool](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/agent-to-agent) · [AI agent design patterns](https://learn.microsoft.com/azure/architecture/ai-ml/guide/ai-agent-design-patterns)

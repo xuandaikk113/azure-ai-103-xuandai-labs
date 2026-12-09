@@ -36,7 +36,7 @@ from agent_framework import (
 from agent_framework.openai import OpenAIChatClient   # client Agent Framework trỏ Azure OpenAI /v1
 
 MEMORY_DIR = os.path.join("assets", "output", "agent_memory")   # nơi lưu memory
-USER_ID = "user-dai"                                            # scope của memory: theo người dùng
+USER_ID = "user-demo"                                            # scope của memory: theo người dùng
 
 
 def require_env(*names: str) -> dict:

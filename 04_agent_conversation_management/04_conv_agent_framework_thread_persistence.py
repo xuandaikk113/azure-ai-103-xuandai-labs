@@ -8,7 +8,7 @@ SDK tiền nhiệm: ChatHistory của Semantic Kernel -> Agent Framework.
 Chạy         : uv run 04_agent_conversation_management/04_conv_agent_framework_thread_persistence.py
 Trọng tâm    : DÙNG ĐÚNG cơ chế framework — AgentSession (định danh phiên) + FileHistoryProvider
                (tự lưu/nạp message ra file theo session_id). KHÔNG tự ghép JSON rồi NHỒI lịch sử
-               vào prompt như bản cũ. Credential tạo 1 lần, dọn qua 'with'.
+               vào prompt. Credential tạo 1 lần, dọn qua 'with'.
 ====================================================================
 """
 
@@ -34,7 +34,7 @@ from agent_framework import Agent, AgentSession, FileHistoryProvider
 from agent_framework.foundry import FoundryChatClient
 
 HISTORY_DIR = os.path.join("assets", "output", "agent_history")   # nơi lưu lịch sử hội thoại
-SESSION_ID = "user-dai"                                            # 1 phiên = 1 người dùng / 1 cuộc
+SESSION_ID = "user-demo"                                            # 1 phiên = 1 người dùng / 1 cuộc
 
 
 def require_env(*names: str) -> dict:

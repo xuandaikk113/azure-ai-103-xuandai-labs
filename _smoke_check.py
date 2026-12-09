@@ -1,6 +1,6 @@
 """
 Smoke-check: nghiệm thu nhanh bộ lab mà KHÔNG gọi Azure (không tốn tiền, không cần mạng).
-- Biên dịch (py_compile) mọi file NN_*.py trong các thư mục lab -> bắt lỗi cú pháp.
+- Biên dịch (py_compile) mọi file lab (NN_*.py, NNb_*.py, cả advanced_labs/) -> bắt lỗi cú pháp.
 - Đối chiếu key trong .env.example với .env -> liệt kê biến còn thiếu.
 
 Chạy       : uv run _smoke_check.py
@@ -20,12 +20,12 @@ ROOT = Path(__file__).parent
 
 
 def find_lab_files() -> list:
-    """Các thư mục lab bắt đầu bằng 2 chữ số; trong đó lấy file NN_*.py."""
+    """Các thư mục lab bắt đầu bằng 2 chữ số; lấy đệ quy file NN_*.py / NNb_*.py (gồm advanced_labs/)."""
     return sorted(
         p
         for d in ROOT.glob("[0-9][0-9]_*")
         if d.is_dir()
-        for p in d.glob("[0-9][0-9]_*.py")
+        for p in d.rglob("[0-9][0-9]*_*.py")
     )
 
 

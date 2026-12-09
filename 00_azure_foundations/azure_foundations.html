@@ -97,7 +97,7 @@ flowchart TD
           <td>Tạo ở đây → chỉ project đó thấy.</td></tr>
       <tr><td><strong>RBAC hay gán</strong></td>
           <td>Quản trị resource, deploy model (vd <em>Foundry Account Owner</em>).</td>
-          <td>Dev build agent / gọi model (vd <em>Foundry User</em>) — gán ở scope project là đủ, ít quyền nhất.</td></tr>
+          <td>Dev build agent / gọi model (vd <em>Foundry User</em>) — least privilege: Foundry User ở scope project + Reader ở resource. Thiết lập tối thiểu theo Learn: gán Foundry User ở scope <strong>resource</strong> cho user và cho managed identity của project.</td></tr>
     </table>
     <p class="warn">Bẫy thi: “deploy model ở đâu?” → <strong>resource</strong>. “Tạo agent ở đâu / endpoint của <code>AIProjectClient</code>?” → <strong>project</strong>.
     Hub + project kiểu cũ (Azure ML workspace) là mô hình <em>classic</em>; mô hình mới không cần hub.</p>
@@ -183,7 +183,7 @@ flowchart TD
       <tr><td>Key Vault Secrets User</td><td>app <strong>đọc</strong> secret</td></tr>
       <tr><td>Key Vault Secrets Officer</td><td>quản lý secret (tạo/sửa/xoá). MI của Foundry cần role này khi dùng Key Vault của bạn cho connection</td></tr>
       <tr><td>Log Analytics Reader</td><td>đọc log/trace. Xem trace agent = gán role này trên Application Insights gắn với project</td></tr>
-      <tr><td>Cost Management Reader</td><td>xem chi phí (gán ở subscription)</td></tr>
+      <tr><td>Cost Management Reader</td><td>xem chi phí (gán ở management group / subscription / resource group)</td></tr>
     </table>
     <p class="warn"><strong>Bẫy thi — quản lý resource vs đọc dữ liệu:</strong> <em>Storage Account Contributor</em>, <em>Key Vault Contributor</em>,
     <em>Search Service Contributor</em>, và <em>Contributor</em> / <em>Owner</em> <strong>chung của Azure</strong> (không có chữ Foundry) chỉ <strong>quản lý resource</strong> (control plane),

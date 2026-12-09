@@ -1,6 +1,6 @@
-# Review 04 · Agent Conversation Management
+# 04 · Agent Conversation Management — Ôn tập
 
-> Quản lý trạng thái hội thoại: stateless thủ công vs Conversations API vs previous_response_id vs Agent Framework session; `store`, retention, compaction, prompt caching; bộ nhớ dài hạn (Foundry Memory, memory provider); thiết kế nhiều người dùng. Ôn nhanh + bẫy thi + case study.
+> Quản lý trạng thái hội thoại: stateless thủ công vs Conversations API vs previous_response_id vs Agent Framework session; `store`, retention, compaction; bộ nhớ dài hạn (Foundry Memory, memory provider); thiết kế nhiều người dùng. Ôn nhanh + bẫy thi + case study.
 
 `Conversation state` `Conversations API` `previous_response_id` `Memory` `Compaction`
 
@@ -13,11 +13,11 @@
 - **Conversations API (04/02):** tạo `conversations.create()`, add message, rồi `responses.create(conversation=conv.id)` — server **tự nhớ**, khỏi gửi lại lịch sử. Conversation là object **bền**, có id, dùng lại được qua nhiều phiên. (Thay cho Threads/Runs của Assistants cũ.)
 - **previous_response_id (04/03):** nối lượt chỉ bằng id của response trước — **state nhẹ server-side**, không cần tạo conversation object. Bỏ tham số này → model không nhớ. Cần `store=True` (mặc định).
 - **`store`:** mặc định **True** (server lưu response). `store=False` = không lưu gì ở server (hợp với zero data retention), nhưng khi đó **không dùng được `previous_response_id`**: phải tự gửi lại các output item.
-- **Lưu bao lâu:** response của Responses API giữ **30 ngày**; conversation của Agent Service (basic setup) giữ **60 ngày** rồi tự xoá (standard setup: trong Cosmos DB của bạn, chỉnh được TTL).
+- **Lưu bao lâu:** response 30 ngày, conversation (basic setup) 60 ngày (xem §5.2).
 - **Agent Framework session (04/04):** `AgentSession` (định danh phiên) + `FileHistoryProvider` (context provider TỰ lưu/nạp lịch sử ra file theo session_id) — không serialize/nhồi prompt tay. (Thay `ChatHistory` của Semantic Kernel.)
-- **Memory (04/05):** `FileMemoryProvider` tự trích/recall fact theo `scope` (vd theo user); bản do Foundry quản lý: **Foundry Memory** *(preview)* / `FoundryMemoryProvider`. **Context compaction** (`ContextWindowCompactionStrategy`…) tự nén khi dài — **chỉ có tác dụng khi lịch sử do client giữ** (`store=False`).
+- **Memory (04/05):** `FileMemoryProvider` tự trích/recall fact theo `scope` (vd theo user); bản do Foundry quản lý: **Foundry Memory** *(preview)* / `FoundryMemoryProvider`. **Context compaction** (`ContextWindowCompactionStrategy`…) tự nén khi dài (điều kiện chạy: xem §5.2).
 
-### Ngắn hạn vs dài hạn
+### 1.1 Ngắn hạn vs dài hạn
 
 ```
 NGẮN HẠN (trong 1 cuộc trò chuyện)          DÀI HẠN (qua nhiều cuộc trò chuyện)
@@ -107,7 +107,6 @@ agent = Agent(client=cc, context_providers=[memory],
 
 - `scope="user-1"`: memory chia theo **USER**.
 - `ContextWindowCompactionStrategy`: tự nén khi hội thoại dài.
-- Compaction **chỉ chạy khi client giữ lịch sử** (`store: False`).
 
 ### 2.8 Foundry Memory (preview) gắn vào prompt agent
 
@@ -115,7 +114,7 @@ agent = Agent(client=cc, context_providers=[memory],
 MemorySearchPreviewTool(memory_store_name="store", scope="{{$userId}}", update_delay=1)
 ```
 
-## 3. Dễ nhầm với service khác
+## 3. Dễ nhầm
 
 | Cặp dễ nhầm | Phân biệt |
 |---|---|
@@ -124,16 +123,15 @@ MemorySearchPreviewTool(memory_store_name="store", scope="{{$userId}}", update_d
 | `store=True` vs `store=False` | True (mặc định): server lưu response, dùng được `previous_response_id`, background mode. False: server **không** lưu (hợp zero data retention), app phải tự gửi lại output item; nên kèm `include=["reasoning.encrypted_content"]` để giữ phần suy luận của model reasoning. |
 | Conversations (Responses) vs Threads/Runs (Assistants cũ) | Assistants API dùng Threads + Runs (queued→in_progress→completed). Chuẩn mới hợp nhất về **Conversations + Responses**. Đề nhắc `runs.create`/poll run = ngữ cảnh API cũ. |
 | Memory vs context compaction | Memory = **kiến thức bền** theo user, chọn lọc, dùng lại nhiều phiên (fact/preference). Compaction = **nén lịch sử hội thoại hiện tại** thành tóm tắt để vừa context window. Khác mục đích: nhớ lâu vs gói gọn. |
-| Compaction của Agent Framework vs compaction của Responses API | Agent Framework compaction chạy **ở phía client**, chỉ khi app giữ lịch sử (`store=False`); với Foundry agent hay Responses có `store=True` thì **không có tác dụng**. Responses API có compaction **phía server** (`context_management` / `responses.compact`), tạo một item nén đã mã hoá. |
+| Compaction của Agent Framework vs compaction của Responses API | Agent Framework compaction chạy **ở phía client** (điều kiện: §5.2). Responses API có compaction **phía server** (`context_management` / `responses.compact`), tạo một item nén đã mã hoá. |
 | Memory vs Foundry IQ vs File Search | Memory = điều **riêng của từng người dùng** học được qua hội thoại. Foundry IQ = **kiến thức chung của tổ chức** đã được tuyển chọn. File Search = **tài liệu người dùng đưa vào**. |
 | Agent Framework session vs Foundry Conversations | Session Agent Framework = state **code-first**, provider lưu local (`FileHistoryProvider`) tự quản phía bạn. Conversations = state do **Foundry server** giữ. Đề "portable, lưu file, resume offline" → Agent Framework session. Không trộn hai kiểu trong cùng một agent. |
-| Prompt caching vs memory | Prompt caching = **giảm giá và giảm độ trễ** khi phần đầu prompt giống hệt lần trước (≥1.024 token). Không làm model "nhớ" thêm gì. |
 
 ## 4. Từng chủ đề
 
 ### 4.1 Responses API: `store`, response id, retention
 
-| Source (param) | Variant | Use case thực tế | Cần nhớ |
+| Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
 | `previous_response_id` | Nối lượt bằng id | Chatbot đơn giản, mỗi lượt chỉ gửi câu mới. | Cần response trước được **lưu** (`store=True`, mặc định). Response giữ **30 ngày**, xoá được bằng id. |
 | `store=False` | Không lưu phía server | Bệnh viện yêu cầu không để dữ liệu hội thoại nằm lại trên dịch vụ. | App tự giữ và gửi lại các output item. **Không** dùng `previous_response_id` với response không lưu. **Background mode** cũng cần `store=True`. |
@@ -148,8 +146,8 @@ MemorySearchPreviewTool(memory_store_name="store", scope="{{$userId}}", update_d
 | `conversations.create(items=..., metadata=...)` | Object hội thoại bền | Khách quay lại ngày hôm sau và tiếp tục đúng cuộc trò chuyện cũ. | Có `id` dùng lại qua nhiều phiên; `metadata` tối đa 16 cặp key-value (vd lưu user id, kênh). |
 | `conversations.items.create` / xoá item | Thêm hoặc xoá item | Thêm ghi chú hệ thống vào giữa hội thoại; xoá một tin nhắn có dữ liệu nhạy cảm. | Conversation lưu **item** (tin nhắn, tool call, tool output), không chỉ tin nhắn chat. Agent trả lời xong thì output tự được thêm vào conversation. |
 | `responses.create(conversation=conv.id)` qua `get_openai_client(agent_name=...)` | Gọi agent trên conversation | Agent trả lời dựa trên toàn bộ lịch sử. | Mọi item của conversation được đưa vào trước input. |
-| Thêm **critique prompt** vào **cùng** conversation | Reflection / self-critique | Agent tóm tắt sự cố đôi khi bỏ sót nguyên nhân khác, có giả định không có căn cứ; cần sửa mỗi bản **1 lần** và **giữ bản đầu làm ngữ cảnh**. | Gửi thêm prompt phê bình vào **cùng** conversation rồi sinh **thêm 1 response**: bản đầu vẫn nằm trong lịch sử. Mở **conversation mới** thì mất bản đầu. **Retry** chỉ dành cho lỗi tạm thời, không sửa chất lượng. Xin **JSON plan** rồi chạy plan là đổi luồng việc, không phải phê bình bản đã có. |
-| Retention | Basic 60 ngày / Standard chỉnh được | Công ty phải giữ hội thoại 1 năm để kiểm toán, hoặc phải xoá sau 7 ngày. | **Basic:** Microsoft giữ 60 ngày rồi tự xoá (hết hạn thì trả **404**). **Standard:** nằm trong Cosmos DB của bạn (container `run-state-v1`), TTL mặc định 60 ngày, **chỉnh được**. Đã xoá thì không khôi phục được. |
+| Thêm **critique prompt** vào **cùng** conversation | Reflection / self-critique | Agent cần tự rà và sửa bản tóm tắt của mình. | Gửi prompt phê bình vào cùng conversation rồi sinh thêm 1 response (xem §6). |
+| Retention | Basic 60 ngày / Standard chỉnh được | Công ty phải giữ hội thoại 1 năm để kiểm toán, hoặc phải xoá sau 7 ngày. | **Basic:** Microsoft giữ 60 ngày rồi tự xoá (hết hạn thì trả **404**). **Standard:** nằm trong Cosmos DB của bạn (container `run-state-v1`), TTL (Time To Live, thời gian tự xoá) mặc định 60 ngày, **chỉnh được**. Đã xoá thì không khôi phục được. |
 
 ### 4.3 Context window: cắt, nén, cache
 
@@ -157,9 +155,9 @@ MemorySearchPreviewTool(memory_store_name="store", scope="{{$userId}}", update_d
 |---|---|---|---|
 | Trim thủ công (tiktoken) | Cắt lượt cũ | App Chat Completions bị lỗi vì hội thoại quá dài. | Mẫu của Microsoft: xoá từ phần tử **index 1** (giữ system message ở index 0) tới khi `token hội thoại + max_response_tokens` nhỏ hơn giới hạn, tức là **chừa chỗ cho output**. Nhược điểm: model quên dần phần đầu. |
 | Sliding window / tóm tắt | Giữ N lượt gần nhất, tóm tắt phần cũ | Trợ lý hỗ trợ kỹ thuật có phiên dài cả giờ. | Thứ tự ưu tiên khi cắt: system prompt (không bao giờ cắt) → bản tóm tắt → kết quả tool → lượt quan trọng → lượt cũ. Tool result thường rất dài: cắt bớt chỉ còn field cần. |
-| Agent Framework `compaction_strategy` | `ToolResultCompactionStrategy`, `SummarizationStrategy`, `SlidingWindowStrategy`, `TruncationStrategy`, `TokenBudgetComposedStrategy`, `ContextWindowCompactionStrategy` | Agent code-first cần tự nén mà không viết code cắt tay. | Chỉ chạy khi **client giữ lịch sử** (`store=False`). Luôn giữ system message; tool call và kết quả của nó được giữ hoặc bỏ **cùng nhau**. Nên dùng cách nhẹ trước: nén tool result → tóm tắt → sliding window → cắt cứng. |
-| Prompt caching | Giảm giá phần đầu prompt giống nhau | Mỗi lượt đều gửi lại system prompt dài 3.000 token. | Cần ≥ **1.024 token** đầu **giống hệt**; khác 1 ký tự là trượt cache. Đặt phần cố định ở **đầu**, phần thay đổi ở **cuối**, giữ hội thoại **chỉ thêm vào cuối** (cắt đầu là phá cache). Xem `cached_tokens` trong `usage`. |
-| RAG thay vì nhồi | Không nhét tài liệu vào system message | Nhét cả cuốn sổ tay 200 trang vào system prompt. | Dùng embedding / Foundry IQ để lấy đúng đoạn liên quan khi hỏi (chương 06). |
+| Agent Framework `compaction_strategy` | `ToolResultCompactionStrategy`, `SummarizationStrategy`, `SlidingWindowStrategy`, `TruncationStrategy`, `TokenBudgetComposedStrategy`, `ContextWindowCompactionStrategy` | Agent code-first cần tự nén mà không viết code cắt tay. | Chỉ chạy khi client giữ lịch sử (xem §5.2). Luôn giữ system message; tool call và kết quả của nó được giữ hoặc bỏ **cùng nhau**. Nên dùng cách nhẹ trước: nén tool result → tóm tắt → sliding window → cắt cứng. |
+| Prompt caching | Giảm giá phần đầu prompt giống nhau | Mỗi lượt đều gửi lại system prompt dài. | Chi tiết ở [chương 02](../02_genai_chat_alternatives/_REVIEW.md). Riêng với hội thoại: giữ hội thoại **chỉ thêm vào cuối**, cắt phần đầu là phá cache (xem §5.2). |
+| RAG thay vì nhồi | Không nhét tài liệu vào system message | Nhét cả cuốn sổ tay 200 trang vào system prompt. | Dùng embedding / Foundry IQ để lấy đúng đoạn liên quan khi hỏi (RAG = Retrieval-Augmented Generation, chương 06). |
 
 ### 4.4 Bộ nhớ dài hạn: Foundry Memory *(preview)*
 
@@ -169,8 +167,8 @@ MemorySearchPreviewTool(memory_store_name="store", scope="{{$userId}}", update_d
 | 3 loại memory | User profile / Chat summary / Procedural | Nhớ sở thích (profile), nhớ đã bàn chủ đề gì tuần trước (summary), nhớ cách làm một việc lặp lại (procedural). | **User profile** (tĩnh) nạp **đầu** cuộc trò chuyện; **chat summary** tìm **mỗi lượt**; **procedural** khi gặp việc quen. Bật sẵn cả ba. |
 | `MemorySearchPreviewTool(scope="{{$userId}}", update_delay=...)` | Gắn memory vào prompt agent | Mỗi khách có bộ nhớ riêng, không lẫn với khách khác. | `{{$userId}}` lấy từ header `x-memory-user-id` hoặc từ danh tính Entra của người gọi. Agent trả lời xong thì memory tự cập nhật sau `update_delay` giây không có hoạt động. Người dùng nói "nhớ X" / "quên X" thì có hiệu lực ngay. |
 | `search_memories`, `begin_update_memories` | API cấp thấp | App tự quyết lúc nào đọc/ghi memory. | Phải truyền `scope` **tự tay**. |
-| `delete_scope`, `default_ttl_seconds`, `user_profile_details` | Quyền riêng tư | Khách yêu cầu xoá toàn bộ dữ liệu về mình (GDPR). | `delete_scope` xoá memory của một người. TTL tự hết hạn (`0` = không bao giờ). `user_profile_details` dặn không lưu dữ liệu nhạy cảm. |
-| Giới hạn | Quota | Thiết kế cho nhiều người dùng. | 100 scope mỗi store, 10.000 memory mỗi scope; **chưa hỗ trợ VNet**. Rủi ro: memory bị **đầu độc** qua prompt injection → bật Prompt Shields. |
+| `delete_scope`, `default_ttl_seconds`, `user_profile_details` | Quyền riêng tư | Khách yêu cầu xoá toàn bộ dữ liệu về mình (GDPR, General Data Protection Regulation). | `delete_scope` xoá memory của một người. TTL tự hết hạn (`0` = không bao giờ). `user_profile_details` dặn không lưu dữ liệu nhạy cảm. |
+| Giới hạn | Quota | Thiết kế cho nhiều người dùng. | 100 scope mỗi store, 10.000 memory mỗi scope; **chưa hỗ trợ VNet** (Virtual Network). Rủi ro: memory bị **đầu độc** qua prompt injection → bật Prompt Shields. |
 
 ### 4.5 Agent Framework: session, history provider, memory provider
 
@@ -196,31 +194,26 @@ MemorySearchPreviewTool(memory_store_name="store", scope="{{$userId}}", update_d
 - Đề nói **"không gửi lại toàn bộ lịch sử, state nhẹ"** → **previous_response_id** (Responses chaining).
 - Đề nói **"server giữ phiên, nhiều message, xoá/quản lý được"** → **Conversations API**.
 - Đề nói **"toàn quyền kiểm soát ngữ cảnh / cắt-nén tay"** → **stateless messages[]**.
-- Đề nói **"nhớ sở thích người dùng qua nhiều phiên"** → **memory** (Foundry Memory / memory provider), KHÔNG phải fine-tune.
+- Đề nói **"nhớ sở thích người dùng qua nhiều phiên, nhiều thiết bị, tách theo user đã xác thực"** → **memory của Agent Service** (Foundry Memory, `scope="{{$userId}}"`) hoặc memory provider; KHÔNG phải lịch sử của một conversation, cũng không phải fine-tune.
+- Agent cần cả ba: nhớ theo user → **memory**; tài liệu có quản trị → **Foundry IQ knowledge base**; gọi API (vd hệ thống ITSM (IT Service Management)) → **tool** của Agent Service.
+- Đề nói **"bộ nhớ dài hạn scalable, semantic"** → lưu tóm tắt các lần trao đổi vào **vector index**, mỗi phiên chỉ lấy **top-K** đoạn liên quan; một đoạn tóm tắt chèn đầu phiên vẫn dài dần và cuối cùng vượt context.
 - Đề nói **"hội thoại quá dài, vượt context"** → **context compaction** (tóm tắt) hoặc trim, không phải tăng model.
 - Đề nói **"không được để dữ liệu hội thoại lưu lại trên dịch vụ"** → **`store=False`** và tự gửi lại output item (kèm encrypted reasoning nếu là model reasoning). Bẫy: vẫn dùng `previous_response_id` là sai, vì response không được lưu.
 - Đề nói **"phải giữ hội thoại agent lâu hơn 60 ngày" / "TTL riêng"** → **standard setup** (Cosmos DB của bạn, chỉnh TTL). Basic setup cố định 60 ngày.
 - Đề nói **"khách yêu cầu xoá dữ liệu về mình"** → xoá conversation của họ + `delete_scope` trong memory store.
-- Đề nói **"giảm chi phí vì system prompt dài lặp lại mỗi lượt"** → **prompt caching**: phần cố định đặt đầu, ≥1.024 token, đừng sửa phần đầu.
 - `chat.completions` KHÔNG có `previous_response_id` — muốn nhớ phải tự gửi lại `messages` hoặc dùng Conversations.
 - Stateless: luôn giữ **system message** khi trim; chỉ cắt các lượt user/assistant cũ; **chừa token cho output**.
 - Bỏ `previous_response_id`/`conversation` = model mất trí nhớ lượt trước (lỗi logic, không phải lỗi quyền).
 
-### 5.2 Chọn option
+### 5.2 Cấu hình / con số
 
-- **Compaction không chạy khi server giữ lịch sử.** Đề cho agent dùng Foundry/Responses với `store` mặc định, bật compaction của Agent Framework mà context vẫn phình → vì compaction chỉ áp cho lịch sử **phía client**. Sửa: `store=False` (client giữ lịch sử), hoặc dùng compaction **phía server** của Responses API.
+- **Compaction không chạy khi server giữ lịch sử.** Compaction của Agent Framework chỉ áp cho lịch sử **phía client** (`store=False`). Đề cho agent dùng Foundry/Responses với `store` mặc định, bật compaction của Agent Framework mà context vẫn phình → sửa: `store=False` (client giữ lịch sử), hoặc dùng compaction **phía server** của Responses API.
 - **Memory provider không đặt scope = nhớ theo session.** Đề nói phiên mới không nhớ gì dù đã bật memory → thiếu `scope` theo user.
 - **Scope lấy từ client là lỗ hổng.** Người dùng A gửi scope/conversation id của B sẽ đọc được dữ liệu của B. Đúng: lấy từ danh tính đã xác thực ở server.
 - **Hai history provider cùng `load_messages=True`** → lịch sử bị nạp hai lần. Chỉ một provider được nạp.
 - **Cắt phần đầu hội thoại phá prompt cache.** Muốn vừa nén vừa giữ cache thì giữ nguyên phần đầu cố định, nén phần giữa.
 - **Background mode cần `store=True`.**
 - **30 ngày vs 60 ngày:** Responses API giữ response 30 ngày; conversation của Agent Service (basic) giữ 60 ngày.
-
-### 5.3 Bẫy từ đề practice
-
-- **P6-05 — Sửa bản tóm tắt 1 lần, giữ bản đầu làm ngữ cảnh.** Đúng là **thêm critique prompt vào CÙNG conversation, sinh thêm 1 response**. Mồi: xin JSON plan rồi chạy plan (đổi luồng việc) · retry khi lỗi tạm thời (không sửa chất lượng) · mở conversation mới với critique prompt (mất bản đầu).
-- **Bộ nhớ dài hạn phải "scalable" và "semantic".** Đề nói agent cần nhớ qua rất nhiều phiên, nhồi cả lịch sử thì vượt context window. Đáp án dễ nhầm là "định kỳ tóm tắt thành một đoạn văn bản rồi chèn đầu mỗi phiên". Sai, vì đoạn tóm tắt đó vẫn **dài dần theo thời gian** và cuối cùng vẫn vượt context. Đáp án đúng là **lưu tóm tắt các lần trao đổi vào vector index, mỗi phiên chỉ lấy top-K đoạn liên quan nhất**. Như vậy phần chèn vào prompt luôn có kích thước cố định, dù lịch sử dài bao nhiêu. Lấy toàn bộ lịch sử thô từ SQL thì tốn token; tăng context window chỉ đẩy vấn đề ra xa hơn và đắt hơn.
-- **P3-19 — Sở thích người dùng nhớ qua nhiều phiên, nhiều thiết bị, tách theo user đã xác thực.** Đúng là **Foundry Agent Service memory** (scope theo user, `{{$userId}}`), không phải lịch sử của một conversation.
 
 ## 6. Tình huống → chọn gì
 
@@ -231,15 +224,14 @@ MemorySearchPreviewTool(memory_store_name="store", scope="{{$userId}}", update_d
 | Giữ hội thoại | Ứng dụng cần toàn quyền chọn tin nhắn nào gửi cho model (lọc, che dữ liệu nhạy cảm). | Stateless `messages[]` (hoặc Agent Framework với `store=False`). | App giữ lịch sử nên muốn cắt, sửa, che gì cũng được. |
 | Tuân thủ | Bệnh viện cấm lưu nội dung hội thoại trên dịch vụ AI. | `store=False` + gửi lại output item + `include=["reasoning.encrypted_content"]`. | Không có gì được lưu ở server; suy luận mã hoá giúp model reasoning vẫn liền mạch. |
 | Tuân thủ | Công ty cần giữ hội thoại của agent 1 năm để kiểm toán. | **Standard setup**, chỉnh TTL của Cosmos DB. | Basic setup tự xoá sau 60 ngày; standard để dữ liệu trong Cosmos DB của bạn với TTL tuỳ chỉnh. |
-| Giữ hội thoại | Agent phải tự rà và sửa bản tóm tắt một lần trước khi trả về, giữ bản đầu làm ngữ cảnh. | Thêm **critique prompt** vào **cùng** conversation, sinh thêm 1 response. | Bản đầu vẫn nằm trong lịch sử; conversation mới thì mất bản đầu. |
+| Giữ hội thoại | Agent tóm tắt sự cố đôi khi bỏ sót nguyên nhân, có giả định không căn cứ; cần sửa mỗi bản **1 lần** và giữ bản đầu làm ngữ cảnh. | Thêm **critique prompt** vào **cùng** conversation, sinh thêm 1 response. | Bản đầu vẫn nằm trong lịch sử. Conversation mới thì mất bản đầu; retry chỉ dành cho lỗi tạm thời; xin JSON plan rồi chạy là đổi luồng việc, không phải phê bình bản đã có. |
 | Context dài | Agent chạy rất nhiều tool call, kết quả tool dài làm context phình to. | Compaction: nén **tool result** trước (Agent Framework với `store=False`, hoặc `context_management` của Responses). | Tool result chiếm nhiều token nhất và ít cần giữ nguyên văn. |
 | Context dài | App Chat Completions báo lỗi vượt giới hạn token sau 40 lượt. | Trim từ lượt cũ nhất (giữ system message) và chừa `max_response_tokens` cho output. | Tổng token đầu vào + đầu ra phải nằm trong giới hạn của model. |
-| Chi phí | Mỗi lượt gửi lại system prompt + tài liệu cố định 5.000 token. | Đặt phần cố định ở đầu để **prompt caching** hoạt động. | Phần đầu giống hệt ≥1.024 token được tính giá rẻ hơn và nhanh hơn. |
 | Memory | Trợ lý mua sắm phải nhớ dị ứng và sở thích của từng khách qua nhiều tháng. | **Foundry Memory** (memory search tool, `scope="{{$userId}}"`) hoặc memory provider với scope theo user. | Memory trích và gộp fact riêng của từng người, nạp lại ở phiên sau. |
 | Memory | Khách yêu cầu xoá mọi dữ liệu về mình. | `delete_scope` cho scope của khách + xoá conversation của khách. | Xoá đúng phần của một người mà không ảnh hưởng người khác. |
 | Bảo mật | App nhận `conversation_id` từ trình duyệt rồi gọi agent. | Lưu mapping user → conversation ở server, kiểm tra quyền sở hữu trước khi gọi. | Id conversation không gắn với người dùng; tin id từ client thì A đọc được hội thoại của B. |
 
-## 7. Case study: ghép mọi thứ lại
+## 7. Case study
 
 **Case 1 — Trợ lý chăm sóc khách hàng đa kênh (web + app + Teams)**
 
@@ -261,16 +253,6 @@ MemorySearchPreviewTool(memory_store_name="store", scope="{{$userId}}", update_d
 - Giữ phần đầu prompt cố định để **prompt caching** vẫn trúng.
 - Theo dõi token mỗi lượt trong trace (chương 09) để thấy compaction có làm giảm token không.
 
-## 8. Lab nào học gì
-
-| Lab | Học gì |
-|---|---|
-| `04/01` | Stateless: tự giữ `messages[]`, tự cắt lịch sử, giữ system message. |
-| `04/02` | Conversations API: server giữ lịch sử, thêm item, xoá conversation. |
-| `04/03` | `previous_response_id`: nối lượt bằng id, bỏ đi thì mất trí nhớ. |
-| `04/04` | Agent Framework: `AgentSession` + `FileHistoryProvider`, lưu và khôi phục lịch sử ra file (`store=False`). |
-| `04/05` | `FileMemoryProvider` với `scope` theo user (nhớ qua phiên khác) + `ContextWindowCompactionStrategy` (`store=False`). |
-
 Chương: [◀ 03](../03_build_and_deploy_agents/_REVIEW.md) [05 ▶](../05_multi_agent_orchestration_patterns/_REVIEW.md)
 
-> Tài liệu ôn tập — không phải nguồn chính thức; luôn đối chiếu Microsoft Learn 2026 (API conversation/memory đổi thường xuyên; Foundry Memory đang preview; compaction trong Agent Framework Python còn experimental). Nguồn chính: learn.microsoft.com/azure/foundry (responses, runtime components, what-is-memory, memory-usage, prompt-caching, isolate sessions per user), learn.microsoft.com/agent-framework (conversations, storage, context providers, compaction).
+Nguồn: [Foundry Agent Service: conversations & memory](https://learn.microsoft.com/azure/foundry/agents/concepts/what-is-memory) · [Agent Framework: conversations & compaction](https://learn.microsoft.com/agent-framework/).

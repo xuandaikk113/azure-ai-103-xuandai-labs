@@ -8,14 +8,14 @@
 |---|---|---|---|---|
 | **400** | Bad Request | Bạn gửi request **sai format** | Thiếu tham số, JSON sai, `api-version` sai, vượt context window (`context_length_exceeded`), bị **content filter** chặn prompt (`content_filter`) | Đọc `error.code` trong body; rút ngắn prompt; sửa tham số; xem lại content filter |
 | **401** | Unauthorized | **Chưa chứng minh được bạn là ai** | Sai/thiếu API key, token hết hạn, sai **token scope** (vd dùng `cognitiveservices` thay vì `https://ai.azure.com/.default`) | Kiểm tra key / `DefaultAzureCredential` / `az login`; đúng scope |
-| **403** | Forbidden | Biết bạn là ai nhưng **không cho phép** | Thiếu **RBAC role** (vd `Cognitive Services OpenAI User`, `Azure AI User`), bị chặn bởi **firewall / private endpoint**, tắt local auth (key) | Gán role đúng (chờ vài phút cho role lan ra); mở network / gọi từ VNet |
-| **404** | Not Found | **Không tìm thấy** thứ bạn gọi | Sai **deployment name** (nhầm với model name), sai endpoint, sai `api-version`, agent/index/thread đã xoá | So lại deployment name trong portal; kiểm tra URL endpoint |
+| **403** | Forbidden | Biết bạn là ai nhưng **không cho phép** | Thiếu **RBAC (Role-Based Access Control) role** (vd `Cognitive Services OpenAI User`, `Azure AI User`), bị chặn bởi **firewall / private endpoint**, tắt local auth (key) | Gán role đúng (chờ vài phút cho role lan ra); mở network / gọi từ VNet |
+| **404** | Not Found | **Không tìm thấy** thứ bạn gọi | Sai **deployment name** (nhầm với model name), sai endpoint, sai `api-version`, agent/index/conversation đã xoá | So lại deployment name trong portal; kiểm tra URL endpoint |
 | **408** | Request Timeout | Server **chờ lâu quá** rồi bỏ | Mạng chậm, request quá lớn | Retry; giảm kích thước request |
-| **409** | Conflict | **Đụng độ trạng thái** | Tạo resource/index trùng tên, đang có thao tác khác chạy trên cùng resource (vd run đang active trên thread) | Đổi tên, đợi thao tác trước xong rồi thử lại |
+| **409** | Conflict | **Đụng độ trạng thái** | Tạo resource/index trùng tên, đang có thao tác khác chạy trên cùng resource | Đổi tên, đợi thao tác trước xong rồi thử lại |
 | **413** | Payload Too Large | **Dữ liệu gửi lên quá to** | File/ảnh/audio vượt giới hạn dịch vụ | Nén / chia nhỏ file |
 | **415** | Unsupported Media Type | **Sai loại file / Content-Type** | Gửi định dạng dịch vụ không hỗ trợ (vd audio sai codec) | Đổi định dạng, đặt đúng header `Content-Type` |
 | **422** | Unprocessable Entity | Format đúng nhưng **nội dung không xử lý được** | Tham số hợp lệ về cú pháp nhưng sai logic (vd schema không hợp lệ) | Đọc chi tiết lỗi, sửa giá trị |
-| **429** | Too Many Requests | **Rate limit** — gọi **quá nhanh / quá nhiều** | Vượt **TPM** (tokens per minute) hoặc **RPM** (requests per minute) của deployment; hết quota | Đọc header **`Retry-After`** rồi đợi; retry với **exponential backoff**; tăng TPM / quota; dùng **Provisioned (PTU)** hoặc chia tải nhiều deployment/region |
+| **429** | Too Many Requests | **Rate limit** — gọi **quá nhanh / quá nhiều** | Vượt **TPM** (tokens per minute) hoặc **RPM** (requests per minute) của deployment; hết quota | Đọc header **`Retry-After`** rồi đợi; retry với **exponential backoff**; tăng TPM / quota; dùng **Provisioned — PTU (Provisioned Throughput Unit)** hoặc chia tải nhiều deployment/region |
 | **500** | Internal Server Error | **Lỗi phía Azure** | Sự cố tạm thời ở service | Retry với backoff; nếu kéo dài → xem Azure Status |
 | **502** | Bad Gateway | Cổng trung gian **nhận trả lời lỗi** từ backend | Backend tạm hỏng, proxy/APIM lỗi | Retry |
 | **503** | Service Unavailable | Service **đang quá tải / bảo trì** | Model quá tải (hay gặp ở deployment Standard giờ cao điểm) | Retry với backoff; đổi region / deployment |
@@ -43,16 +43,22 @@
 
 > Lưu ý: `finish_reason` **không phải lỗi HTTP** — request vẫn 200 OK, nhưng output không trọn vẹn. Đề thi hay hỏi chỗ này.
 
-## 3. Trạng thái lỗi trong Agent / Run (Foundry Agent Service)
+## 3. Trạng thái của response (Responses API + Conversations — Foundry Agent Service)
 
-| Trạng thái / lỗi | Nghĩa dễ hiểu | Cách xử lý |
+Các lab gọi agent/model qua `project_client.get_openai_client().responses.create(...)`.
+Kết quả là **một response** có trường `status`; lỗi nằm ở `error`, lý do dừng sớm ở `incomplete_details.reason`.
+
+| `status` / trường | Nghĩa dễ hiểu | Cách xử lý |
 |---|---|---|
-| `failed` + `last_error.code = rate_limit_exceeded` | Agent gọi model bị **429** giữa chừng | Tăng TPM deployment; retry run |
-| `failed` + `server_error` | Lỗi phía service | Retry |
-| `expired` | Run **chờ quá lâu** (vd `requires_action` mà không gửi tool output) | Gửi tool output kịp thời; tạo run mới |
-| `requires_action` | **Không phải lỗi** — agent đang chờ bạn chạy function tool và gửi kết quả | Chạy tool, submit output |
-| `incomplete` | Run dừng sớm (hết token / bị filter) | Xem `incomplete_details.reason` |
-| `cancelled` | Run bị huỷ | Tạo run mới nếu cần |
+| `completed` | Xong, có output đầy đủ | Đọc `response.output_text` |
+| `queued` / `in_progress` | **Đang chờ / đang chạy** — hay gặp khi bật `background=True` | Poll `responses.retrieve(id)` tới khi ra trạng thái cuối |
+| `failed` + `error.code` / `error.message` | Lỗi khi chạy (vd model bị **429** giữa chừng, lỗi phía service) | Đọc `error.code`; 429 → tăng TPM / retry; lỗi service → retry |
+| `incomplete` + `incomplete_details.reason = "max_output_tokens"` | Output **bị cắt vì hết token** (tính cả reasoning token) | Tăng `max_output_tokens` hoặc giảm reasoning effort |
+| `incomplete` + `incomplete_details.reason = "content_filter"` | Output **bị cắt vì content filter** | Xem kết quả filter, sửa prompt / policy |
+| `cancelled` | Bị huỷ bằng `responses.cancel(id)` (chỉ với background) | Gửi request mới nếu cần |
+| Output có item `type="function_call"` | **Không phải lỗi** — model muốn bạn chạy function tool | Chạy hàm, gửi lại item `function_call_output` (cùng `call_id`) kèm `previous_response_id` hoặc cùng `conversation` |
+
+> API classic (threads/runs, đã thay bằng Conversations + Responses): trạng thái run có `requires_action` (= chờ tool output), `expired` (chờ tool output quá lâu), lỗi ở `last_error`.
 
 ## 4. Mã lỗi theo dịch vụ khác (hay gặp trong lab)
 

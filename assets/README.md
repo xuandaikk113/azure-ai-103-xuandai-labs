@@ -20,7 +20,7 @@ Các file mẫu dưới đây **đã được sinh sẵn** (sinh lại bằng sc
 > - `sample_audio.wav` là **tone 440Hz**, hợp lệ nhưng STT sẽ trả chuỗi rỗng. Muốn test STT thật: thu 1 câu giọng nói (hoặc dùng output TTS của chính lab 07/06) rồi ghi đè file này.
 > - `sample_id.jpg` là thẻ **giả lập rõ ràng là demo** (không phải giấy tờ thật); prebuilt-idDocument trích xuất tốt nhất trên ảnh CMND/hộ chiếu thật.
 
-Các lab RAG (06) **không đọc file local** — chúng truy vấn Azure AI Search index / knowledge base (dữ liệu nằm trên Azure), nên không có file mẫu ở đây.
+`rag_docs/` (2 file chính sách `.md`): lab `06/01b` đọc để tạo index + embedding; có thể upload lên blob (`00/01`). Các lab RAG khác truy vấn index / knowledge base đã có trên Azure.
 
 Sinh lại toàn bộ file nhị phân (ảnh/PDF/audio) khi cần — không thêm dependency vào project:
 

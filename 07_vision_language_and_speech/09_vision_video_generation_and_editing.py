@@ -8,6 +8,7 @@ SDK tiền nhiệm: không.
 Chạy         : uv run 07_vision_language_and_speech/09_vision_video_generation_and_editing.py
 ⚠ Deprecated  : Microsoft ghi sora-2 trên Foundry ngừng ngày 02/11/2026, không có model thay thế.
                https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/retired-models
+               Sora VẪN CÓ trong đề thi AI-103 → học kỹ tham số trong file này dù lab không chạy được nữa.
 ⚠ Lưu ý      : Tạo video là tác vụ LONG-RUNNING (job). API video có thể khác giữa các bản —
                đối chiếu tài liệu Sora/Video trên Microsoft Learn; khung dưới minh hoạ luồng job.
 ====================================================================

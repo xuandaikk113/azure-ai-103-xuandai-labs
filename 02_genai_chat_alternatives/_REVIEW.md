@@ -1,10 +1,12 @@
-# Review 02 · GenAI Chat Alternatives
+# 02 · GenAI Chat Alternatives — Ôn tập
 
-> Các cách gọi model: Chat Completions vs Responses API vs model không phải OpenAI, tất cả qua endpoint OpenAI /v1; streaming, structured output, function calling, model reasoning, multimodal, prompt engineering, prompt caching, embeddings. Ôn nhanh + bẫy thi + case study.
+> Các cách gọi model: Chat Completions vs Responses API vs model không phải OpenAI, tất cả qua endpoint OpenAI /v1; streaming, structured output, function calling, model reasoning, multimodal, prompt engineering, prompt caching, embeddings.
 
 `Build gen-AI` `Responses API` `Structured output` `Reasoning` `Multimodal` `Prompt eng.`
 
 > Từ viết tắt: xem bảng chung ở [GLOSSARY.md › Từ viết tắt](../GLOSSARY.md#từ-viết-tắt).
+
+> Sinh ảnh / video (gpt-image, Sora) cũng gọi qua OpenAI SDK nhưng nằm ở chương 07 (đúng nhóm *computer vision* của đề): lab `07/08`, `07/09`, ôn ở [07 §4.12](../07_vision_language_and_speech/_REVIEW.md).
 
 ## 1. Tóm tắt
 
@@ -145,7 +147,7 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)
 | Tool `mcp` | Gọi MCP server | Gọi hệ thống nội bộ qua MCP. | Mặc định **cần duyệt**: model trả `mcp_approval_request`, bạn gửi `mcp_approval_response`. `require_approval: "never"` để bỏ. |
 | Tool `code_interpreter` | Chạy Python | Tính toán, vẽ biểu đồ từ file. | Tính tiền theo phút (tối thiểu 5 phút), container hết hạn sau 20 phút không dùng. |
 | Tool `image_generation` | Tạo ảnh trong hội thoại | Tạo ảnh minh hoạ trong chat. | Không hỗ trợ sửa ảnh nhiều lượt và streaming. |
-| Streaming + content filter | Lọc khi stream | Chat stream từng chữ mà vẫn an toàn. | Mặc định: gom từng đoạn, lọc xong mới gửi. **Asynchronous Filter** (GA): gửi ngay, lọc chạy nền, tín hiệu đến trong ~1.000 ký tự. Bị chặn → `finish_reason: "content_filter"`; token đã sinh trước đó vẫn tính tiền. Lỗi giữa stream Responses: vẫn HTTP 200 nhưng có event `error`. |
+| Streaming + content filter | Lọc khi stream | Chat stream từng chữ mà vẫn an toàn. | Default vs **Asynchronous Filter**: xem [chương 01 §3](../01_foundry_setup_and_deployments/_REVIEW.md). Bị chặn → `finish_reason: "content_filter"`; token đã sinh trước đó vẫn tính tiền. Lỗi giữa stream Responses: vẫn HTTP 200 nhưng có event `error`. |
 
 ### 4.3 Structured output & function calling
 
@@ -191,16 +193,17 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)
 ### 5.1 Chọn cách làm
 
 - Đề nói **"multi-turn, agentic, không gửi lại lịch sử"** → **Responses API** (`previous_response_id`).
-- Đề nói **"in dần từng chữ"** → **streaming** (`stream=True`); thêm "vẫn phải lọc nội dung, không chậm" → **Asynchronous Filter**.
+- Đề nói **"in dần từng chữ"** → **streaming** (`stream=True`); thêm "vẫn phải lọc nội dung, không chậm" → **Asynchronous Filter** (chương 01).
 - Đề nói **"output phải đúng schema để code xử lý"** → **`json_schema` strict** (hoặc `responses.parse` + Pydantic). Không phải "dặn model trả JSON" trong prompt, không phải `json_object`.
 - Đề nói **"tham số tool phải đúng schema"** → function calling **`strict: true`** + `parallel_tool_calls=False`.
 - Đề nói **"gọi Llama/Mistral/DeepSeek"** → OpenAI SDK /v1, chỉ đổi `model`.
 - Đề nói **"việc chạy rất lâu, tránh timeout"** → Responses **`background=True`** (cần `store=True`).
 - Đề nói **"system prompt dài lặp lại, muốn rẻ hơn"** → **prompt caching**: phần cố định ở đầu, ≥ 1.024 token.
+- Đề nói **"bản tóm tắt phải có đủ các chi tiết tổ chức yêu cầu"** → **refine prompt**, nêu rõ các chi tiết cần có. Mồi: bật diagnostic logging (chỉ xem hiệu năng), tăng token limit (chỉ cho trả lời dài hơn), đổi model đắt hơn (prompt chưa tốt thì model nào cũng vậy).
 - Đề nói **"giảm bịa"** → grounding + temperature thấp + cho phép trả "không tìm thấy". Không cần fine-tune.
-- Đề nói **"mọi câu trả lời phải có điểm tin cậy"** → **evaluator/model riêng chấm sau khi sinh**.
+- Đề nói **"mọi câu trả lời phải kèm điểm tin cậy (confidence score), model không tự có"** → **dùng một model nhỏ / evaluator riêng chấm câu trả lời sau khi sinh**, gắn điểm số vào mọi câu trả lời. Mồi: dặn model tự nói "tôi chắc chắn / không chắc" (chỉ là chữ, không phải con số, lúc có lúc không); lấy điểm Content Safety (đo độc hại, không đo đúng sai); hỏi người dùng chấm (có sau khi đã trả lời).
 
-### 5.2 Chọn option
+### 5.2 Cấu hình / con số
 
 - `model` là tên **deployment**; sai tên hoặc thiếu `/openai/v1/` trong URL → **404**.
 - **401** = token sai hoặc sai scope; **403** = thiếu role; **400** = tham số không hỗ trợ hoặc quá dài; **429** = vượt TPM/RPM (đọc `retry-after-ms`).
@@ -208,14 +211,11 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)
 - Model reasoning + `max_tokens` hoặc `temperature` → **lỗi 400**.
 - Structured output **không** chạy với gọi tool song song.
 - `strict: true` bắt mọi field nằm trong `required`; `maxLength`, `pattern` **không** được hỗ trợ.
-- Assistants API **đã retire** (2026-08-26) → đáp án có Assistants/threads/runs là cách cũ; chọn Responses hoặc Foundry Agent Service.
+- Assistants API **đã retire** (xem §1) → đáp án có Assistants/threads/runs là cách cũ; chọn Responses hoặc Foundry Agent Service.
 
-### 5.3 Bẫy từ đề practice
+### 5.3 Khác
 
-- **P6-07 — Bản tóm tắt phải đúng yêu cầu của tổ chức.** Đúng là **refine prompt, nêu rõ các chi tiết cần có**. Mồi: bật diagnostic logging (chỉ xem hiệu năng) · tăng token limit (chỉ cho trả lời dài hơn) · đổi sang model đắt hơn (prompt chưa tốt thì model nào cũng vậy).
-- **Q36 — Mọi câu trả lời phải kèm điểm tin cậy (confidence score), model không tự có.** Đáp án dễ nhầm: dặn model tự nói "tôi chắc chắn / không chắc" (chỉ là chữ, không phải con số, lúc có lúc không), hoặc lấy điểm của Content Safety (đo độc hại, không đo đúng sai). Hỏi người dùng chấm điểm thì có sau khi đã trả lời. Đáp án đúng là **dùng một model nhỏ riêng chấm câu trả lời sau khi sinh** và gắn điểm số vào mọi câu trả lời.
-- **Q3 — Streaming mà vẫn cần Content Safety** (chi tiết ở chương 01): chọn **Asynchronous Filter**.
-- **P3-42 — gpt-image-1: ảnh base64 nằm ở `data[].b64_json`.** Không có mảng `images` hay `imageURL`.
+- **gpt-image-1 trả ảnh base64 ở `data[].b64_json`.** Không có mảng `images` hay `imageURL`.
 
 ## 6. Tình huống → chọn gì
 
@@ -235,14 +235,14 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)
 | Multimodal | Hỏi đáp trên vài file PDF nhỏ, không muốn dựng RAG. | Responses + `input_file`. | Model đọc trực tiếp PDF; nhiều tài liệu lớn thì mới cần RAG. |
 | Embeddings | Index vector quá lớn, tốn tiền. | `text-embedding-3-*` với `dimensions` nhỏ hơn. | Vector ngắn hơn, chất lượng giảm ít. |
 
-## 7. Case study: ghép mọi thứ lại
+## 7. Case study
 
 **Case 1 — Trợ lý xử lý hồ sơ bảo hiểm**
 
 1. Client `OpenAI` /v1 keyless, managed identity có role Foundry User.
 2. Ảnh/PDF hồ sơ gửi qua Responses (`input_image` / `input_file`), `detail="high"` cho chữ nhỏ.
 3. Trích dữ liệu bằng `responses.parse` + Pydantic; code tự kiểm tra số tiền, ngày.
-4. Model nhỏ thứ hai chấm độ tin cậy cho từng hồ sơ (Q36); điểm thấp thì chuyển người duyệt.
+4. Model nhỏ thứ hai chấm độ tin cậy cho từng hồ sơ; điểm thấp thì chuyển người duyệt.
 5. System prompt dài cố định đặt đầu để được cache; temperature thấp.
 
 **Case 2 — Chatbot hỗ trợ khách hàng stream từng chữ**
@@ -251,17 +251,6 @@ client.embeddings.create(model=embed_deployment, input="text", dimensions=256)
 - Streaming với **Asynchronous Filter**, app xử lý `finish_reason: "content_filter"` để báo lịch sự.
 - Xử lý 429 bằng retry theo `retry-after-ms`.
 
-## 8. Lab nào học gì
-
-| Lab | Học gì |
-|---|---|
-| `02/01` | Chat Completions kiểu classic (`AzureOpenAI` + `api_version`) để so sánh. |
-| `02/02` | Responses API: `instructions`, `input`, `output_text`, nối lượt. |
-| `02/03` | Model không phải OpenAI + embeddings qua cùng endpoint /v1. |
-| `02/04` | Streaming và structured output `json_schema` strict. |
-| `02/05` | Multimodal: ảnh và audio đầu vào. |
-| `02/06` | Prompt engineering: system message, few-shot, grounding, tham số. |
-
 Chương: [◀ 01](../01_foundry_setup_and_deployments/_REVIEW.md) [03 ▶](../03_build_and_deploy_agents/_REVIEW.md)
 
-> Tài liệu ôn tập — không phải nguồn chính thức; luôn đối chiếu Microsoft Learn 2026 (API/SDK đổi thường xuyên). Nguồn chính: learn.microsoft.com/azure/foundry/openai (api-version-lifecycle, how-to/responses, structured-outputs, reasoning, gpt-with-vision, prompt-engineering, prompt-caching, predicted-outputs, web-search, embeddings, concepts/content-streaming), agents migrate. Chưa chắc: Conversations API (`conversation=`) trên Azure — có trong API reference nhưng nhiều người báo lỗi, nên dùng `previous_response_id`.
+> Nguồn: [Microsoft Learn — Azure OpenAI v1 API](https://learn.microsoft.com/azure/foundry/openai/api-version-lifecycle) (và các trang Responses, structured outputs, reasoning, prompt caching, embeddings).

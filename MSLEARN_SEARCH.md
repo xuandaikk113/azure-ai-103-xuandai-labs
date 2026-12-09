@@ -3,7 +3,7 @@
 > **Đọc 1 phút:** gõ tên tính năng thật ngắn → bỏ qua kết quả Q&A và `classic` → mở trang → bấm `Ctrl+F`.
 > Chỉ tra thứ **khó nhớ chính xác**: tên role, giá trị option, con số giới hạn.
 >
-> Bảng ở mục 4 đã được thử trên Microsoft Learn ngày **04/12/2026** (cách thử: mục 7).
+> Bảng ở mục 4 đã được thử trên Microsoft Learn ngày **04/12/2026**.
 > Thứ hạng kết quả có thể đổi, nên hãy tự gõ thử lại trước ngày thi.
 
 ## 1. Luật phòng thi
@@ -233,26 +233,7 @@ Mở một trang gốc bên dưới, rồi tìm trong menu bên trái.
 
 **Nếu đề dùng tên cũ:** hãy tra bằng tên mới, nhưng chọn trong các đáp án đề đưa ra.
 
-## 6. Sửa gì so với cuộc chat Gemini
-
-| Trong cuộc chat | Vấn đề | Dùng thay |
-|---|---|---|
-| Từ khóa `Foundry connected agents multi-agent workflow` | Ra trang classic và Q&A. | `Agent2Agent A2A tool foundry`, hoặc từ khóa Agent Framework ở mục 4.2 |
-| So sánh "Connected Agents vs. Workflows" | Một bên là bản classic. Một bên ngừng từ 01/12/2026. | Học sequential, concurrent, handoff, magentic, group chat (lab `05`) |
-| "Gắn tool hoặc thread/memory" | Thread là cách gọi cũ. | `conversations responses runtime components Foundry agent` |
-| `Microsoft Foundry Agent Service Python SDK` | Ra trang hosted agent. | `prompt agent Foundry quickstart` |
-| `Azure AI Language PII detection Python` | Đầu tiên là Q&A, bị chặn khi thi. | `detect PII in text redaction policy` |
-| `Azure OpenAI image edit inpainting mask` | Đầu tiên là trang .NET. | `image generation gpt-image edit mask input_fidelity` |
-| `indirect prompt injection images Content Safety` | Ra trang Copilot. | `content filter prompt shields spotlighting` |
-| Xếp Azure AI Search và Content Understanding vào nhóm tên cũ | Sai. Cả hai vẫn đang dùng. | Giữ nguyên để học và tra |
-| Form Recognizer → "Document Intelligence & Content Understanding" | Dễ hiểu nhầm. Chỉ Document Intelligence là tên mới. | Xem mục 5 |
-| "Thêm từ khóa Python" | Dễ kéo Q&A và code mẫu lên đầu. | Bỏ chữ Python, chọn tab Python trên trang |
-| Không nói Q&A bị chặn và đồng hồ vẫn chạy | Thiếu hai luật quan trọng. | Mục 1 |
-
-**Phần đúng, giữ lại:** tỉ trọng 5 nhóm, role Foundry đã đổi tên, tên class mới trong `azure-ai-projects`,
-ngày ngừng On Your Data, ngày đóng Language Studio, và từ khóa spillover.
-
-## 7. Tập trước ngày thi
+## 6. Tập trước ngày thi
 
 Đừng nhìn mục 4. Đặt đồng hồ 90 giây cho mỗi câu.
 
@@ -271,9 +252,6 @@ ngày ngừng On Your Data, ngày đóng Language Studio, và từ khóa spillov
 5. `preFilter`
 
 </details>
-
-**Cách đã thử:** gọi đúng API mà trang search của Learn dùng (tiếng Anh, không đăng nhập) và xem 4 kết quả đầu.
-Sau đó tải từng trang để kiểm cụm `Ctrl+F`. Chưa thử được bên trong phần mềm thi thật.
 
 Xem thêm: [COVERAGE.md](COVERAGE.md) (lab ↔ kỹ năng thi) · [ENDPOINTS.md](ENDPOINTS.md) (endpoint, scope) · bẫy đề ở
 [06](06_rag_and_foundry_iq_grounding/_REVIEW.md),

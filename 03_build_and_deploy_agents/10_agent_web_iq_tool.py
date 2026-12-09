@@ -107,12 +107,10 @@ if __name__ == "__main__":
 # 7. Xem ID của connection vừa tạo:
 #    [BẢN MỚI] Manage → Project details → Connected resources.
 #    [BẢN CŨ - classic] Management Center → Connected resources.
-#    (Bài tập này dùng bản mới. Chưa kiểm tra bản cũ có hiện connection Web IQ hay không.)
 #    Ghi vào .env:
 #    WEB_IQ_PROJECT_CONNECTION_ID=<resource ID đầy đủ của connection>
 #
-# Lưu ý: bài tập này ghi tool Web search mặc định chạy bằng Bing. Trang Microsoft Learn 11/2026 ghi
-# web_search gắn thẳng vào agent đã chuyển sang Web IQ. Hai nguồn lệch nhau, ưu tiên Microsoft Learn.
+# Lưu ý: theo Microsoft Learn, tool web_search gắn thẳng vào agent nay chạy bằng Web IQ (không còn là Bing).
 #
 # Tham khảo:
 #   - https://microsoftlearning.github.io/mslearn-ai-agents/Instructions/Exercises/04b-web-iq.html

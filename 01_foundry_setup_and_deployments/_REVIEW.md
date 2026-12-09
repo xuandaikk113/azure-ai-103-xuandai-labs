@@ -1,6 +1,6 @@
-# Review 01 · Foundry Setup & Deployments
+# 01 · Foundry Setup & Deployments — Ôn tập
 
-> Xác thực (key và keyless), tạo deployment, chọn SKU/loại deployment, quota và rate limit, PTU, vòng đời model, chọn model (router, leaderboard), guardrail/content filter, fine-tune, project và connection. Ôn nhanh + bẫy thi + case study.
+> Xác thực (key và keyless), tạo deployment, chọn SKU/loại deployment, quota và rate limit, PTU (Provisioned Throughput Unit), vòng đời model, chọn model (router, leaderboard), guardrail/content filter, fine-tune, project và connection.
 
 `Plan & manage (25–30%)` `Deployments & SKU` `Quota` `Guardrails` `Fine-tune` `Connections`
 
@@ -18,10 +18,10 @@ Gọi project: https://<res>.services.ai.azure.com/api/projects/<project>   (azu
 
 - **Auth:** keyless (`DefaultAzureCredential` + token provider) là best practice; API key chỉ để thử nhanh.
 - **Scope token:** Azure OpenAI **/v1** & Foundry Models → `https://ai.azure.com/.default`; AzureOpenAI classic (azure_endpoint + api_version) → `https://cognitiveservices.azure.com/.default`.
-- **Deployment = model + loại deployment (SKU) + capacity.** Model "sold by Azure" (OpenAI, DeepSeek, Llama của Microsoft…) và model của đối tác (qua Marketplace) đều deploy vào Foundry resource, gọi qua cùng endpoint /v1.
-- **Quota** tính theo **TPM** (token mỗi phút) và **RPM**, theo subscription + region + model + loại deployment. Vượt thì **429**.
+- **Deployment = model + loại deployment (SKU — Stock Keeping Unit) + capacity.** Model "sold by Azure" (OpenAI, DeepSeek, Llama của Microsoft…) và model của đối tác (qua Marketplace) đều deploy vào Foundry resource, gọi qua cùng endpoint /v1.
+- **Quota** tính theo **TPM** (Tokens Per Minute) và **RPM** (Requests Per Minute), theo subscription + region + model + loại deployment. Vượt thì **429**.
 - **Guardrail (content filter):** 4 nhóm Hate/Sexual/Violence/Self-harm, mặc định chặn **Medium trở lên**, cộng Prompt Shields; gắn vào **deployment** (hoặc agent).
-- **Fine-tune:** đổi trọng số model bằng dữ liệu JSONL; dùng cho **văn phong / định dạng / hành vi**, không thay RAG. Có phí hosting theo giờ.
+- **Fine-tune:** đổi trọng số model bằng dữ liệu JSONL; dùng cho **văn phong / định dạng / hành vi**, không thay RAG (Retrieval-Augmented Generation). Có phí hosting theo giờ.
 
 ## 2. Cú pháp cần nhớ
 
@@ -59,7 +59,7 @@ client = OpenAI(..., max_retries=5)
 ### 2.4 Content filter trả về
 
 - Prompt bị chặn → **HTTP 400**, `error.code = "content_filter"`.
-- Output bị chặn → `choices[0].finish_reason == "content_filter"`.
+- Output bị chặn → **200** nhưng `choices[0].finish_reason == "content_filter"`.
 
 ### 2.5 Content Safety (API riêng)
 
@@ -84,7 +84,7 @@ client.fine_tuning.jobs.create(model="gpt-...", training_file=..., method={"type
 
 | Cặp dễ nhầm | Phân biệt |
 |---|---|
-| Azure OpenAI endpoint vs Foundry Models endpoint | Cùng OpenAI /v1, cùng scope token `ai.azure.com`. Khác ở **model**: OpenAI hay model khác trong catalog. `azure-ai-inference` đã **retire 2026-08-26**. |
+| Azure OpenAI endpoint vs Foundry Models endpoint | Cùng OpenAI /v1, cùng scope token `ai.azure.com`. Khác ở **model**: OpenAI hay model khác trong catalog. `azure-ai-inference` đã retire (xem chương 02). |
 | Content Safety (API riêng) vs Content filter / guardrail | Content Safety = API phân tích text/ảnh độc lập, bạn tự gọi. Guardrail = bộ lọc gắn vào **deployment** hoặc agent, chặn tự động. Sửa bằng code: `mgmt.rai_policies.create_or_update(...)` với `RaiPolicyContentFilter(severity_threshold=..., source=Prompt/Completion)`, rồi gắn qua `raiPolicyName` (lab 01/05). |
 | Fine-tune vs RAG vs Prompt engineering | Fine-tune: đổi trọng số (cần JSONL, tốn hosting). RAG: thêm tri thức lúc chạy. Prompt: chỉ đổi chỉ dẫn. Đề hỏi "kiến thức thay đổi thường xuyên" → RAG; "giữ đúng văn phong/định dạng, prompt quá dài" → fine-tune. |
 | PTU vs Standard | PTU = capacity giữ riêng, latency ổn định, trả theo giờ. Standard = trả theo token, chia sẻ, có thể 429 khi đông. |
@@ -93,7 +93,7 @@ client.fine_tuning.jobs.create(model="gpt-...", training_file=..., method={"type
 | "Low" vs "High" khi chặn nội dung | Có **2 cách gọi ngược nhau**. (1) **Severity threshold** (content filter Azure OpenAI): chọn **Low** = chặn từ mức low trở lên = **chặt nhất**. (2) **Blocking level** (guardrail ở Foundry portal mới): chọn **High** = chặn nhiều nhất, **Low** = chỉ chặn mức high. Mặc định cả hai = chặn **medium + high**. Mẹo: luôn tự hỏi "mức severity nào bị chặn?" rồi đếm. |
 | Streaming Default vs Asynchronous Filter | **Default**: gom từng đoạn output, lọc xong mới gửi, chậm hơn một chút. **Asynchronous Filter**: token gửi ngay, lọc chạy nền; tín hiệu kiểm duyệt đến trong khoảng **1.000 ký tự đầu** (`content_filter_offsets`). Chọn bằng `mode` của guardrail. |
 | Foundry resource vs Foundry project | **Resource**: ranh giới quản trị — model deployment, policy bảo mật, network, connection dùng chung. **Project**: tách phần phát triển; với **standard agent setup** mỗi project dùng storage riêng, nên file, hội thoại, log agent tách riêng. |
-| Traffic split AML vs Foundry | Managed online endpoint của **Azure Machine Learning** có chia traffic theo %. Deployment của **Foundry** **không có**; muốn chia % thì đặt **APIM AI gateway** phía trước. |
+| Traffic split AML vs Foundry | Managed online endpoint của **Azure Machine Learning** (AML) có chia traffic theo %. Deployment của **Foundry** **không có**; muốn chia % thì đặt APIM phía trước (xem §5.1). |
 | API "Deprecating" vs "Deprecated" | Bẫy tên! Trong API models, `deprecation.inference` = ngày **deprecated**; còn trạng thái "Deprecated" của API lại tương đương **retired** (gọi trả **410 Gone**). |
 
 ## 4. Từng chủ đề
@@ -103,13 +103,13 @@ client.fine_tuning.jobs.create(model="gpt-...", training_file=..., method={"type
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
 | **Global Standard** | Trả theo token, xử lý ở bất kỳ region nào | Mặc định cho production: chatbot, app thông thường. | Quota cao nhất, model mới ra trước ở đây. **Bắt đầu từ đây** nếu không có ràng buộc dữ liệu. |
-| **Data Zone Standard** | Trả theo token, xử lý trong US hoặc EU | Công ty EU bắt buộc dữ liệu được xử lý trong EU. | Lưu dữ liệu vẫn ở geography của resource; Data Zone chỉ giới hạn **nơi xử lý**. |
+| **Data Zone Standard** | Trả theo token, xử lý trong data zone US, EU hoặc APAC | Công ty EU bắt buộc dữ liệu được xử lý trong EU. | Lưu dữ liệu vẫn ở geography của resource; Data Zone chỉ giới hạn **nơi xử lý**. |
 | **Standard** (regional) | Trả theo token, 1 region | Bắt buộc xử lý trong đúng 1 region. | Quota thấp hơn, ít model hơn. |
 | **Global / Data Zone / Regional Provisioned (PTU)** | Giữ capacity, trả theo giờ | Tổng đài AI chạy 24/7, cần latency ổn định. | Throughput bảo đảm; mua reservation để rẻ hơn (chương 00). |
 | **Global Batch / Data Zone Batch** | Job bất đồng bộ | Phân loại 2 triệu email cũ qua đêm. | Rẻ ~50%, xong trong **24 giờ**, quota batch tách riêng khỏi online. |
 | **Developer** | Test model fine-tuned | Thử nhanh model vừa fine-tune trước khi lên production. | Không SLA, tự xoá sau **24 giờ**, không phí hosting. |
 | **Priority processing** *(preview)* | Global Standard / Data Zone Standard US + `service_tier="priority"` | Lúc cao điểm vẫn cần latency thấp mà không mua PTU. | Trả thêm theo token. Tăng tải quá **50% trong 15 phút** thì có thể bị hạ xuống mức thường. |
-| **Model sold by Azure** vs **partner/community** | Cách mua | Dùng Llama, DeepSeek (sold by Azure) hay model của đối tác. | Partner đi qua **Azure Marketplace**: subscription CSP / free không mua được. Cả hai gọi qua endpoint /v1. |
+| **Model sold by Azure** vs **partner/community** | Cách mua | Dùng Llama, DeepSeek (sold by Azure) hay model của đối tác. | Partner đi qua **Azure Marketplace**: subscription CSP (Cloud Solution Provider) / free không mua được. Cả hai gọi qua endpoint /v1. |
 | **Managed compute** | Host trên VM riêng (theo giờ) | Model open trong catalog không có bản serverless. | Tự lo scale, không trả theo token. |
 
 ### 4.2 Quota & rate limit
@@ -128,7 +128,7 @@ client.fine_tuning.jobs.create(model="gpt-...", training_file=..., method={"type
 |---|---|---|---|
 | PTU deployment | Capacity giữ riêng | Tải lớn, đều, cần latency ổn định. | **Quota PTU ≠ capacity**: có quota vẫn có thể deploy thất bại nếu region hết chỗ. Dùng capacity API / portal để tìm region còn trống. |
 | Spillover | Tràn sang Standard | Cao điểm vượt PTU nhưng không muốn trả lỗi. | Khi PTU đầy (429), request tự chuyển sang 1 deployment Standard. Bật theo deployment hoặc theo request bằng header `x-ms-spillover-deployment`. |
-| Deployment riêng cho mỗi project | Bảo đảm phần cho từng team | 3 team dùng chung 1 PTU, 1 team chiếm hết. | PTU gắn với **deployment**; muốn bảo đảm cho từng team thì tách deployment. |
+| Deployment riêng cho mỗi project | Bảo đảm phần cho từng team | 3 team dùng chung 1 PTU, 1 team chiếm hết. | PTU gắn với **deployment**; muốn bảo đảm cho từng team thì tách deployment (xem §5.1). |
 
 ### 4.4 Vòng đời model
 
@@ -145,20 +145,20 @@ client.fine_tuning.jobs.create(model="gpt-...", training_file=..., method={"type
 | **Model router** | Một deployment tự chọn model | Câu hỏi dễ thì dùng model rẻ, câu khó thì dùng model mạnh. | GA. Chế độ **Balanced** (mặc định) / Quality / Cost; có thể giới hạn danh sách model. Context window = **model nhỏ nhất** trong nhóm. |
 | **Model leaderboard** *(preview)* | So sánh model | Chọn model trước khi deploy. | So theo quality, safety, throughput/latency, cost; có biểu đồ đánh đổi (trade-off). |
 | Evaluation trên dữ liệu của mình | So sánh thực tế | Leaderboard chung không đủ, cần thử trên dữ liệu công ty. | Chạy evaluation (chương 09) trên 2 deployment rồi so điểm. |
+| Model card | Context, modality, tool calling | Chọn model cho yêu cầu đặc biệt (văn bản rất dài, nhiều modality, không cần tool). | Đọc model card theo 3 cột: **context window**, **modality** (text/ảnh/audio), **tool calling**. |
 
 ### 4.6 Guardrail / content filter
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
 | 4 nhóm tác hại | Hate, Sexual, Violence, Self-harm | Chatbot khách hàng cần chặn nội dung độc hại. | Mặc định (**DefaultV2**) chặn **Medium** trở lên ở cả prompt và output. Severity text 0–7 (hiển thị 0/2/4/6). Severity 0 không bao giờ bị chặn. |
-| Ngưỡng chặn | Low / Medium / High | App cho trẻ em cần chặn chặt. | Xem bẫy "Low vs High" ở mục 3: **severity threshold Low** = chặt nhất; **blocking level High** = chặt nhất. Tắt hẳn hoặc chỉ annotate cho output cần **xin phép** Microsoft. |
+| Ngưỡng chặn | Low / Medium / High | App cho trẻ em cần chặn chặt. | "Low" hay "High" là chặt nhất tuỳ cách gọi (xem §3). Tắt hẳn hoặc chỉ annotate cho output cần **xin phép** Microsoft. |
 | Prompt Shields | User prompt attack (jailbreak) + Document attack (indirect) | Chống jailbreak; chống lệnh giấu trong tài liệu RAG. | Jailbreak bật mặc định. **Document attack** (lệnh ẩn trong email/tài liệu) **không bật mặc định**: phải bật. |
 | Protected material | Text / code | Không trả nguyên văn lời bài hát, code có bản quyền. | Bật trên output. |
 | Groundedness detection *(preview)* | Phát hiện bịa | Kiểm tra câu trả lời RAG có đúng nguồn. | Sẽ retire **2027-04-30**. |
-| Mã lỗi | Prompt vs output | App phải báo lỗi đúng cho người dùng. | Prompt bị chặn → **HTTP 400** `content_filter`. Output bị chặn → **200** nhưng `finish_reason: "content_filter"`. |
 | Blocklist | Danh sách từ tự định nghĩa | Chặn tên đối thủ, từ nội bộ. | Gắn vào guardrail cùng 4 nhóm. |
 | Custom categories | Loại nội dung xấu **riêng** của công ty | Chặn một kiểu nội dung không nằm trong 4 nhóm có sẵn. | Có 2 bản **standard** và **rapid**, xem bảng ngay dưới. |
-| Guardrail cho **agent** | 4 điểm can thiệp | Nội dung bạo lực lọt qua lúc agent gọi tool. | Agent có thêm 2 điểm **Tool call** và **Tool response** (ngoài User input và Output). Chi tiết ở `03_build_and_deploy_agents/_REVIEW.md`, mục 4.5. |
+| Guardrail cho **agent** | 4 điểm can thiệp | Nội dung bạo lực lọt qua lúc agent gọi tool. | Agent có thêm 2 điểm **Tool call** và **Tool response** (ngoài User input và Output). Chi tiết ở `03_build_and_deploy_agents/_REVIEW.md`, mục 4.5.1. |
 
 **Custom categories: standard vs rapid**
 
@@ -181,13 +181,13 @@ So với các tính năng gần giống:
 
 | Source | Variant | Use case thực tế | Cần nhớ |
 |---|---|---|---|
-| **SFT** (supervised) | Cặp hỏi–đáp mẫu | Bot trả lời đúng văn phong công ty, đúng định dạng JSON. | Phổ biến nhất. Dữ liệu JSONL dạng chat. |
-| **DPO** | Cặp câu trả lời tốt/xấu | Dạy model thích câu trả lời ngắn, lịch sự hơn. | Học từ sở thích (preference). |
-| **RFT** (reinforcement) | Có grader chấm điểm | Model lập luận (o-series) cho bài toán có đáp án kiểm được. | Chỉ cho model reasoning được hỗ trợ. |
+| **SFT** (Supervised Fine-Tuning) | Cặp hỏi–đáp mẫu | Bot trả lời đúng văn phong công ty, đúng định dạng JSON. | Phổ biến nhất. Dữ liệu JSONL dạng chat. |
+| **DPO** (Direct Preference Optimization) | Cặp câu trả lời tốt/xấu | Dạy model thích câu trả lời ngắn, lịch sự hơn. | Học từ sở thích (preference). |
+| **RFT** (Reinforcement Fine-Tuning) | Có grader chấm điểm | Model lập luận (o-series) cho bài toán có đáp án kiểm được. | Chỉ cho model reasoning được hỗ trợ. |
 | **Distillation** | Model lớn dạy model nhỏ | Dùng output của model lớn để train model nhỏ, rẻ hơn. | Dùng stored completions + evaluation. |
 | Loại training | Standard / Data Zone / Global / Developer | Global rẻ hơn nhưng dữ liệu có thể xử lý ở region khác. | Chọn theo yêu cầu nơi xử lý dữ liệu. |
 | Hyperparameter | `n_epochs`, `batch_size`, `learning_rate_multiplier` | Model học chưa đủ hoặc học vẹt. | Để mặc định trước; tăng epoch nếu chưa học đủ, giảm nếu overfit. |
-| Giới hạn & phí | Job, file, hosting | Lên kế hoạch chi phí. | Tối đa **3 job** cùng lúc; file train tối đa **512 MB**. Deployment fine-tuned tính **phí hosting theo giờ** dù không gọi. *(Chưa chắc: quy tắc tự xoá deployment fine-tuned không dùng sau 15 ngày chưa thấy trong tài liệu mới.)* |
+| Giới hạn & phí | Job, file, hosting | Lên kế hoạch chi phí. | Tối đa **3 job** cùng lúc; file train tối đa **512 MB**. Deployment fine-tuned tính **phí hosting theo giờ** dù không gọi. |
 
 ### 4.8 Project & connection
 
@@ -196,90 +196,10 @@ So với các tính năng gần giống:
 | **Default project** | Project đầu tiên của resource | Cần Batch, fine-tuning, stored completions. | Chỉ **default project** hỗ trợ một số tính năng này. |
 | `allowProjectManagement` | Cho phép tạo project | Resource tạo cũ không tạo project được. | Phải bật **lúc tạo** resource. Mỗi project có **managed identity riêng**. |
 | Connection cấp resource vs project | Dùng chung hay riêng | AI Search dùng chung cho mọi project; storage riêng cho 1 project. | Tối đa khoảng **120 connection**. Tạo connection cấp resource cần Foundry Account Owner / Owner / Contributor. **Foundry User dùng được connection nhưng không tạo được.** |
-| Connection key vs Entra ID | Cách xác thực tới đích | Storage cấm key. | Entra ID: MI của Foundry/project cần role trên **đích** (mục 8). |
+| Connection key vs Entra ID | Cách xác thực tới đích | Storage cấm key. | Entra ID: MI (managed identity) của Foundry/project cần role trên **đích** (xem phần "Connections & quyền" ngay dưới). |
+| `project.connections.get(...)` | Lấy connection bằng SDK | Dùng connection của project mà không hard-code secret. | Lấy qua SDK; không chép admin key vào code. |
 
-## 5. ⚠️ Bẫy đề thi
-
-### 5.1 Chọn cách làm
-
-- Đề nói **"latency ổn định, throughput đảm bảo, lưu lượng lớn"** → **Provisioned (PTU)**.
-- Đề nói **"xử lý hàng loạt offline, tiết kiệm chi phí"** → **Batch**.
-- Đề nói **"data phải được xử lý trong EU/US"** → **Data Zone** Standard/Provisioned.
-- Đề nói **"không có ràng buộc, muốn quota cao, model mới"** → **Global Standard**.
-- Đề nói **"deploy model Llama/Mistral/DeepSeek"** → deploy vào Foundry (serverless), gọi qua OpenAI /v1. Không dùng `azure-ai-inference`.
-- Đề nói **"không hard-code secret"** → keyless `DefaultAzureCredential` + role data-plane.
-- Đề nói **"PTU đầy lúc cao điểm, không muốn trả lỗi"** → **spillover** sang deployment Standard.
-- Đề nói **"câu dễ dùng model rẻ, câu khó dùng model mạnh, tự động"** → **model router**.
-- Đề nói **"production không được tự đổi phiên bản model"** → `versionUpgradeOption = NoAutoUpgrade` (và tự lo nâng cấp trước ngày retire).
-- Đề nói **"chặn lệnh độc giấu trong tài liệu/email đưa vào RAG"** → bật **Prompt Shields – document attack** (không bật sẵn).
-- Đề nói **"kiến thức đổi hằng tuần"** → RAG, **không** fine-tune.
-
-### 5.2 Chọn option
-
-- **"Low" hay "High" là chặt nhất?** Đề viết **severity threshold** → **Low** chặt nhất (chặn low, medium, high). Đề viết **blocking level** → **High** chặt nhất. Đếm xem mức severity nào bị chặn là ra.
-- **Severity 0 không bao giờ bị chặn**, chỉ annotate.
-- **Prompt bị chặn = HTTP 400; output bị chặn = finish_reason `content_filter`.**
-- **Quota không phải capacity**: có quota PTU vẫn có thể deploy lỗi.
-- **Owner/Contributor vẫn 403 khi đọc data** → cần role data-plane.
-- **Developer tier** tự xoá sau 24 giờ, không SLA → không dùng cho production.
-- **Model router**: context window bằng model nhỏ nhất trong nhóm.
-
-### 5.3 Bẫy từ đề practice
-
-- **Streaming từng token mà vẫn cần Content Safety.** Đáp án sai hay gặp: chấm cả câu trả lời sau khi stream xong (mất ý nghĩa an toàn), hoặc chấm từng token trước khi gửi (lại chậm như không stream). Đáp án đúng là **Asynchronous Filter streaming mode**: token đi ngay, lọc chạy nền, tín hiệu kiểm duyệt có trong khoảng 1.000 ký tự đầu.
-- **P3-9 — Chữ trong ảnh OCR cố đổi lệnh agent.** Phát hiện bằng **Prompt Shields (document attack)**. Đề đòi "không cho tới model" và "giữ bản gốc cho người quyết định" nên chọn **chặn trước khi gọi model + quarantine cho người duyệt**. "Allow and validate output" là mồi, vì vẫn để payload đi vào model.
-- **P3-15 — Chấm cả prompt, ảnh và chữ trong ảnh.** Đúng là **Content Safety multimodal**. Prompt Shields chỉ tìm tấn công; groundedness và protected material không chấm độc hại.
-- **P3-24 — Tránh nội dung giáo dục không phù hợp.** Đúng là **Content Safety**. "Train a custom model" là mồi: tốn kém mà không bảo đảm chặn được.
-- **P3-27 — Tục tĩu, hate speech + mẫu riêng.** Đúng là **blocklist** (từ cụ thể) + **custom categories** (mẫu riêng). CMK là mã hoá, không lọc nội dung.
-- **P6-44 — Chính sách hình ảnh riêng của công ty, không được train hay host model vision.** Đúng là **Custom categories (rapid)**: hỗ trợ category dựa trên **ảnh**, định nghĩa từ ví dụ đã duyệt. Mồi: **Custom categories (standard)** (chỉ cho **text**) · Image moderation (chỉ category tác hại có sẵn) · Prompt Shields (chỉ phát hiện tấn công prompt).
-- **Ba project dùng chung một deployment PTU, project A chiếm hết.** Đề muốn mỗi project có mức tối thiểu được bảo đảm. Đáp án dễ nhầm là tăng PTU của deployment chung, nhưng Foundry không tự chia đều cho các project. Đáp án đúng là **mỗi project một deployment PTU riêng**, vì PTU gắn với **deployment**. Azure Policy hay lời dặn "tiết kiệm token" trong system prompt đều không giới hạn được throughput.
-- **Canary: đưa model fine-tuned mới vào 5% traffic thật.** Đáp án dễ nhầm là "traffic split giữa 2 deployment trên cùng endpoint Foundry"; đó là tính năng của AML online endpoint, Foundry không có. Đáp án đúng là **APIM làm AI gateway với weighted backend pool** trỏ vào 2 deployment. Traffic Manager và Front Door dùng để chia theo vùng hoặc theo bản, không dành cho canary theo % trên cùng resource.
-- **P4-48 — Tính TPM.** (2.000 input + 500 output) × 60 request/phút = **150.000 TPM** (≈ capacity 150). TPM tính **cả input và output**; context window là giới hạn từng request, không phải quota.
-- **P3-21 — On-prem, GPU 8 GB, mạng chập chờn** (gặp lại ở P5-47). Đúng là **Foundry Local + Phi-4-mini-reasoning**: chat completions được và vừa bộ nhớ 8 GB. Mồi: **Mistral-7B-Instruct + Foundry Local** (cũng chạy Foundry Local nhưng **vượt quá** bộ nhớ GPU). Model trên cloud (gpt-5.5, Llama-405B) vi phạm yêu cầu on-prem; text-embedding-3-large là model embedding, không chat được.
-- **P3-45 — Model KHÔNG hỗ trợ tool calling.** Mình chọn gpt-4o cho cả hai (sai: gpt-4o **có** tool calling). Đúng: text 250K token → **Codestral-2501** (context ~262K, không tool calling); text + ảnh + audio → **Phi-4-multimodal-instruct**. Đọc model card theo 3 cột: context, modality, tool calling.
-- **P3-48 — Model router chỉ dùng model đã duyệt mà vẫn failover.** Mình chọn "all supported models" (sai: có thể định tuyến sang model chưa duyệt). Đúng là **custom subset ≥ 2 model đã duyệt**; subset 1 model thì mất failover.
-- **Hai dự án dùng chung tenant, model, yêu cầu tuân thủ, nhưng cần storage và log riêng.** Đáp án đúng là **một Foundry resource, hai project**, mỗi project dùng **standard agent setup** với storage riêng, log chẩn đoán đẩy riêng theo project. Tạo hai Foundry resource thì phải lặp lại deployment và cấu hình tuân thủ. Gom chung một project rồi đặt tên phân biệt thì không tách được storage và log.
-- **P4-12 — Dùng connection của project mà không hard-code.** Đúng là **lấy connection qua SDK** (`project.connections.get(...)`). Chép admin key vào code là mồi.
-
-## 6. Tình huống → chọn gì
-
-| Chủ đề | Tình huống | Chọn gì | Vì sao |
-|---|---|---|---|
-| Deployment | Chatbot mới, không có ràng buộc nơi xử lý dữ liệu. | **Global Standard**. | Quota cao nhất, giá tốt, model mới có trước. |
-| Deployment | Bệnh viện ở Đức, dữ liệu phải xử lý trong EU. | **Data Zone Standard (EU)**, hoặc Data Zone Provisioned nếu tải lớn. | Giới hạn nơi xử lý trong EU mà vẫn có quota cao hơn regional. |
-| Deployment | Tổng đài AI chạy 24/7, latency phải ổn định. | **Provisioned (PTU)** + reservation 1 năm, spillover sang Standard lúc cao điểm. | Capacity giữ riêng; spillover tránh lỗi khi vượt. |
-| Deployment | Phân loại 2 triệu tài liệu cũ, không gấp. | **Global Batch**. | Rẻ ~50%, xong trong 24 giờ, không ăn quota online. |
-| Quota | App hay bị 429 vào đầu giờ sáng. | Đọc `retry-after-ms` + retry có backoff; tăng TPM; dàn đều request; hoặc tách deployment. | RPM kiểm tra theo cửa sổ vài giây nên dồn tải là bị chặn. |
-| Lifecycle | Model đang dùng sẽ retire sau 3 tháng. | Tạo deployment bản mới, chạy evaluation, chuyển traffic trước ngày retire. | Sau ngày retire gọi sẽ trả 410. |
-| Lifecycle | Production phải giữ cố định phiên bản model. | `versionUpgradeOption = NoAutoUpgrade` và lịch nâng cấp tay. | Tránh model tự đổi hành vi. |
-| Chọn model | Muốn giảm chi phí mà không tự viết logic chọn model. | **Model router**, chế độ **Cost** hoặc Balanced. | Router tự gửi câu dễ tới model rẻ. |
-| Safety | Chatbot cho học sinh cần chặn chặt nhất. | Chặn từ mức **low** trở lên cho cả prompt và output (severity threshold **Low** = blocking level **High**), bật Prompt Shields. | Chặn mọi mức trừ an toàn (0). |
-| Safety | Agent đọc email khách hàng, sợ lệnh độc giấu trong email. | Bật **Prompt Shields – document attack** (indirect). | Không bật mặc định. |
-| Safety | Stream token nhưng vẫn phải lọc. | **Asynchronous Filter** streaming mode. | Không buffer, lọc chạy nền. |
-| Safety | Chặn ảnh vi phạm chính sách hình ảnh riêng của công ty (logo đặt sai), chỉ có vài ảnh mẫu đã duyệt, không được train model. | **Custom categories (rapid)**. | Rapid nhận cả ảnh và dùng ngay từ vài ví dụ; standard chỉ cho text. |
-| Chọn model | Chạy on-prem trên GPU 8 GB, mạng chập chờn, cần chat completions. | **Foundry Local + Phi-4-mini-reasoning**. | Model nhỏ vừa bộ nhớ GPU; Mistral-7B quá lớn, model cloud vi phạm on-prem. |
-| Fine-tune | Bot phải trả lời đúng giọng thương hiệu, prompt hiện quá dài. | **SFT fine-tune**, test bằng **Developer** deployment, rồi deploy chính. | Đưa văn phong vào trọng số, prompt ngắn hơn. |
-| Fine-tune | Muốn model nhỏ, rẻ, làm được như model lớn cho 1 việc hẹp. | **Distillation** từ model lớn. | Dùng output model lớn làm dữ liệu train. |
-| Project | 2 team chung model nhưng phải tách dữ liệu, log. | 1 Foundry resource, **2 project**, standard agent setup. | Deployment dùng chung, storage tách riêng. |
-
-## 7. Case study: ghép mọi thứ lại
-
-**Case 1 — Công ty bảo hiểm ở EU dựng nền tảng AI cho 3 team**
-
-1. Một Foundry resource, `allowProjectManagement` bật lúc tạo, 3 project (mỗi team 1), standard agent setup để tách storage.
-2. Deployment chung: **Data Zone Standard (EU)** cho chat; **Data Zone Batch** cho xử lý hồ sơ cũ; embedding riêng.
-3. Team tổng đài cần latency ổn định → deployment **PTU riêng** cho team đó, spillover sang Data Zone Standard.
-4. Guardrail riêng: mặc định Medium; team trẻ em/khách hàng dùng ngưỡng chặt hơn, bật document attack.
-5. `versionUpgradeOption = NoAutoUpgrade` cho production; mỗi quý test bản mới bằng evaluation.
-6. App dùng keyless, MI của project có role trên Storage/Search đích.
-
-**Case 2 — Startup giảm chi phí**
-
-- Thay 1 model lớn bằng **model router** (Cost mode).
-- Việc lặp lại, định dạng cố định → fine-tune model nhỏ (SFT hoặc distillation), thử bằng Developer tier.
-- Job báo cáo hằng đêm → Batch.
-
-## 8. Connections & quyền: "địa chỉ nhà + chìa khoá"
+#### Connections & quyền: "địa chỉ nhà + chìa khoá"
 
 **Foundry resource là trung tâm.** Model deployment nằm sẵn bên trong, nên không cần connection. Mọi resource ngoài (Storage, AI Search, Cosmos DB, App Insights) thì nối bằng **connection tạo ở phía Foundry** (cấp resource thì mọi project dùng chung, cấp project thì chỉ project đó dùng).
 
@@ -302,20 +222,85 @@ So với các tính năng gần giống:
 
 **Ai gọi, người đó cần role:** code → Foundry → đích thì **MI của Foundry** cần role trên đích. Code gọi thẳng đích bằng `DefaultAzureCredential()` thì **tài khoản của bạn** cần role (lỗi 403 hay gặp khi chạy local).
 
-⚠ Bẫy: (1) không thấy Foundry trong dropdown IAM → chưa bật **managed identity** (Foundry → *Identity* → System assigned = On). (2) Gán *Owner*/*Contributor* vẫn 403 khi đọc data → đó là role **control plane**; phải dùng role **data-plane** (`... Data Reader/Contributor`).
+⚠ Không thấy Foundry trong dropdown IAM → chưa bật **managed identity** (Foundry → *Identity* → System assigned = On). Gán Owner/Contributor vẫn 403 khi đọc data → xem [chương 00 §5.2](../00_azure_foundations/_REVIEW.md).
 
-## 9. Lab nào học gì
+## 5. ⚠️ Bẫy đề thi
 
-| Lab | Học gì |
-|---|---|
-| `01/01` | API key vs keyless (`DefaultAzureCredential` + token provider, scope đúng). |
-| `01/02` | Tạo deployment Standard / Global Standard / PTU bằng code; quyền cần có. |
-| `01/03` | Model không phải OpenAI (Llama/Mistral…) gọi qua OpenAI /v1. |
-| `01/04` | Xem project, connection, deployment bằng `azure-ai-projects`. |
-| `01/05` | Content Safety API + guardrail (RAI policy) gắn vào deployment. |
-| `01/06` | Fine-tune: chuẩn bị JSONL, tạo job, deploy model kết quả. |
-| `01/07` | Service principal + client secret (khi chạy ngoài Azure). |
+### 5.1 Chọn cách làm
+
+- Đề nói **"latency ổn định, throughput đảm bảo, lưu lượng lớn"** → **Provisioned (PTU)**.
+- Đề nói **"xử lý hàng loạt offline, tiết kiệm chi phí"** → **Batch**.
+- Đề nói **"data phải được xử lý trong EU/US"** → **Data Zone** Standard/Provisioned.
+- Đề nói **"không có ràng buộc, muốn quota cao, model mới"** → **Global Standard**.
+- Đề nói **"deploy model Llama/Mistral/DeepSeek"** → deploy vào Foundry (serverless), gọi qua OpenAI /v1. Không dùng `azure-ai-inference`.
+- Đề nói **"không hard-code secret"** → keyless `DefaultAzureCredential` + role data-plane; connection của project thì lấy bằng `project.connections.get(...)`.
+- Đề nói **"PTU đầy lúc cao điểm, không muốn trả lỗi"** → **spillover** sang deployment Standard.
+- Đề nói **"nhiều project dùng chung 1 PTU, 1 project chiếm hết, cần mức tối thiểu cho từng project"** → **mỗi project một deployment PTU riêng** (PTU gắn với deployment). Mồi: tăng PTU của deployment chung (Foundry không tự chia đều), Azure Policy, dặn "tiết kiệm token" trong system prompt.
+- Đề nói **"canary: đưa model mới vào 5% traffic thật"** → **APIM (Azure API Management) làm AI gateway với weighted backend pool** trỏ vào 2 deployment. Mồi: "traffic split trên cùng endpoint Foundry" (đó là tính năng AML online endpoint); Traffic Manager / Front Door chia theo vùng, không dành cho canary theo %.
+- Đề nói **"câu dễ dùng model rẻ, câu khó dùng model mạnh, tự động"** → **model router**.
+- Đề nói **"production không được tự đổi phiên bản model"** → `versionUpgradeOption = NoAutoUpgrade` (và tự lo nâng cấp trước ngày retire).
+- Đề nói **"kiến thức đổi hằng tuần"** → RAG, **không** fine-tune.
+- Đề nói **"2 dự án chung tenant, model, yêu cầu tuân thủ, nhưng cần storage và log riêng"** → **1 Foundry resource, 2 project**, mỗi project **standard agent setup**. Mồi: 2 Foundry resource (lặp lại deployment và cấu hình tuân thủ); gom 1 project rồi đặt tên phân biệt (không tách được storage và log).
+- Đề nói **"chạy on-prem, GPU 8 GB, mạng chập chờn, cần chat"** → **Foundry Local + model nhỏ vừa bộ nhớ** (vd Phi-4-mini-reasoning). Mồi: Mistral-7B + Foundry Local (vượt bộ nhớ GPU); model cloud (vi phạm on-prem); model embedding (không chat được).
+- **Streaming từng token mà vẫn cần lọc nội dung** → **Asynchronous Filter** (xem §3). Mồi: chấm cả câu sau khi stream xong (mất ý nghĩa an toàn), chấm từng token trước khi gửi (chậm như không stream).
+- **Chặn lệnh độc giấu trong tài liệu/email/chữ trong ảnh (OCR) đưa vào model** → bật **Prompt Shields – document attack** (không bật sẵn). Đề đòi "không cho tới model" và "giữ bản gốc cho người quyết định" → **chặn trước khi gọi model + quarantine cho người duyệt**. Mồi: "allow and validate output" (payload vẫn vào model).
+- **Tục tĩu, hate speech + mẫu xấu riêng của công ty** → **blocklist** (từ cụ thể) + **custom categories** (mẫu riêng). CMK là mã hoá, không lọc nội dung.
+- **Chính sách hình ảnh riêng, không được train hay host model vision** → **Custom categories (rapid)** (xem bảng §4.6).
+
+### 5.2 Cấu hình / con số
+
+- **"Low" hay "High" là chặt nhất?** → tuỳ severity threshold hay blocking level (xem §3).
+- **Severity 0 không bao giờ bị chặn**, chỉ annotate.
+- **Prompt bị chặn = HTTP 400; output bị chặn = finish_reason `content_filter`.**
+- **Quota không phải capacity**: có quota PTU vẫn có thể deploy lỗi.
+- **Tính TPM:** (2.000 input + 500 output) × 60 request/phút = **150.000 TPM** (≈ capacity 150). TPM tính **cả input và output**; context window là giới hạn từng request, không phải quota.
+- **Developer tier** tự xoá sau 24 giờ, không SLA → không dùng cho production.
+- **Model router**: context window bằng model nhỏ nhất trong nhóm. Chỉ dùng model đã duyệt mà vẫn failover → **custom subset ≥ 2 model đã duyệt**. "All supported models" có thể định tuyến sang model chưa duyệt; subset 1 model thì mất failover.
+
+### 5.3 Khác
+
+- **Chấm cả prompt, ảnh và chữ trong ảnh** → **Content Safety multimodal**. Prompt Shields chỉ tìm tấn công; groundedness và protected material không chấm độc hại.
+- **Tránh nội dung giáo dục không phù hợp** → **Content Safety**. "Train a custom model" là mồi: tốn kém mà không bảo đảm chặn được.
+- **Model KHÔNG hỗ trợ tool calling** → đọc model card (xem §4.5). Ví dụ: text 250K token → **Codestral-2501** (context ~262K, không tool calling); text + ảnh + audio → **Phi-4-multimodal-instruct**. Bẫy: gpt-4o **có** tool calling.
+
+## 6. Tình huống → chọn gì
+
+| Chủ đề | Tình huống | Chọn gì | Vì sao |
+|---|---|---|---|
+| Deployment | Chatbot mới, không có ràng buộc nơi xử lý dữ liệu. | **Global Standard**. | Quota cao nhất, giá tốt, model mới có trước. |
+| Deployment | Bệnh viện ở Đức, dữ liệu phải xử lý trong EU. | **Data Zone Standard (EU)**, hoặc Data Zone Provisioned nếu tải lớn. | Giới hạn nơi xử lý trong EU mà vẫn có quota cao hơn regional. |
+| Deployment | Tổng đài AI chạy 24/7, latency phải ổn định. | **Provisioned (PTU)** + reservation 1 năm, spillover sang Standard lúc cao điểm. | Capacity giữ riêng; spillover tránh lỗi khi vượt. |
+| Deployment | Phân loại 2 triệu tài liệu cũ, không gấp. | **Global Batch**. | Rẻ ~50%, xong trong 24 giờ, không ăn quota online. |
+| Quota | App hay bị 429 vào đầu giờ sáng. | Đọc `retry-after-ms` + retry có backoff; tăng TPM; dàn đều request; hoặc tách deployment. | RPM kiểm tra theo cửa sổ vài giây nên dồn tải là bị chặn. |
+| Lifecycle | Model đang dùng sẽ retire sau 3 tháng. | Tạo deployment bản mới, chạy evaluation, chuyển traffic trước ngày retire. | Sau ngày retire gọi sẽ trả 410. |
+| Lifecycle | Production phải giữ cố định phiên bản model. | `versionUpgradeOption = NoAutoUpgrade` và lịch nâng cấp tay. | Tránh model tự đổi hành vi. |
+| Chọn model | Muốn giảm chi phí mà không tự viết logic chọn model. | **Model router**, chế độ **Cost** hoặc Balanced. | Router tự gửi câu dễ tới model rẻ. |
+| Chọn model | Chạy on-prem trên GPU 8 GB, mạng chập chờn, cần chat completions. | **Foundry Local + Phi-4-mini-reasoning**. | Model nhỏ vừa bộ nhớ GPU (xem §5.1). |
+| Safety | Chatbot cho học sinh cần chặn chặt nhất. | Chặn từ mức **low** trở lên cho prompt và output, bật Prompt Shields. | Chặn mọi mức trừ an toàn (0). |
+| Safety | Agent đọc email khách hàng, sợ lệnh độc giấu trong email. | Bật **Prompt Shields – document attack** (indirect). | Không bật mặc định. |
+| Safety | Stream token nhưng vẫn phải lọc. | **Asynchronous Filter** streaming mode. | Không buffer, lọc chạy nền. |
+| Safety | Chặn ảnh vi phạm chính sách hình ảnh riêng (logo đặt sai), chỉ có vài ảnh mẫu, không được train model. | **Custom categories (rapid)**. | Rapid nhận cả ảnh, dùng ngay từ vài ví dụ. |
+| Fine-tune | Bot phải trả lời đúng giọng thương hiệu, prompt hiện quá dài. | **SFT fine-tune**, test bằng **Developer** deployment, rồi deploy chính. | Đưa văn phong vào trọng số, prompt ngắn hơn. |
+| Fine-tune | Muốn model nhỏ, rẻ, làm được như model lớn cho 1 việc hẹp. | **Distillation** từ model lớn. | Dùng output model lớn làm dữ liệu train. |
+| Project | 2 team chung model nhưng phải tách dữ liệu, log. | 1 Foundry resource, **2 project**, standard agent setup. | Deployment dùng chung, storage tách riêng. |
+
+## 7. Case study
+
+**Case 1 — Công ty bảo hiểm ở EU dựng nền tảng AI cho 3 team**
+
+1. Một Foundry resource, `allowProjectManagement` bật lúc tạo, 3 project (mỗi team 1), standard agent setup để tách storage.
+2. Deployment chung: **Data Zone Standard (EU)** cho chat; **Data Zone Batch** cho xử lý hồ sơ cũ; embedding riêng.
+3. Team tổng đài cần latency ổn định → deployment **PTU riêng** cho team đó, spillover sang Data Zone Standard.
+4. Guardrail riêng: mặc định Medium; team trẻ em/khách hàng dùng ngưỡng chặt hơn, bật document attack.
+5. `versionUpgradeOption = NoAutoUpgrade` cho production; mỗi quý test bản mới bằng evaluation.
+6. App dùng keyless, MI của project có role trên Storage/Search đích.
+
+**Case 2 — Startup giảm chi phí**
+
+- Thay 1 model lớn bằng **model router** (Cost mode).
+- Việc lặp lại, định dạng cố định → fine-tune model nhỏ (SFT hoặc distillation), thử bằng Developer tier.
+- Job báo cáo hằng đêm → Batch.
 
 Chương: [◀ 00](../00_azure_foundations/_REVIEW.md) [02 ▶](../02_genai_chat_alternatives/_REVIEW.md)
 
-> Tài liệu ôn tập — không phải nguồn chính thức; luôn đối chiếu Microsoft Learn 2026 (SKU/giá/quota đổi thường xuyên). Nguồn chính: learn.microsoft.com/azure/foundry (deployment types, quotas & limits, provisioned throughput, spillover, model retirements, model router, model leaderboards, guardrails/content filtering, fine-tuning, create projects, connections), priority processing.
+> Nguồn: [Microsoft Learn — Deployment types in Microsoft Foundry Models](https://learn.microsoft.com/azure/foundry/foundry-models/concepts/deployment-types) (và các trang quotas, provisioned throughput, model retirements, model router, guardrails, fine-tuning, connections).

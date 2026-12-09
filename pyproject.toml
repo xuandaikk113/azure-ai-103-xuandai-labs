@@ -40,12 +40,9 @@ dependencies = [
     "azure-ai-contentunderstanding",   # Content Understanding - SDK GA 1.1.0 (API 2025-11-01).
     # Cần agentic/analyze_inline → `uv add --prerelease=allow azure-ai-contentunderstanding` (1.2.0b3)
     # --- Observability / tracing (lab 09) ---
-    "azure-monitor-opentelemetry",   # xuất trace/metric/log của agent lên Application Insights
-    "fastapi>=0.165.0",
+    "azure-monitor-opentelemetry",
     "uvicorn[standard]>=0.54.0",
-    "matplotlib>=3.11.2",
     "httpx>=0.28.1",
-    "pytest>=9.2.0",
     "agent-framework-orchestrations>=1.4.2",
     "pillow>=13.0.0",
     "azure-storage-blob>=12.31.1",
