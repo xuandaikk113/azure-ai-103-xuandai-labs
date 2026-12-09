@@ -13,6 +13,8 @@ Bộ **128 lab Python độc lập** (81 lab chính + 47 lab `advanced_labs/`; 9
 | [`MINDMAP.html`](MINDMAP.html) | Nhìn toàn cảnh: các dịch vụ liên quan nhau thế nào (mở bằng trình duyệt). |
 | `NN_*/_REVIEW.md`             | Ôn từng chương: tóm tắt, dễ nhầm, bẫy đề thi, tình huống → chọn gì.    |
 
+**Sắp thi?** Đọc [`EXAM_DAY.md`](EXAM_DAY.md) — kinh nghiệm thi thật: số câu, 3 phần đề, dạng câu, nút tra Learn.
+
 **Chương cần focus:** `02` GenAI chat · `03` Agent · `04` Hội thoại & bộ nhớ · `06` RAG · `07` Vision/Language/Speech · `08` Information extraction.
 
 ## Bắt đầu
@@ -32,6 +34,7 @@ python _smoke_check.py                     # nghiệm thu: biên dịch mọi la
 - **`GLOSSARY.md`** — tra thuật ngữ (bảng theo chủ đề) · **`MINDMAP.html`** — sơ đồ quan hệ hệ sinh thái.
 - **`ENDPOINTS.md`** — bảng tra endpoint/URL/token-scope theo dịch vụ (portal, resource endpoint, scope keyless, SDK).
 - **`ERROR_CODES.md`** — bảng mã lỗi (HTTP 4xx/5xx, `error.code`, trạng thái run agent) + giải thích dễ hiểu + cách xử lý.
+- **`EXAM_DAY.md`** — kinh nghiệm thi thật: số câu, thời gian, 3 phần đề (không quay lại được), dạng câu dropdown CLI/method, chuẩn bị máy.
 - **`MSLEARN_SEARCH.md`** — cách tra Microsoft Learn khi thi: luật phòng thi, từ khóa nên gõ, tên cũ → tên mới.
 - **`review_questions/`** — câu hỏi luyện tập theo chương (`REVIEW_QUESTIONS.md`) + **`quiz.html`** (mở bằng trình duyệt, làm quiz).
 - **`MINDMAP.html`** cần Internet (tải mermaid từ CDN).
